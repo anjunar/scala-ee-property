@@ -40,7 +40,7 @@ Validation, by the owner's decision (Q-P59); nothing is published elsewhere. Pub
 owner's. Phase 7a adds the JavaFX bridge (section 24), `scala-ee-property-javafx`, for the JVM and native images: it
 presents properties to JavaFX's controls as `ObservableValue`s, JavaFX properties and unmodifiable `ObservableList`s,
 and computes each list change itself, because JavaFX's own change builder is wrong for some deliveries (Q-P68). It is
-not part of 1.0; it gets its own first release (Q-P66).
+part of 1.0 (Q-P66, revised by the owner on 2026-12-05).
 
 **Using it.** The [user guide](docs/guide.md) shows the core, the resolution engine, paths and the JavaFX bridge with
 examples that are tests.
@@ -76,7 +76,7 @@ the thin client, run `sbt --client shutdown` before changing them.
 | Architecture | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | Evidence | [`docs/evidence/`](docs/evidence/README.md): output of the experiments in [`spikes/`](spikes/) |
 | Organisation, package | `com.anjunar`, `com.anjunar.scalaee.property` |
-| Artifacts | `scala-ee-property` (core), `scala-ee-property-resolution` (the resolution engine, on Scala EE Reflection), `scala-ee-property-path` (paths): all three from 1.0, on Scala EE Reflection 1.0. `scala-ee-property-javafx` (the JavaFX bridge, JVM): from its own first release (Q-P66) |
+| Artifacts | `scala-ee-property` (core), `scala-ee-property-resolution` (the resolution engine, on Scala EE Reflection), `scala-ee-property-path` (paths): all three from 1.0, on Scala EE Reflection 1.0. `scala-ee-property-javafx` (the JavaFX bridge, JVM): also from 1.0 (Q-P66) |
 | Toolchain | Scala 3.9.0 LTS, JDK 25, GraalVM 25.3, Scala.js 1.23, sbt 2.1 |
 | Licence | MIT ([LICENSE](LICENSE)), as every member of the Scala EE family |
 | Releasing | [`docs/release.md`](docs/release.md) |

@@ -7,7 +7,7 @@ the read-only and writable list, set and map properties, with change and invalid
 bindings and batches. Its consumers are the future JSON mapper, the ORM, validation, UI binding (`scalajs-ui`), domain
 models, application state and the Anjunar Saga Engine. It runs on the JVM, in a GraalVM native image and on Scala.js.
 
-State (2026-12-05): architecture draft 0.18, prepared for the release of 1.0 (`docs/release.md`): Reflection 1.0.0,
+State (2026-12-05): architecture draft 0.19 (the JavaFX bridge ships with 1.0), prepared for the release of 1.0 (`docs/release.md`): Reflection 1.0.0,
 version `1.0.0-SNAPSHOT` in `version.sbt`, POM metadata, the MIT licence (the owner's choice for the whole family),
 signing and staging; the family is published to Maven Central together once every member is at 1.0. Phase 7a, the JavaFX bridge (`javafx/`, `javafx-tests/`), is implemented,
 verified on Scala 3.9.0 and 3.10.1, on HotSpot and in a native image, and documented (E-P73 to E-P76;
@@ -155,7 +155,9 @@ All in `C:\Users\Patrick\IdeaProjects`:
 Never change files, branches or worktrees of these repositories, and never publish or overwrite artifacts in the local
 Ivy repository (`~/.ivy2/local`). The one exception was the owner's (Q-P59, E-P65): one `publishLocal` of this
 project's own snapshot (core, path artifact, engine; JVM and Scala.js) for validation, built against Reflection 1.0
-after a green verification (E-P67). Another publish, and anything of Reflection's, needs the owner.
+after a green verification (E-P67). On 2026-12-05 the owner allowed a second one: 1.0.0-SNAPSHOT (`publishAllLocal`,
+the bridge included), built on Reflection 1.0.0, for validation's V4. Another publish, and anything of Reflection's,
+needs the owner.
 
 ## Conventions
 
@@ -163,7 +165,8 @@ after a green verification (E-P67). Another publish, and anything of Reflection'
   resolution engine `…property.resolution`, paths `…property.path`; artifacts `scala-ee-property`,
   `scala-ee-property-resolution` (section 3, decided in Q-P1) and `scala-ee-property-path`, which depends on
   Reflection's api only and never on the core (Q-P56). The JavaFX bridge: package `…property.javafx`, artifact
-  `scala-ee-property-javafx`, a JVM row only, `javafx-base` as `Provided`, not part of 1.0 (24.2, Q-P66).
+  `scala-ee-property-javafx`, a JVM row only, `javafx-base` as `Provided`, part of 1.0 (24.2; Q-P66 as revised by the owner on
+  2026-12-05).
 * Build: sbt 2.1, Scala 3.9.0 LTS with 3.10.1 as Next, JDK 25, `projectMatrix` rows for the JVM
   and Scala.js; the Scala Native rows link, run and compare the conformance programs and are not published (3.4,
   Q-P14, Q-P57). No `lazy val` in the core; no forbidden API of 22.4.
@@ -213,7 +216,7 @@ which files you changed.
 Phase 7b, JCommander's spike on the bridge (24.7, criterion 6), is the consumer's, in its own repository; what it
 reports may call for the Q-P69 alternative (a direct connection to a control's property). A bug report to OpenJFX
 is the owner's choice for the change builder's
-`NullPointerException` (E-P74, fault A, still in 27). The bridge's first release is separate from 1.0 (Q-P66). The
+`NullPointerException` (E-P74, fault A, still in 27). The bridge ships with 1.0 (Q-P66, revised 2026-12-05). The
 owner's yes to Q-P54: the requests to the ORM's and validation's owner sessions (section 23, its evidence,
 `docs/phase6/report.md` and A-P11's precondition); their texts are not written yet. A-P13 by hand in IntelliJ IDEA. The
 `@main` finding of E-P61 belongs to Reflection's owner session. `Scala-EE-ORM-Architecture.md` in the root is the

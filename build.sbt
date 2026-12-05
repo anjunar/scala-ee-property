@@ -276,11 +276,20 @@ lazy val javafxMatrix = projectMatrix
   .dependsOn(coreMatrix)
   .settings(
     name := "scala-ee-property-javafx",
-    libraryDependencies += javafxBase % Provided
+    libraryDependencies += javafxBase % Provided,
+    // Published from its first release on (Q-P66): the POM names javafx-base as provided without this machine's classifier,
+    // since the application brings the classifier of its own platform (24.2).
+    pomPostProcess := { (node: scala.xml.Node) =>
+      new scala.xml.transform.RuleTransformer(new scala.xml.transform.RewriteRule {
+        override def transform(n: scala.xml.Node): Seq[scala.xml.Node] = n match {
+          case e: scala.xml.Elem if e.label == "classifier" => Nil
+          case other => other
+        }
+      }).transform(node).head
+    }
   )
-  // Not compared with a release before its own first one, the first release after phase 7 (Q-P66): apiBaselineSettings
-  // from then on. Until then apiCheck compares it with itself.
-  .jvmPlatform(scalaVersions = Seq(scalaV))
+  // In apiCheck against a release from its first one on (Q-P66), as the core, the path artifact and the engine.
+  .jvmPlatform(scalaVersions = Seq(scalaV), settings = apiBaselineSettings)
 
 // The bridge's tests (phase 7, 24.7): the conformance program `conformance.Main` (golden files in javafx-tests/golden/),
 // run on the JVM and as a native image by javafxCheck, and MUnit suites (mirror, property-based, leak). javafx-base is
@@ -370,7 +379,7 @@ lazy val benchmarksPaths = project
 
 lazy val publishedProjects = Seq(
   "scalaEeProperty", "scalaEePropertyJS", "scalaEePropertyPath", "scalaEePropertyPathJS",
-  "scalaEePropertyResolution", "scalaEePropertyResolutionJS"
+  "scalaEePropertyResolution", "scalaEePropertyResolutionJS", "scalaEePropertyJavaFx"
 )
 
 lazy val root = project
@@ -380,8 +389,9 @@ lazy val root = project
   .settings(
     name           := "scala-ee-property-root",
     publish / skip := true,
-    // 1.0 (Q-P60, docs/release.md): the published rows, the JVM and Scala.js rows of the core, the path artifact and
-    // the engine; the JavaFX bridge is released separately (Q-P66), the Scala Native rows are not published (Q-P57).
+    // The published rows (docs/release.md): the JVM and Scala.js rows of the core, the path artifact and the engine
+    // (Q-P60), and the JavaFX bridge's JVM row from the first release after phase 7 (Q-P66); the Scala Native rows are
+    // not published (Q-P57).
     addCommandAlias("publishAllLocal", publishedProjects.map(_ + "/publishLocal").mkString(";", ";", "")),
     addCommandAlias("publishAllSigned", publishedProjects.map(_ + "/publishSigned").mkString(";", ";", "")),
     // 22.4: the core's class files (JVM row) against the forbidden APIs.
@@ -580,16 +590,18 @@ lazy val root = project
         ApiCheck.compare(tool, "core-itself", coreDir, coreDir, coreCp, notApi, out, log),
         ApiCheck.compare(tool, "resolution-itself", resDir, resDir, resCp, notApi, out, log),
         ApiCheck.compare(tool, "path-itself", pathDir, pathDir, pathCp, notApi, out, log),
-        // The JavaFX bridge (24.7, criterion 5): against itself until its first release (Q-P66).
+        // The JavaFX bridge (24.7, criterion 5): against itself, and against the release like the others (Q-P66).
         ApiCheck.compare(tool, "javafx-itself", fxDir, fxDir, fxCp, notApi, out, log)
       )
       val corePrevious = (core / mimaPreviousClassfiles).value.values.toSeq
       val resPrevious  = (resolution / mimaPreviousClassfiles).value.values.toSeq
       val pathPrevious = (path / mimaPreviousClassfiles).value.values.toSeq
+      val fxPrevious   = (javafx / mimaPreviousClassfiles).value.values.toSeq
       val released =
         corePrevious.map(f => ApiCheck.compare(tool, "core-release", f, coreDir, coreCp, notApi, out, log)) ++
           resPrevious.map(f => ApiCheck.compare(tool, "resolution-release", f, resDir, resCp, notApi, out, log)) ++
-          pathPrevious.map(f => ApiCheck.compare(tool, "path-release", f, pathDir, pathCp, notApi, out, log))
+          pathPrevious.map(f => ApiCheck.compare(tool, "path-release", f, pathDir, pathCp, notApi, out, log)) ++
+          fxPrevious.map(f => ApiCheck.compare(tool, "javafx-release", f, fxDir, fxCp, notApi, out, log))
       ApiCheck.report(selfTest, same, released, notApi, scalaVersion.value, out, log)
     },
     // Q-P14: Scala Native links the conformance program (and runs it; its log is compared like the others).
