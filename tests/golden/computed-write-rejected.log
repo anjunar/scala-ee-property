@@ -1,0 +1,4 @@
+#1 ok bad.get threw PropertyException: A write to Property(0) inside the body of a computed value is not supported (5.4)
+#2 ok observed.get = 0
+#3 ok sneaky.get = 2
+#4 ok unobserved.get (the [U] case) = 7

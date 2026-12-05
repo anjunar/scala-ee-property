@@ -1,0 +1,45 @@
+//# Which macro runs first: the operator's or the entry point's (item 2; 23.3 expansion order; criterion 7).
+=== O1 the review DSL: plain entry point
+import probe.dsl.*
+import probe.Order.rootKind
+---
+var seen = ""
+query[User] { u => seen = rootKind(u.name); Query(Nil, None, Nil) }
+seen
+=== O2 the review DSL: transparent entry point
+import probe.dsl.*
+import probe.Order.rootKind
+---
+var seen = ""
+queryFirst[User] { u => seen = rootKind(u.name); Query(Nil, None, Nil) }
+seen
+=== O3 the reviewed tree's test DSL: plain entry point (query)
+import com.anjunar.scalaee.property.resolution.model.capture as t
+import com.anjunar.scalaee.property.resolution.model.paths as m
+import probe.Order.rootKind
+---
+var seen = ""
+t.query[m.User] { u => seen = rootKind(u.name); t.select(u) }
+seen
+=== O4 the reviewed tree's test DSL: transparent entry point (queryFirst)
+import com.anjunar.scalaee.property.resolution.model.capture as t
+import com.anjunar.scalaee.property.resolution.model.paths as m
+import probe.Order.rootKind
+---
+var seen = ""
+t.queryFirst[m.User] { u => seen = rootKind(u.name); t.select(u) }
+seen
+=== O5 the reviewed tree's test DSL: transparent two-parameter entry point (query2First)
+import com.anjunar.scalaee.property.resolution.model.capture as t
+import com.anjunar.scalaee.property.resolution.model.paths as m
+import probe.Order.rootKind
+---
+var seen = ""
+t.query2First[m.User, m.User] { (u, v) => seen = rootKind(u.name) + " / " + rootKind(v.name); t.select(u) }
+seen
+=== O6 the reviewed tree's own order probe, for comparison (a transparent macro, not rooted1)
+import com.anjunar.scalaee.property.resolution.model.capture as t
+import com.anjunar.scalaee.property.resolution.model.capture.holders.*
+import com.anjunar.scalaee.property.resolution.model.paths as m
+---
+List(t.OrderProbe.plain[m.User] { u => u.name === "x" }, t.OrderProbe.transparent[m.User] { u => u.name === "x" }).mkString("\n")

@@ -1,0 +1,9 @@
+#1 ageText ("3", "x") get="x"
+#2 ageText.set("x") threw NumberFormatException
+#3 ok ageText.get = "x"
+#4 ok age.get = 3
+#5 ageText ("x", "4") get="4"
+#6 age (3, 4) get=4
+#7 ok age.get after a valid write = 4
+#8 n.bindBidirectional(t, _.toString, _.toInt) threw NumberFormatException
+#9 ok n.get (no binding) = 0

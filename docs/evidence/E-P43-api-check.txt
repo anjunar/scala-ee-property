@@ -1,0 +1,156 @@
+E-P43: phase 5, the API check (apiCheck: MiMa and TASTy-MiMa, project/ApiCheck.scala, api-check/), 2026-12-04.
+1. In the working tree, without a baseline (SCALA_EE_API_BASELINE unset until 1.0 is published): the self-test and the
+   core and the engine against themselves.
+     sbt --client apiCheck
+2. Against a published baseline, in a scratch copy of the repository (never the working tree, never ~/.ivy2/local): the
+   core with two extra private[property] members (probeInClass in the class Property, probeInTrait in the trait
+   Observable) and the engine published as 0.1.0-SNAPSHOT to a file repository of the copy; the new core is the working
+   tree's, without them, with a changed internal method (Context.reset() -> reset(full: Boolean = true)) and a changed
+   private[property] method of the internal package (Tracker.end() -> end(quiet: Boolean = false)). After setting
+   SCALA_EE_API_BASELINE=0.1.0-SNAPSHOT (read when the build is loaded):
+     A. api-check/exclusions.txt without any rule:          sbt --server -batch apiCheck   (must fail)
+     B. api-check/exclusions.txt as in the working tree:   sbt --server -batch apiCheck   (must pass)
+     C. as B, and Property.modify removed from the core:   sbt --server -batch apiCheck   (must fail)
+   The publication used a settings file of the copy only (apitest.sbt: publishTo and a resolver for the file repository).
+Findings: MiMa reads the Scala visibility and never reports a private[property] member; TASTy-MiMa reports them unless
+the package is given as artifact-private (the private-package rules); the internal package's classes are public to
+both tools, hence its exclude rule. Earlier drafts of the rules also excluded the node accessors and the tracker's
+methods by name: run A shows that neither tool needs that, and the tracker is in the internal package anyway, so those
+rules were removed. A removed public method (C) is reported by both tools and fails the check, next to the excluded
+internal change. The script: spikes/api-baseline/baseline-test.ps1 -Repo <repository> -Copy <a copy of it>.
+
+=== 1. The working tree (api-check-working-tree.txt)
+API check (docs/ARCHITECTURE.md 21, phase 5): MiMa (mima-core 1.2.1) and TASTy-MiMa (1.4.1 with tasty-query 1.10.0)
+baseline: none; SCALA_EE_API_BASELINE is unset until 1.0 is published, so only the self-test and the comparison with itself ran
+not API (api-check/exclusions.txt): --private-package=com.anjunar.scalaee.property --private-package=com.anjunar.scalaee.property.resolution --exclude=com\.anjunar\.scalaee\.property\.internal\..*
+
+Self-test (at least one problem from each tool expected):
+mima fixture: 3 problem(s), 0 excluded
+  DirectMissingMethodProblem: method removed()Int in class probe.Api does not have a correspondent in new version
+  IncompatibleResultTypeProblem: method widened(Int)Int in class probe.Api has a different result type in new version, where it is Long rather than Int
+  ReversedMissingMethodProblem: abstract method b()Int in trait probe.Sealed is present only in new version
+tasty-mima fixture: 3 problem(s), 0 excluded
+  MissingTermMember: probe.Api.removed: The member probe.Api.removed with signature ():scala.Int does not have a correspondant in current version
+  MissingTermMember: probe.Api.widened: The member probe.Api.widened with signature (scala.Int):scala.Int does not have a correspondant in current version
+  NewAbstractMember: probe.Sealed.b: The member probe.Sealed.b with signature ():scala.Int was concrete or did not exist but is abstract in current version
+
+The API against itself (none expected):
+mima core-itself: 0 problem(s), 0 excluded
+tasty-mima core-itself: 0 problem(s), 0 excluded
+mima resolution-itself: 0 problem(s), 0 excluded
+tasty-mima resolution-itself: 0 problem(s), 0 excluded
+
+result: PASS
+
+=== 2A. Against the baseline, no rule (api-check-baseline-A-no-rule.txt)
+API check (docs/ARCHITECTURE.md 21, phase 5): MiMa (mima-core 1.2.1) and TASTy-MiMa (1.4.1 with tasty-query 1.10.0)
+baseline: the published release 0.1.0-SNAPSHOT (SCALA_EE_API_BASELINE)
+not API (api-check/exclusions.txt): 
+
+Self-test (at least one problem from each tool expected):
+mima fixture: 3 problem(s), 0 excluded
+  DirectMissingMethodProblem: method removed()Int in class probe.Api does not have a correspondent in new version
+  IncompatibleResultTypeProblem: method widened(Int)Int in class probe.Api has a different result type in new version, where it is Long rather than Int
+  ReversedMissingMethodProblem: abstract method b()Int in trait probe.Sealed is present only in new version
+tasty-mima fixture: 3 problem(s), 0 excluded
+  MissingTermMember: probe.Api.removed: The member probe.Api.removed with signature ():scala.Int does not have a correspondant in current version
+  MissingTermMember: probe.Api.widened: The member probe.Api.widened with signature (scala.Int):scala.Int does not have a correspondant in current version
+  NewAbstractMember: probe.Sealed.b: The member probe.Sealed.b with signature ():scala.Int was concrete or did not exist but is abstract in current version
+
+The API against itself (none expected):
+mima core-itself: 0 problem(s), 0 excluded
+tasty-mima core-itself: 0 problem(s), 0 excluded
+mima resolution-itself: 0 problem(s), 0 excluded
+tasty-mima resolution-itself: 0 problem(s), 0 excluded
+
+The API against the baseline (none allowed):
+mima core-release: 1 problem(s), 0 excluded
+  DirectMissingMethodProblem: method reset()Unit in class com.anjunar.scalaee.property.internal.Context does not have a correspondent in new version
+tasty-mima core-release: 4 problem(s), 0 excluded
+  MissingTermMember: com.anjunar.scalaee.property.Observable.probeInTrait: The member com.anjunar.scalaee.property.Observable.probeInTrait with signature ():scala.Int does not have a correspondant in current version
+  MissingTermMember: com.anjunar.scalaee.property.Property.probeInClass: The member com.anjunar.scalaee.property.Property.probeInClass with signature ():scala.Int does not have a correspondant in current version
+  MissingTermMember: com.anjunar.scalaee.property.internal.Context.reset: The member com.anjunar.scalaee.property.internal.Context.reset with signature ():scala.Unit does not have a correspondant in current version
+  MissingTermMember: com.anjunar.scalaee.property.internal.Tracker.end: The member com.anjunar.scalaee.property.internal.Tracker.end with signature ():scala.Unit does not have a correspondant in current version
+mima resolution-release: 0 problem(s), 0 excluded
+tasty-mima resolution-release: 0 problem(s), 0 excluded
+
+FAIL core-release: 1 binary and 4 TASTy problem(s)
+result: FAIL
+
+=== 2B. Against the baseline, the rules of api-check/exclusions.txt (api-check-baseline-B-rules.txt)
+API check (docs/ARCHITECTURE.md 21, phase 5): MiMa (mima-core 1.2.1) and TASTy-MiMa (1.4.1 with tasty-query 1.10.0)
+baseline: the published release 0.1.0-SNAPSHOT (SCALA_EE_API_BASELINE)
+not API (api-check/exclusions.txt): --private-package=com.anjunar.scalaee.property --private-package=com.anjunar.scalaee.property.resolution --exclude=com\.anjunar\.scalaee\.property\.internal\..*
+
+Self-test (at least one problem from each tool expected):
+mima fixture: 3 problem(s), 0 excluded
+  DirectMissingMethodProblem: method removed()Int in class probe.Api does not have a correspondent in new version
+  IncompatibleResultTypeProblem: method widened(Int)Int in class probe.Api has a different result type in new version, where it is Long rather than Int
+  ReversedMissingMethodProblem: abstract method b()Int in trait probe.Sealed is present only in new version
+tasty-mima fixture: 3 problem(s), 0 excluded
+  MissingTermMember: probe.Api.removed: The member probe.Api.removed with signature ():scala.Int does not have a correspondant in current version
+  MissingTermMember: probe.Api.widened: The member probe.Api.widened with signature (scala.Int):scala.Int does not have a correspondant in current version
+  NewAbstractMember: probe.Sealed.b: The member probe.Sealed.b with signature ():scala.Int was concrete or did not exist but is abstract in current version
+
+The API against itself (none expected):
+mima core-itself: 0 problem(s), 0 excluded
+tasty-mima core-itself: 0 problem(s), 0 excluded
+mima resolution-itself: 0 problem(s), 0 excluded
+tasty-mima resolution-itself: 0 problem(s), 0 excluded
+
+The API against the baseline (none allowed):
+mima core-release: 0 problem(s), 1 excluded
+  (not API) DirectMissingMethodProblem: method reset()Unit in class com.anjunar.scalaee.property.internal.Context does not have a correspondent in new version
+tasty-mima core-release: 0 problem(s), 1 excluded
+  (not API) MissingTermMember: com.anjunar.scalaee.property.internal.Context.reset: The member com.anjunar.scalaee.property.internal.Context.reset with signature ():scala.Unit does not have a correspondant in current version
+mima resolution-release: 0 problem(s), 0 excluded
+tasty-mima resolution-release: 0 problem(s), 0 excluded
+
+result: PASS
+
+=== 2C. As 2B, Property.modify removed (api-check-baseline-C-break.txt)
+API check (docs/ARCHITECTURE.md 21, phase 5): MiMa (mima-core 1.2.1) and TASTy-MiMa (1.4.1 with tasty-query 1.10.0)
+baseline: the published release 0.1.0-SNAPSHOT (SCALA_EE_API_BASELINE)
+not API (api-check/exclusions.txt): --private-package=com.anjunar.scalaee.property --private-package=com.anjunar.scalaee.property.resolution --exclude=com\.anjunar\.scalaee\.property\.internal\..*
+
+Self-test (at least one problem from each tool expected):
+mima fixture: 3 problem(s), 0 excluded
+  DirectMissingMethodProblem: method removed()Int in class probe.Api does not have a correspondent in new version
+  IncompatibleResultTypeProblem: method widened(Int)Int in class probe.Api has a different result type in new version, where it is Long rather than Int
+  ReversedMissingMethodProblem: abstract method b()Int in trait probe.Sealed is present only in new version
+tasty-mima fixture: 3 problem(s), 0 excluded
+  MissingTermMember: probe.Api.removed: The member probe.Api.removed with signature ():scala.Int does not have a correspondant in current version
+  MissingTermMember: probe.Api.widened: The member probe.Api.widened with signature (scala.Int):scala.Int does not have a correspondant in current version
+  NewAbstractMember: probe.Sealed.b: The member probe.Sealed.b with signature ():scala.Int was concrete or did not exist but is abstract in current version
+
+The API against itself (none expected):
+mima core-itself: 0 problem(s), 0 excluded
+tasty-mima core-itself: 0 problem(s), 0 excluded
+mima resolution-itself: 0 problem(s), 0 excluded
+tasty-mima resolution-itself: 0 problem(s), 0 excluded
+
+The API against the baseline (none allowed):
+mima core-release: 1 problem(s), 1 excluded
+  DirectMissingMethodProblem: method modify(scala.Function1)Unit in class com.anjunar.scalaee.property.Property does not have a correspondent in new version
+  (not API) DirectMissingMethodProblem: method reset()Unit in class com.anjunar.scalaee.property.internal.Context does not have a correspondent in new version
+tasty-mima core-release: 1 problem(s), 1 excluded
+  MissingTermMember: com.anjunar.scalaee.property.Property.modify: The member com.anjunar.scalaee.property.Property.modify with signature (scala.Function1):scala.Unit does not have a correspondant in current version
+  (not API) MissingTermMember: com.anjunar.scalaee.property.internal.Context.reset: The member com.anjunar.scalaee.property.internal.Context.reset with signature ():scala.Unit does not have a correspondant in current version
+mima resolution-release: 0 problem(s), 0 excluded
+tasty-mima resolution-release: 0 problem(s), 0 excluded
+
+FAIL core-release: 1 binary and 1 TASTy problem(s)
+result: FAIL
+
+=== api-check/exclusions.txt
+# What the API check (project/ApiCheck.scala, docs/phase5/report.md) does not count as API. One rule per line:
+#   private-package <package>  TASTy-MiMa treats `private[<last segment>]` members of the package as private to the
+#                              artifact (its `artifactPrivatePackages`)
+#   exclude <regex>            a problem whose name (MiMa's `matchName`, TASTy-MiMa's path) matches is not counted
+# The core's internal package is not API (section 3 of the architecture document): its classes are public in the class
+# files and the TASTy, so both tools need the rule. Members that are `private[property]` (the `node` accessors, the
+# constructors) need no rule for MiMa, which reads their Scala visibility, and the private-package lines for TASTy-MiMa
+# (E-P43).
+private-package com.anjunar.scalaee.property
+private-package com.anjunar.scalaee.property.resolution
+exclude com\.anjunar\.scalaee\.property\.internal\..*

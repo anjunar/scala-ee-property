@@ -1,0 +1,35 @@
+vm: Java HotSpot(TM) 64-Bit Server VM 25.0.4.1
+compact object headers: true
+Scalar layouts (value not counted unless stated)
+# WARNING: Unable to get Instrumentation. Dynamic Attach failed. You may add this JAR as -javaagent manually, or supply -Djdk.attach.allowAttachSelf
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::arrayBaseOffset has been called by org.openjdk.jol.vm.HotspotUnsafe (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/openjdk/jol/jol-core/0.17/jol-core-0.17.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jol.vm.HotspotUnsafe
+WARNING: sun.misc.Unsafe::arrayBaseOffset will be removed in a future release
+  shallow TwoRefs (value, ext)                                   16 B
+  shallow ThreeRefs (value, observers, binding)                  24 B
+  shallow TwoRefsInt (value, ext, flags)                         24 B
+  shallow DoubleSlot (double, ext)                               24 B
+  shallow IntSlot (int, ext)                                     16 B
+  shallow java.lang.Double (box)                                 16 B
+  shallow java.lang.Integer (box)                                16 B
+  deep    UiPropertyLayout with "" (scalajs-ui Property)        168 B
+Collection layouts, empty
+  shallow ListSlot (array, size, ext)                            24 B
+  deep    mutable.ArrayBuffer.empty                             104 B
+  deep    new mutable.ArrayBuffer(0)                             40 B
+  deep    mutable.LinkedHashSet.empty                           112 B
+  deep    mutable.HashSet.empty                                 112 B
+  deep    mutable.LinkedHashMap.empty                           112 B
+  deep    mutable.HashMap.empty                                 112 B
+  deep    java.util.ArrayList()                                  40 B
+Listener objects
+  shallow Function2 lambda capturing one reference               16 B
+Allocation per set (after warm-up; 10,000,000 writes)
+  Property[Int], no observer, values 0..1 (Integer cache)        0,00 B/set
+  Property[Int], one observer, values 0..1 (Integer cache)       0,00 B/set
+  Property[Int], no observer, values 1000..1001 (boxed)         16,00 B/set
+  Property[Double], no observer (boxed)                         16,00 B/set
+  Property[String], one observer                                 0,00 B/set
+  Property[String], one observer, equal value (suppressed)       0,00 B/set
+  (sink 44999999)

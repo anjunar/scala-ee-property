@@ -1,0 +1,1113 @@
+E-P67: phase 6, the final verification after the independent review (docs/phase6/report.md, section 15), on Scala EE
+Reflection 1.0 (Q-P59). Date: 2026-12-05. Machine: Windows 11, Intel i7-14700KF, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1),
+sbt 2.1.2, Node.js 26.4.0, LLVM 23.1.6.
+
+1. Which Reflection. build.sbt (reflectionV) and project/plugins.sbt name Scala EE Reflection 1.0.0-SNAPSHOT, read from
+~/.ivy2/local, where Reflection's owner session published it (2026-12-05, 06:59 to 07:00; the manifests carry no source
+revision). To know what it is, Reflection's commit 67db965 (the parent of the commit tagged v1.0.0, which changes only
+versions and documents; on Reflection's origin/master) was built from a clone, never Reflection's own working tree, into
+a private Ivy home, with the publishLocal commands of this project's CI workflow:
+  git clone --no-checkout <Reflection's repository> <dir>; git checkout 67db965e9b51304f581d7c9968873d735a33877d
+  sbt -Dsbt.ivy.home=<private dir> --server -batch scalaEeReflectionApi/publishLocal scalaEeReflectionApiJS/publishLocal
+    scalaEeReflectionRuntime/publishLocal scalaEeReflectionRuntimeJS/publishLocal scalaEeReflectionApiNative/publishLocal
+    scalaEeReflectionRuntimeNative/publishLocal scalaEeReflectionCompiler/publishLocal sbtScalaEeReflection/publishLocal
+  (exit 0, 173 s), then every jar and sources jar unpacked and compared entry by entry with ~/.ivy2/local's (diff -rq,
+  manifests left out):
+  sbt-scala-ee-reflection_sbt2_3/1.0.0-SNAPSHOT/jars/sbt-scala-ee-reflection_sbt2_3.jar: 29 entries, 0 differing
+  sbt-scala-ee-reflection_sbt2_3/1.0.0-SNAPSHOT/srcs/sbt-scala-ee-reflection_sbt2_3-sources.jar: 8 entries, 0 differing
+  scala-ee-reflection-api_3/1.0.0-SNAPSHOT/jars/scala-ee-reflection-api_3.jar: 406 entries, 52 differing
+  scala-ee-reflection-api_3/1.0.0-SNAPSHOT/srcs/scala-ee-reflection-api_3-sources.jar: 39 entries, 12 differing
+  scala-ee-reflection-api_native0.5_3/1.0.0-SNAPSHOT/jars/scala-ee-reflection-api_native0.5_3.jar: 1108 entries, 56 differing
+  scala-ee-reflection-api_native0.5_3/1.0.0-SNAPSHOT/srcs/scala-ee-reflection-api_native0.5_3-sources.jar: 39 entries, 12 differing
+  scala-ee-reflection-api_sjs1_3/1.0.0-SNAPSHOT/jars/scala-ee-reflection-api_sjs1_3.jar: 689 entries, 335 differing
+  scala-ee-reflection-api_sjs1_3/1.0.0-SNAPSHOT/srcs/scala-ee-reflection-api_sjs1_3-sources.jar: 39 entries, 12 differing
+  scala-ee-reflection-compiler_3/1.0.0-SNAPSHOT/jars/scala-ee-reflection-compiler_3.jar: 161 entries, 6 differing
+  scala-ee-reflection-compiler_3/1.0.0-SNAPSHOT/srcs/scala-ee-reflection-compiler_3-sources.jar: 14 entries, 3 differing
+  scala-ee-reflection-runtime_3/1.0.0-SNAPSHOT/jars/scala-ee-reflection-runtime_3.jar: 139 entries, 0 differing
+  scala-ee-reflection-runtime_3/1.0.0-SNAPSHOT/srcs/scala-ee-reflection-runtime_3-sources.jar: 9 entries, 0 differing
+  scala-ee-reflection-runtime_native0.5_3/1.0.0-SNAPSHOT/jars/scala-ee-reflection-runtime_native0.5_3.jar: 417 entries, 0 differing
+  scala-ee-reflection-runtime_native0.5_3/1.0.0-SNAPSHOT/srcs/scala-ee-reflection-runtime_native0.5_3-sources.jar: 9 entries, 0 differing
+  scala-ee-reflection-runtime_sjs1_3/1.0.0-SNAPSHOT/jars/scala-ee-reflection-runtime_sjs1_3.jar: 218 entries, 79 differing
+  scala-ee-reflection-runtime_sjs1_3/1.0.0-SNAPSHOT/srcs/scala-ee-reflection-runtime_sjs1_3-sources.jar: 9 entries, 0 differing
+  The differing sources differ in line endings only: compared with diff --strip-trailing-cr, every sources jar is
+  identical; the clone has these files with LF, the tree ~/.ivy2/local was built from with CRLF. The class and TASTy
+  files that differ carry source positions, which the line endings shift; the Scala.js IR files also carry the source
+  file's absolute path (file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/... against the clone's directory), which
+  is why the Scala.js runtime differs in 79 IR files although its sources are identical byte for byte. Entries present
+  in one build only: 0. So ~/.ivy2/local's
+  1.0.0-SNAPSHOT is the code of the tag v1.0.0, and the CI workflow builds Reflection at 67db965 (REFLECTION_REF).
+
+2. The verification. The commands of E-P64 on the final tree: for Scala 3.10.1 (SCALA_EE_SCALA_VERSION=3.10.1), then
+3.9.0 (the variable unset), each with a fresh, empty SBT_LOCAL_CACHE, LLVM_BIN='C:/Program Files/LLVM/bin', and
+SCALA_EE_UPDATE_GOLDEN, SCALA_EE_SKIP_NATIVE_IMAGE and SCALA_EE_API_BASELINE unset, one `sbt --server -batch <commands>`
+per group: 01-clean (every JVM, JS and Native project of the core, its tests, the path artifact, the engine, the
+engine's tests and the pilots), 02-core-tests, 03-path-tests, 04-resolution-tests, 05-pilots-tests (testFull on the JVM
+and Node.js), 06-forbidden-api, 07-conformance, 08-native-link, 09-resolution, 10-resolution-native, 11-pilots-native,
+12-pilots, 13-api. Every group exits 0 on both versions.
+Before and after the run the file list of ~/.ivy2/local/com.anjunar (with sizes and times) was recorded: 2883 files,
+identical; nothing of this project is in it.
+Compared with E-P64: the test counts grow by the tests the review's findings added (the path artifact +1 on the JVM;
+the engine +8 on the JVM, +6 on Node.js, two of them JVM only; the pilots +1 on each, the guide's section 10); the
+engine's conformance program logs 448 lines in 27 scenarios, identical to the golden files on HotSpot, Node.js
+(fastLinkJS, fullLinkJS), in a native image and on Scala Native. Warnings, counted in the full logs: 3.10.1 gives E235
+("Catching Throwable can lead to unexpected behavior") 131 times, one more than E-P64, in the new test of
+ConcurrentResolutionSuite, which catches Throwable in its threads as the suite's first test does; 3.9.0 none. Both give
+Reflection's R112 three times for the engine's test model member Person.deferred, as before. The JVM backend's warning
+"mocking up superclass for module class path", which the fixes had first introduced in the engine's test model (an
+inline method of the test DSL that spliced the internal CaptureMacros got an inline accessor typed by the package), does
+not occur: the test DSL calls the macro from a plain method (OrderProbe.outerFirst).
+The logs below are filtered as in E-P64.
+
+3. The publishLocal the owner allowed (Q-P59, E-P65), after the green run above, on Scala 3.9.0 (the version releases
+are built with), from the 3.9.0 run's cache: `sbt --server -batch scalaEeProperty/publishLocal
+scalaEePropertyJS/publishLocal scalaEePropertyPath/publishLocal scalaEePropertyPathJS/publishLocal
+scalaEePropertyResolution/publishLocal scalaEePropertyResolutionJS/publishLocal`, exit 0. The file list of
+~/.ivy2/local/com.anjunar before and after: 2883 and 2973 files; 90 added (ivy.xml, POM, jar, sources and docs, each
+with .md5 and .sha1, for six modules), none changed or removed. Published (version 0.1.0-SNAPSHOT; the Scala Native
+rows are not published):
+  com.anjunar:scala-ee-property_3: jar 303342 B, sources 42192 B, docs 1115520 B (453 entries)
+    compile dependencies (POM): scala3-library_3 3.9.0
+  com.anjunar:scala-ee-property_sjs1_3: jar 443302 B, sources 42192 B, docs 1114732 B (453 entries)
+    compile dependencies (POM): scala3-library_sjs1_3 3.9.0, scalajs-library_2.13 1.23.0
+  com.anjunar:scala-ee-property-path_3: jar 172338 B, sources 16491 B, docs 733004 B (396 entries)
+    compile dependencies (POM): scala3-library_3 3.9.0, scala-ee-reflection-api_3 1.0.0-SNAPSHOT
+  com.anjunar:scala-ee-property-path_sjs1_3: jar 274448 B, sources 16491 B, docs 733004 B (396 entries)
+    compile dependencies (POM): scala3-library_sjs1_3 3.9.0, scalajs-library_2.13 1.23.0, scala-ee-reflection-api_sjs1_3 1.0.0-SNAPSHOT
+  com.anjunar:scala-ee-property-resolution_3: jar 107425 B, sources 13836 B, docs 759631 B (401 entries)
+    compile dependencies (POM): scala-ee-property_3 0.1.0-SNAPSHOT, scala-ee-property-path_3 0.1.0-SNAPSHOT, scala3-library_3 3.9.0, scala-ee-reflection-api_3 1.0.0-SNAPSHOT
+  com.anjunar:scala-ee-property-resolution_sjs1_3: jar 159880 B, sources 13836 B, docs 759631 B (401 entries)
+    compile dependencies (POM): scala-ee-property_sjs1_3 0.1.0-SNAPSHOT, scala-ee-property-path_sjs1_3 0.1.0-SNAPSHOT, scala3-library_sjs1_3 3.9.0, scalajs-library_2.13 1.23.0, scala-ee-reflection-api_sjs1_3 1.0.0-SNAPSHOT
+The documentation task of the core's Scala.js row logs, as a warning, a crash of the compiler inside scaladoc's
+snippet compilation (a ClassCastException in the Scala.js phase junitBootstrappers, while compiling
+compileFromString-....scala); the task succeeds and the documentation jar has the same 453 entries as the JVM row's.
+It does not affect the classes, and it occurs only in `doc`, which no check of the CI workflow runs.
+
+Exit codes and durations (verify/summary.txt):
+3.10.1 01-clean exit 0 (35 s): scalaEeProperty/clean scalaEePropertyJS/clean scalaEePropertyNative/clean scalaEePropertyTests/clean scalaEePropertyTestsJS/clean scalaEePropertyTestsNative/clean scalaEePropertyPath/clean scalaEePropertyPathJS/clean scalaEePropertyPathNative/clean scalaEePropertyResolution/clean scalaEePropertyResolutionJS/clean scalaEePropertyResolutionNative/clean scalaEePropertyResolutionTests/clean scalaEePropertyResolutionTestsJS/clean scalaEePropertyResolutionTestsNative/clean scalaEePropertyPilots/clean scalaEePropertyPilotsJS/clean scalaEePropertyPilotsNative/clean
+3.10.1 02-core-tests exit 0 (55 s): scalaEePropertyTests/testFull scalaEePropertyTestsJS/testFull
+3.10.1 03-path-tests exit 0 (42 s): scalaEePropertyPath/testFull scalaEePropertyPathJS/testFull
+3.10.1 04-resolution-tests exit 0 (69 s): scalaEePropertyResolutionTests/testFull scalaEePropertyResolutionTestsJS/testFull
+3.10.1 05-pilots-tests exit 0 (61 s): scalaEePropertyPilots/testFull scalaEePropertyPilotsJS/testFull
+3.10.1 06-forbidden-api exit 0 (12 s): forbiddenApiCheck resolutionForbiddenApiCheck pathForbiddenApiCheck
+3.10.1 07-conformance exit 0 (39 s): conformanceCheck
+3.10.1 08-native-link exit 0 (32 s): nativeLinkCheck
+3.10.1 09-resolution exit 0 (40 s): resolutionCheck
+3.10.1 10-resolution-native exit 0 (47 s): resolutionNativeCheck
+3.10.1 11-pilots-native exit 0 (40 s): pilotsNativeCheck
+3.10.1 12-pilots exit 0 (59 s): pilotsCheck
+3.10.1 13-api exit 0 (13 s): apiCheck
+3.9.0 01-clean exit 0 (28 s): scalaEeProperty/clean scalaEePropertyJS/clean scalaEePropertyNative/clean scalaEePropertyTests/clean scalaEePropertyTestsJS/clean scalaEePropertyTestsNative/clean scalaEePropertyPath/clean scalaEePropertyPathJS/clean scalaEePropertyPathNative/clean scalaEePropertyResolution/clean scalaEePropertyResolutionJS/clean scalaEePropertyResolutionNative/clean scalaEePropertyResolutionTests/clean scalaEePropertyResolutionTestsJS/clean scalaEePropertyResolutionTestsNative/clean scalaEePropertyPilots/clean scalaEePropertyPilotsJS/clean scalaEePropertyPilotsNative/clean
+3.9.0 02-core-tests exit 0 (54 s): scalaEePropertyTests/testFull scalaEePropertyTestsJS/testFull
+3.9.0 03-path-tests exit 0 (27 s): scalaEePropertyPath/testFull scalaEePropertyPathJS/testFull
+3.9.0 04-resolution-tests exit 0 (57 s): scalaEePropertyResolutionTests/testFull scalaEePropertyResolutionTestsJS/testFull
+3.9.0 05-pilots-tests exit 0 (46 s): scalaEePropertyPilots/testFull scalaEePropertyPilotsJS/testFull
+3.9.0 06-forbidden-api exit 0 (11 s): forbiddenApiCheck resolutionForbiddenApiCheck pathForbiddenApiCheck
+3.9.0 07-conformance exit 0 (45 s): conformanceCheck
+3.9.0 08-native-link exit 0 (31 s): nativeLinkCheck
+3.9.0 09-resolution exit 0 (42 s): resolutionCheck
+3.9.0 10-resolution-native exit 0 (41 s): resolutionNativeCheck
+3.9.0 11-pilots-native exit 0 (35 s): pilotsNativeCheck
+3.9.0 12-pilots exit 0 (62 s): pilotsCheck
+3.9.0 13-api exit 0 (17 s): apiCheck
+done
+ivy: 2883 files before, 2883 after, 0 differing lines
+
+Tests (munit lines "+" passed, "==> X" failed, per sbt command):
+  3.10.1 02-core-tests: JVM 67 passed, 0 failed; Node.js 56 passed, 0 failed
+  3.10.1 03-path-tests: JVM 10 passed, 0 failed; Node.js 5 passed, 0 failed
+  3.10.1 04-resolution-tests: JVM 78 passed, 0 failed; Node.js 61 passed, 0 failed
+  3.10.1 05-pilots-tests: JVM 7 passed, 0 failed; Node.js 5 passed, 0 failed
+  3.9.0 02-core-tests: JVM 69 passed, 0 failed; Node.js 58 passed, 0 failed
+  3.9.0 03-path-tests: JVM 10 passed, 0 failed; Node.js 5 passed, 0 failed
+  3.9.0 04-resolution-tests: JVM 78 passed, 0 failed; Node.js 61 passed, 0 failed
+  3.9.0 05-pilots-tests: JVM 7 passed, 0 failed; Node.js 5 passed, 0 failed
+
+Filtered logs:
+
+=== 3.10.1 01-clean
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 2 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 1 s, cache 0%, 1 onsite task
+[success] elapsed time: 3 s, cache 0%, 1 onsite task
+[success] elapsed time: 3 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 3 s, cache 0%, 1 onsite task
+
+=== 3.10.1 02-core-tests
+com.anjunar.scalaee.property.FatalSuite:
+  + a StackOverflowError while marking from a scalar write resets the context (8.7, L-P1) 0.063s
+  + a StackOverflowError while marking from a list write resets the context (8.7, L-P1) 0.008s
+  + a StackOverflowError while marking from a set write resets the context (8.7, L-P1) 0.009s
+  + a StackOverflowError while marking from a map write resets the context (8.7, L-P1) 0.01s
+com.anjunar.scalaee.property.CoreSuite:
+  + the version moves on effective writes only (5.1, 6.3) 0.016s
+  + a write nobody observes starts no drain (6.3, B-P2) 0.003s
+  + a cold derived value holds no subscription; registering makes the chain hot, closing cold (L-P2, 5.3) 0.008s
+  + closing the only observer of a computed cycle releases its sources (L-P2, 5.3) 0.007s
+  + a computed cycle keeps its sources while another observer can recover (L-P2, 5.3) 0.005s
+  + an unobserved bound property is cold: the source holds no reference to it (9.1) 0.002s
+  + marking stops at a dependent that is already invalid (B-P10, 5.5) 0.005s
+  + a cold derived value is not re-evaluated when no dependency changed (B-P9, R-P10) 0.002s
+  + cut-off: a dependent is not re-evaluated when its dependency's value did not change (5.3) 0.002s
+  + dependencies are deduplicated and follow the last evaluation (5.4) 0.004s
+  + the node queue is first in, first out and skips stale entries (5.2, 5.6) 0.003s
+  + a set-aside observable is not delivered when queued again in the same drain (8.6, Q-P36) 0.006s
+  + a listener failure leaves the context empty and the value stored (8.7) 0.001s
+  + a fatal batch retains delivery beyond an invalid intermediate node (8.6, 8.7) 0.002s
+  + a fatal derived evaluation retains the interrupted delivery (8.6, 8.7) 0.002s
+  + a fatal listener preserves the baselines of listeners already called (8.2, 8.7) 0.001s
+  + the carrier is the first throwable that accepts suppressed ones (8.7) 0.002s
+  + Equality.natural: == with NaN equal to NaN (6.2, ADR-P04) 0.003s
+  + Subscriptions drops members closed on their own when it grows (L-P5) 0.004s
+  + a closed listener is removed from the record array at once (8.8, L-P3) 0.001s
+  + observe removes its registration if its outermost drain fails (10.2, L-P3) 0.003s
+  + bind preserves its drain failures if unbinding also fails (8.7, 9.1) 0.004s
+  + skipPending moves the baseline to the current state (10.4) 0.001s
+  + a collection logs only while it has change listeners, and keeps no entry after a delivery (5.9) 0.004s
+  + a write to an unobserved collection starts no drain (6.3, B-P2) 0.003s
+  + listeners with the same baseline share one folded change; others get their own (5.9, 8.2) 0.002s
+  + a set-aside collection keeps the log its listeners' baselines need, then delivers it (8.6) 0.003s
+  + an operation that changes nothing does not count as a modification (7.2) 0.001s
+  + setAll reports a minimal diff of the middle within DiffLimit edits, one hunk beyond it (7.4, Q-P41) 0.005s
+  + netRemoved and netInserted are the multiset differences, in order, also for large changes (7.3) 0.012s
+com.anjunar.scalaee.property.GuideSuite:
+  + 1. scalar properties: a change notifies, an equal write does not, a closed listener is never called 0.002s
+  + 1. equality: reference and never 0.001s
+  + 2. observe is called at once, then with each new value; a group closes its members 0.001s
+  + 2. a write made by a listener is queued: the next listener sees the value ahead of its event, then a further event 0.002s
+  + 2. a failing listener does not stop the others; the write throws after the value was stored 0.001s
+  + 2. skipPending: the component's own write is not seen by its listener, also inside a batch; others see it 0.001s
+  + 3. derived values: tracked reads, cut-off, map 0.002s
+  + 3. p.get inside computed is untracked: the derived value goes stale 0.0s
+  + 4. a batch delivers once, with the net change; a value written back is no change 0.002s
+  + 4. a batch is not a transaction: changes before an exception are kept and delivered 0.002s
+  + 5. bind: the target follows, refuses writes, and keeps its value when unbound 0.001s
+  + 5. bindBidirectional with conversions: the receiver adopts first; the written side keeps its value 0.003s
+  + 6. list steps 0.002s
+  + 6. netRemoved and netInserted leave out moved and re-inserted elements 0.001s
+  + 6. setAll reports a minimal diff and keeps matched elements 0.001s
+  + 6. sets and maps: equal writes are no change; net steps per key 0.001s
+  + 6. collections in derived values: lines().size is tracked, lines.size is not 0.001s
+  + 7. a predicate that changes the collection: ConcurrentModificationException, nothing stored 0.003s
+  + 8. compare first: an unchanged primitive write is skipped 0.001s
+com.anjunar.scalaee.property.LeakSuite:
+  + a cold computed value is unreachable once the program drops it (L-P2, 21.3) 0.024s
+  + an unobserved bound property is unreachable once the program drops it, without unbind (9.1, 21.3) 0.019s
+  + a chain that was hot and became cold is unreachable once dropped (5.3, L-P2) 0.034s
+  + a closed listener is unreachable from its property (L-P3, 8.8) 0.026s
+  + a partner of a closed bidirectional binding is unreachable once dropped (9.2) 0.029s
+  + an element removed from observed collections is unreachable once delivered: the log is trimmed (5.9, 17.4) 0.026s
+  + the propagation context holds nothing between operations (L-P1) 0.003s
+example.NegativeCompileSuite:
+  + an untracked read p() outside computed does not compile (5.4) 0.006s
+  + Tracking cannot be implemented outside the core (5.4) 0.001s
+  + Property is final and its constructor private (ADR-P02) 0.003s
+  + a tracked read through a Tracking outside a body compiles only with an explicit Tracking (5.4) 0.001s
+com.anjunar.scalaee.property.PropagationPropertySuite:
+  + G1, G2, no closed listener called, derived values equal the oracle, no glitches 0.166s
+com.anjunar.scalaee.property.CollectionItemPropertySuite:
+  + equal but distinct instances: mirrors by instance, net changes by the list's equality, G2, no retained log 0.351s
+com.anjunar.scalaee.property.CollectionPropertySuite:
+  + mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log 0.557s
+[info] passed: total 8, failed 0, errors 0, passed 8, cached 0
+[info] passed: total 8, failed 0, errors 0, passed 8, cached 0
+[success] elapsed time: 27 s, cache 9%, 2 disk cache hits, 19 onsite tasks
+example.NegativeCompileSuite:
+  + an untracked read p() outside computed does not compile (5.4) 0.001s
+com.anjunar.scalaee.property.PropagationPropertySuite:
+  + Tracking cannot be implemented outside the core (5.4) 0.000s
+  + Property is final and its constructor private (ADR-P02) 0.000s
+  + a tracked read through a Tracking outside a body compiles only with an explicit Tracking (5.4) 0.000s
+com.anjunar.scalaee.property.GuideSuite:
+  + 1. scalar properties: a change notifies, an equal write does not, a closed listener is never called 0.001s
+  + 1. equality: reference and never 0.000s
+  + 2. observe is called at once, then with each new value; a group closes its members 0.000s
+  + 2. a write made by a listener is queued: the next listener sees the value ahead of its event, then a further event 0.000s
+  + G1, G2, no closed listener called, derived values equal the oracle, no glitches 0.158s
+  + 2. a failing listener does not stop the others; the write throws after the value was stored 0.001s
+  + 2. skipPending: the component's own write is not seen by its listener, also inside a batch; others see it 0.001s
+  + 3. derived values: tracked reads, cut-off, map 0.001s
+  + 3. p.get inside computed is untracked: the derived value goes stale 0.000s
+  + 4. a batch delivers once, with the net change; a value written back is no change 0.000s
+  + 4. a batch is not a transaction: changes before an exception are kept and delivered 0.000s
+  + 5. bind: the target follows, refuses writes, and keeps its value when unbound 0.000s
+  + 5. bindBidirectional with conversions: the receiver adopts first; the written side keeps its value 0.000s
+  + 6. list steps 0.000s
+  + 6. netRemoved and netInserted leave out moved and re-inserted elements 0.000s
+  + 6. setAll reports a minimal diff and keeps matched elements 0.000s
+  + 6. sets and maps: equal writes are no change; net steps per key 0.001s
+  + 6. collections in derived values: lines().size is tracked, lines.size is not 0.000s
+  + 7. a predicate that changes the collection: ConcurrentModificationException, nothing stored 0.000s
+  + 8. compare first: an unchanged primitive write is skipped 0.000s
+com.anjunar.scalaee.property.CoreSuite:
+  + the version moves on effective writes only (5.1, 6.3) 0.001s
+  + a write nobody observes starts no drain (6.3, B-P2) 0.001s
+com.anjunar.scalaee.property.CollectionItemPropertySuite:
+  + a cold derived value holds no subscription; registering makes the chain hot, closing cold (L-P2, 5.3) 0.001s
+  + closing the only observer of a computed cycle releases its sources (L-P2, 5.3) 0.001s
+  + a computed cycle keeps its sources while another observer can recover (L-P2, 5.3) 0.000s
+  + an unobserved bound property is cold: the source holds no reference to it (9.1) 0.000s
+  + marking stops at a dependent that is already invalid (B-P10, 5.5) 0.000s
+  + a cold derived value is not re-evaluated when no dependency changed (B-P9, R-P10) 0.000s
+  + cut-off: a dependent is not re-evaluated when its dependency's value did not change (5.3) 0.000s
+  + dependencies are deduplicated and follow the last evaluation (5.4) 0.000s
+  + the node queue is first in, first out and skips stale entries (5.2, 5.6) 0.001s
+  + a set-aside observable is not delivered when queued again in the same drain (8.6, Q-P36) 0.001s
+  + a listener failure leaves the context empty and the value stored (8.7) 0.000s
+  + a fatal batch retains delivery beyond an invalid intermediate node (8.6, 8.7) 0.000s
+  + a fatal derived evaluation retains the interrupted delivery (8.6, 8.7) 0.000s
+  + a fatal listener preserves the baselines of listeners already called (8.2, 8.7) 0.000s
+com.anjunar.scalaee.property.CollectionPropertySuite:
+  + the carrier is the first throwable that accepts suppressed ones (8.7) 0.000s
+  + Equality.natural: == with NaN equal to NaN (6.2, ADR-P04) 0.000s
+  + Subscriptions drops members closed on their own when it grows (L-P5) 0.000s
+  + a closed listener is removed from the record array at once (8.8, L-P3) 0.000s
+  + observe removes its registration if its outermost drain fails (10.2, L-P3) 0.000s
+  + bind preserves its drain failures if unbinding also fails (8.7, 9.1) 0.000s
+  + skipPending moves the baseline to the current state (10.4) 0.000s
+  + a collection logs only while it has change listeners, and keeps no entry after a delivery (5.9) 0.001s
+  + a write to an unobserved collection starts no drain (6.3, B-P2) 0.003s
+  + listeners with the same baseline share one folded change; others get their own (5.9, 8.2) 0.000s
+  + a set-aside collection keeps the log its listeners' baselines need, then delivers it (8.6) 0.001s
+  + an operation that changes nothing does not count as a modification (7.2) 0.000s
+  + setAll reports a minimal diff of the middle within DiffLimit edits, one hunk beyond it (7.4, Q-P41) 0.004s
+  + netRemoved and netInserted are the multiset differences, in order, also for large changes (7.3) 0.003s
+  + equal but distinct instances: mirrors by instance, net changes by the list's equality, G2, no retained log 0.156s
+  + mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log 0.500s
+[info] passed: total 6, failed 0, errors 0, passed 6, cached 0
+[info] passed: total 6, failed 0, errors 0, passed 6, cached 0
+[success] elapsed time: 20 s, cache 33%, 7 disk cache hits, 14 onsite tasks
+
+=== 3.10.1 03-path-tests
+com.anjunar.scalaee.property.path.JavaGetterSuite:
+  + bean getters, record accessors and fields name Reflection's properties 0.025s
+  + Java methods that are not getters are rejected with their message 0.01s
+  + a record's methods that are no components, and a getX beside a boolean isX, are rejected (phase 6 review, F5) 0.005s
+com.anjunar.scalaee.property.path.PropertyPathSuite:
+  + members, Option and the closed table give the expected steps and V (23.3) 0.025s
+  + generic roots: applied, a TypeToken in scope, a bounded type parameter (23.3, 23.5) 0.008s
+  + all, root, fromSteps and composition (23.4) 0.009s
+  + render names the root as Reflection shows its type, then the steps (23.4) 0.005s
+  + rejections on plain types, each with its message (criterion 3) 0.01s
+com.anjunar.scalaee.property.path.MarkerOutsidePathSuite:
+  + each, eachKey and eachValue outside a path do not compile 1.502s
+  + the same source without the markers compiles: the test sees the compiler's verdict 0.193s
+[info] passed: total 2, failed 0, errors 0, passed 2, cached 0
+[info] passed: total 2, failed 0, errors 0, passed 2, cached 0
+[success] elapsed time: 23 s, cache 27%, 3 disk cache hits, 8 onsite tasks
+com.anjunar.scalaee.property.path.PropertyPathSuite:
+  + members, Option and the closed table give the expected steps and V (23.3) 0.001s
+  + generic roots: applied, a TypeToken in scope, a bounded type parameter (23.3, 23.5) 0.000s
+  + all, root, fromSteps and composition (23.4) 0.001s
+  + render names the root as Reflection shows its type, then the steps (23.4) 0.000s
+  + rejections on plain types, each with its message (criterion 3) 0.001s
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+[success] elapsed time: 11 s, cache 45%, 5 disk cache hits, 6 onsite tasks
+
+=== 3.10.1 04-resolution-tests
+com.anjunar.scalaee.property.resolution.CaptureRejectionSuite:
+  + N2: a path held in a local value 0.014s
+  + N3: a value of the wrong type, on invariant holder operators (the type checker) 0.003s
+  + N3: a value of the wrong type, on operators of every type and on the covariant ReadOnlyProperty (the exact check) 0.003s
+  + N3: the right types compile 0.003s
+  + N4: a misspelt member 0.003s
+  + N5: a method call instead of a member 0.001s
+  + N9: a path that does not start at the entry point's parameter 0.002s
+  + N10: an expression instead of a path 0.001s
+  + an entry point's argument must be a lambda written at the call 0.001s
+  + a lambda parameter must have the entry point's entity type (phase 6 review, F8) 0.001s
+  + a pattern-matching lambda is named as the cause (phase 6 review, F15) 0.001s
+com.anjunar.scalaee.property.resolution.HolderNamesSuite:
+  + the path artifact's names of the core's holders are the core's classes 0.01s
+  + the selector and the resolver have the same closed table of collections (23.3) 0.004s
+com.anjunar.scalaee.property.resolution.CaptureEdgeSuite:
+  + a policy over a bounded type parameter captures the path of the class it is called with 0.102s
+com.anjunar.scalaee.property.resolution.JavaMembersSuite:
+  + a Java field is stable; a non-final one is replaceable (12.3, Q-P44) 0.006s
+  + a bean getter and a record accessor are unstable (12.3) 0.003s
+  + a raw Property is Property[?]: read-only (Q-P42) 0.0s
+  + Property<Integer> is checked as Integer (F5) 0.004s
+  + Java bean getters and record accessors in selectors name Reflection's properties (23.3) 0.004s
+com.anjunar.scalaee.property.resolution.PathRejectionSuite:
+  + members of holders, Option and collections 0.007s
+  + a trailing .get on an Option, a holder held as a value, standard types, unions 0.004s
+  + markers on receivers without elements or entries 0.002s
+  + what is not a chain of members 0.002s
+  + what the resolver cannot resolve: the selector rejects it (phase 6 review, F2, F6) 0.002s
+  + non-public members of a class without PrivateAccess (phase 6 review, F2) 0.002s
+  + each after .get on an Option of a collection (phase 6 review, F15) 0.001s
+com.anjunar.scalaee.property.resolution.SeparateCompilationSuite:
+  + a selector in the tests equals the one compiled with the main sources 0.002s
+  + a generic helper of the main sources, applied here, equals the path written here 0.003s
+com.anjunar.scalaee.property.resolution.ConcurrentResolutionSuite:
+  + threads resolving one class at once get the same model (12.4, caching and threads) 0.121s
+  + threads resolving the same paths at once get one resolved path per path (23.3, caching; phase 6 review, F17) 0.171s
+com.anjunar.scalaee.property.resolution.PathAllocationSuite:
+  + a cached resolution allocates nothing per call 0.15s
+  + a cached resolution allocates nothing, also in the interpreter (-Xint) 0.43s
+com.anjunar.scalaee.property.resolution.PropertyResolverSuite:
+  + addresses is list, writable, stable (12.3, 12.4) 0.001s
+  + age is scalar, writable, stable (12.3, 12.4) 0.0s
+  + alias is scalar, writable, stable (12.3, 12.4) 0.0s
+  + display is plain, read-only, unstable (12.3, 12.4) 0.001s
+  + fullName is scalar, read-only, stable (12.3, 12.4) 0.0s
+  + home is scalar, writable, stable (12.3, 12.4) 0.0s
+  + label is scalar, read-only, unstable (12.3, 12.4) 0.0s
+  + many is plain, read-only, stable (12.3, 12.4) 0.001s
+  + maybe is scalar, writable, stable (12.3, 12.4) 0.0s
+  + modifiedBy is scalar, writable, stable (12.3, 12.4) 0.0s
+  + name is scalar, writable, stable (12.3, 12.4) 0.0s
+  + nested is scalar, writable, stable (12.3, 12.4) 0.0s
+  + nick is scalar, writable, stable (12.3, 12.4) 0.0s
+  + optional is plain, read-only, stable (12.3, 12.4) 0.0s
+  + plain is plain, writable, stable (12.3, 12.4) 0.0s
+  + revision is scalar, read-only, stable (12.3, 12.4) 0.0s
+  + roles is set, writable, stable (12.3, 12.4) 0.001s
+  + scores is map, writable, stable (12.3, 12.4) 0.0s
+  + shout is scalar, read-only, stable (12.3, 12.4) 0.002s
+  + tags is list, read-only, stable (12.3, 12.4) 0.0s
+  + total is scalar, read-only, stable (12.3, 12.4) 0.0s
+  + orNull (a union with Null) is plain and never guessed (12.3) 0.0s
+  + a member Reflection cannot read (a context function type, Refl. R112) is plain, never a holder (12.4) 0.001s
+  + a private holder is not described; its read-only view is the logical property (12.3) 0.001s
+  + writability follows the declared type, not the member: a val holder is writable, a var is never assigned (12.4) 0.007s
+  + a generic member is reported as Reflection gives it: a type parameter on Box, Int on IntBox (12.3) 0.004s
+  + Scalar.set rejects a value of a wrong, checkable class and stores nothing (12.4) 0.001s
+  + describe prints a header and one line per member (phase 3, criterion 2) 0.005s
+  + F1: a type annotation is looked through, at the top of the declared type and in an argument (12.3) 0.001s
+  + F3, Q-P42: a writable holder type with a wildcard argument is read-only 0.001s
+  + F2, F5: value classes reject null; Java boxes and holders as values are checked (12.4) 0.001s
+  + F4, Q-P43: resolve[Box[Int]] substitutes the type argument and is cached per applied type 0.0s
+  + F6, Q-P44: a var holder is stable and marked replaceable in its reason 0.001s
+  + F7, Q-P45: with PrivateAccess the private holder is listed with its visibility 0.002s
+  + F10: a singleton type and the core's Observable are plain with their own reasons (12.3) 0.001s
+  + F12: set reports a value or a target of the wrong class as IllegalArgumentException (12.4) 0.002s
+  + 12.4: a member that holds null throws IllegalStateException naming it 0.001s
+  + F8: members flattened from an undescribed trait are classified and keep their annotations (Refl. 7.4) 0.001s
+com.anjunar.scalaee.property.resolution.CaptureCompileSuite:
+  + the DSL used correctly compiles: the test sees the compiler's verdict 1.974s
+  + N1: reading a value through the entity parameter 0.445s
+  + N6: a path of another lambda's parameter inside an entry point 0.281s
+  + N7: a value of the entity inside an operator's argument 0.639s
+  + N8: the parameter passed on to a function 0.48s
+  + N11: a predicate built outside an entry point 0.195s
+  + N12: a path-only step outside a path 0.087s
+  + R-P12: an entry point that the compiler expands before its operators is refused, not captured wrongly 0.116s
+[info] passed: total 10, failed 0, errors 0, passed 10, cached 0
+[info] passed: total 10, failed 0, errors 0, passed 10, cached 0
+[success] elapsed time: 38 s, cache 37%, 13 disk cache hits, 22 onsite tasks
+com.anjunar.scalaee.property.resolution.SeparateCompilationSuite:
+  + a selector in the tests equals the one compiled with the main sources 0.013s
+  + a generic helper of the main sources, applied here, equals the path written here 0.001s
+com.anjunar.scalaee.property.resolution.PropertyResolverSuite:
+  + addresses is list, writable, stable (12.3, 12.4) 0.002s
+  + age is scalar, writable, stable (12.3, 12.4) 0.000s
+  + alias is scalar, writable, stable (12.3, 12.4) 0.000s
+  + display is plain, read-only, unstable (12.3, 12.4) 0.000s
+  + fullName is scalar, read-only, stable (12.3, 12.4) 0.000s
+  + home is scalar, writable, stable (12.3, 12.4) 0.000s
+  + label is scalar, read-only, unstable (12.3, 12.4) 0.000s
+  + many is plain, read-only, stable (12.3, 12.4) 0.001s
+  + maybe is scalar, writable, stable (12.3, 12.4) 0.000s
+  + modifiedBy is scalar, writable, stable (12.3, 12.4) 0.000s
+  + name is scalar, writable, stable (12.3, 12.4) 0.001s
+  + nested is scalar, writable, stable (12.3, 12.4) 0.000s
+  + nick is scalar, writable, stable (12.3, 12.4) 0.000s
+  + optional is plain, read-only, stable (12.3, 12.4) 0.000s
+  + plain is plain, writable, stable (12.3, 12.4) 0.000s
+  + revision is scalar, read-only, stable (12.3, 12.4) 0.000s
+  + roles is set, writable, stable (12.3, 12.4) 0.000s
+  + scores is map, writable, stable (12.3, 12.4) 0.000s
+  + shout is scalar, read-only, stable (12.3, 12.4) 0.000s
+  + tags is list, read-only, stable (12.3, 12.4) 0.000s
+  + total is scalar, read-only, stable (12.3, 12.4) 0.000s
+  + orNull (a union with Null) is plain and never guessed (12.3) 0.000s
+  + a member Reflection cannot read (a context function type, Refl. R112) is plain, never a holder (12.4) 0.000s
+  + a private holder is not described; its read-only view is the logical property (12.3) 0.000s
+  + writability follows the declared type, not the member: a val holder is writable, a var is never assigned (12.4) 0.043s
+  + a generic member is reported as Reflection gives it: a type parameter on Box, Int on IntBox (12.3) 0.002s
+  + Scalar.set rejects a value of a wrong, checkable class and stores nothing (12.4) 0.001s
+  + describe prints a header and one line per member (phase 3, criterion 2) 0.002s
+com.anjunar.scalaee.property.resolution.CaptureEdgeSuite:
+  + F1: a type annotation is looked through, at the top of the declared type and in an argument (12.3) 0.007s
+  + F3, Q-P42: a writable holder type with a wildcard argument is read-only 0.000s
+  + F2, F5: value classes reject null; Java boxes and holders as values are checked (12.4) 0.001s
+  + F4, Q-P43: resolve[Box[Int]] substitutes the type argument and is cached per applied type 0.003s
+  + F6, Q-P44: a var holder is stable and marked replaceable in its reason 0.000s
+  + F7, Q-P45: with PrivateAccess the private holder is listed with its visibility 0.001s
+  + F10: a singleton type and the core's Observable are plain with their own reasons (12.3) 0.000s
+  + F12: set reports a value or a target of the wrong class as IllegalArgumentException (12.4) 0.001s
+  + 12.4: a member that holds null throws IllegalStateException naming it 0.000s
+  + F8: members flattened from an undescribed trait are classified and keep their annotations (Refl. 7.4) 0.000s
+  + a policy over a bounded type parameter captures the path of the class it is called with 0.022s
+com.anjunar.scalaee.property.resolution.HolderNamesSuite:
+  + the path artifact's names of the core's holders are the core's classes 0.004s
+  + the selector and the resolver have the same closed table of collections (23.3) 0.001s
+com.anjunar.scalaee.property.resolution.CaptureRejectionSuite:
+  + N2: a path held in a local value 0.002s
+  + N3: a value of the wrong type, on invariant holder operators (the type checker) 0.000s
+  + N3: a value of the wrong type, on operators of every type and on the covariant ReadOnlyProperty (the exact check) 0.001s
+  + N3: the right types compile 0.001s
+  + N4: a misspelt member 0.000s
+  + N5: a method call instead of a member 0.000s
+  + N9: a path that does not start at the entry point's parameter 0.000s
+  + N10: an expression instead of a path 0.000s
+  + an entry point's argument must be a lambda written at the call 0.000s
+  + a lambda parameter must have the entry point's entity type (phase 6 review, F8) 0.001s
+  + a pattern-matching lambda is named as the cause (phase 6 review, F15) 0.000s
+com.anjunar.scalaee.property.resolution.PathRejectionSuite:
+  + members of holders, Option and collections 0.002s
+  + a trailing .get on an Option, a holder held as a value, standard types, unions 0.000s
+  + markers on receivers without elements or entries 0.000s
+  + what is not a chain of members 0.000s
+  + what the resolver cannot resolve: the selector rejects it (phase 6 review, F2, F6) 0.000s
+  + non-public members of a class without PrivateAccess (phase 6 review, F2) 0.001s
+  + each after .get on an Option of a collection (phase 6 review, F15) 0.000s
+[info] passed: total 6, failed 0, errors 0, passed 6, cached 0
+[info] passed: total 6, failed 0, errors 0, passed 6, cached 0
+[success] elapsed time: 22 s, cache 50%, 18 disk cache hits, 18 onsite tasks
+
+=== 3.10.1 05-pilots-tests
+com.anjunar.scalaee.property.pilots.PathPilotRejectionSuite:
+  + writable on a ReadOnlyProperty does not compile; on a Property it does 0.024s
+  + c.status === 5 is rejected by the exact type check on plain entities 0.007s
+com.anjunar.scalaee.property.pilots.GuideResolutionSuite:
+  + 9. the resolution engine: describe, then write a writable, unbound logical property 0.118s
+  + 10. paths: a selector, its rendering, equality, composition and resolution 0.025s
+com.anjunar.scalaee.property.pilots.json.JsonMergeSuite:
+  + a merge makes the JSON equal, keeps matched objects, and a second merge changes nothing (13.3 to 13.6) 0.547s
+com.anjunar.scalaee.property.pilots.saga.SagaAllocationSuite:
+  + frames in which no input changes allocate nothing (C2; 2.5, 17.5) 0.732s
+  + frames in which no input changes allocate nothing, also in the interpreter (-Xint) 1.632s
+[info] passed: total 4, failed 0, errors 0, passed 4, cached 0
+[info] passed: total 4, failed 0, errors 0, passed 4, cached 0
+[success] elapsed time: 25 s, cache 51%, 15 disk cache hits, 14 onsite tasks
+com.anjunar.scalaee.property.pilots.GuideResolutionSuite:
+  + 9. the resolution engine: describe, then write a writable, unbound logical property 0.019s
+  + 10. paths: a selector, its rendering, equality, composition and resolution 0.006s
+com.anjunar.scalaee.property.pilots.json.JsonMergeSuite:
+com.anjunar.scalaee.property.pilots.PathPilotRejectionSuite:
+  + writable on a ReadOnlyProperty does not compile; on a Property it does 0.001s
+  + c.status === 5 is rejected by the exact type check on plain entities 0.000s
+  + a merge makes the JSON equal, keeps matched objects, and a second merge changes nothing (13.3 to 13.6) 0.190s
+[info] passed: total 3, failed 0, errors 0, passed 3, cached 0
+[info] passed: total 3, failed 0, errors 0, passed 3, cached 0
+[success] elapsed time: 21 s, cache 60%, 20 disk cache hits, 13 onsite tasks
+
+=== 3.10.1 06-forbidden-api
+[info] Forbidden-API scanner self-test: the conformance program's class files, which must contain violations
+[info] directory: classes; 50 class files, 2948 references checked, 739 invokedynamic constants
+[info]   package com/anjunar/scalaee/property/conformance: 50 class files
+[info] packages referenced outside the core: java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/math, scala/reflect, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util
+[info] VIOLATION: com/anjunar/scalaee/property/conformance/Platform$ -> java/lang/Thread.start: threads and blocking (16.1)
+[info] VIOLATION: com/anjunar/scalaee/property/conformance/Platform$ -> java/lang/Thread.join: threads and blocking (16.1)
+[info] result: PASS (2 violations; at least one expected)
+[info] Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the core's class files (JVM row)
+[info] directory: classes; 88 class files, 2833 references checked, 68 invokedynamic constants
+[info]   package com/anjunar/scalaee/property: 56 class files
+[info]   package com/anjunar/scalaee/property/internal: 32 class files
+[info] packages referenced outside the core: java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/math, scala/reflect, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util/hashing
+[info] result: PASS (0 violations)
+[success] elapsed time: 2 s, cache 100%, 7 disk cache hits
+[info] Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the resolution engine's class files (JVM row)
+[info] exempt for these class files: com/anjunar/scalaee/reflection/
+[info] forbidden in addition: com/anjunar/scalaee/reflection/spi/, com/anjunar/scalaee/reflection/internal/, com/anjunar/scalaee/reflection/intercept/
+[info] directory: classes; 25 class files, 1316 references checked, 122 invokedynamic constants
+[info]   package com/anjunar/scalaee/property/resolution: 25 class files
+[info] packages referenced outside the core: com/anjunar/scalaee/reflection, java/io, java/lang, java/lang/invoke, java/util, java/util/concurrent, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/reflect, scala/runtime, scala/runtime/java8, scala/util/hashing
+[info] result: PASS (0 violations)
+[success] elapsed time: 1 s, cache 100%, 11 disk cache hits
+[info] Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the path artifact's class files (JVM row); 45 classes of the core forbidden by name
+[info] exempt for these class files: com/anjunar/scalaee/reflection/
+[info] forbidden in addition: com/anjunar/scalaee/reflection/spi/, com/anjunar/scalaee/reflection/internal/, com/anjunar/scalaee/reflection/intercept/, com/anjunar/scalaee/property/BoundPropertyException, com/anjunar/scalaee/property/CycleException, com/anjunar/scalaee/property/Equality, com/anjunar/scalaee/property/ListChange, com/anjunar/scalaee/property/ListProperty, com/anjunar/scalaee/property/ListStep, com/anjunar/scalaee/property/MapChange, com/anjunar/scalaee/property/MapProperty, com/anjunar/scalaee/property/MapStep, com/anjunar/scalaee/property/Observable, com/anjunar/scalaee/property/PropagationLimitException, com/anjunar/scalaee/property/Property, com/anjunar/scalaee/property/PropertyException, com/anjunar/scalaee/property/ReadOnlyListProperty, com/anjunar/scalaee/property/ReadOnlyMapProperty, com/anjunar/scalaee/property/ReadOnlyProperty, com/anjunar/scalaee/property/ReadOnlySetProperty, com/anjunar/scalaee/property/SetChange, com/anjunar/scalaee/property/SetProperty, com/anjunar/scalaee/property/Subscription, com/anjunar/scalaee/property/Subscriptions, com/anjunar/scalaee/property/Tracking, com/anjunar/scalaee/property/internal/BidiBinding, com/anjunar/scalaee/property/internal/Binding, com/anjunar/scalaee/property/internal/CollectionNode, com/anjunar/scalaee/property/internal/Context, com/anjunar/scalaee/property/internal/DerivedNode, com/anjunar/scalaee/property/internal/DerivedProperty, com/anjunar/scalaee/property/internal/FailFastIterator, com/anjunar/scalaee/property/internal/Fatal, com/anjunar/scalaee/property/internal/Fold, com/anjunar/scalaee/property/internal/ListNode, com/anjunar/scalaee/property/internal/ListView, com/anjunar/scalaee/property/internal/MapEntry, com/anjunar/scalaee/property/internal/MapNode, com/anjunar/scalaee/property/internal/MapView, com/anjunar/scalaee/property/internal/Node, com/anjunar/scalaee/property/internal/NodeQueue, com/anjunar/scalaee/property/internal/Record, com/anjunar/scalaee/property/internal/ScalarNode, com/anjunar/scalaee/property/internal/SetEntry, com/anjunar/scalaee/property/internal/SetNode, com/anjunar/scalaee/property/internal/SetView, com/anjunar/scalaee/property/internal/StableOrder, com/anjunar/scalaee/property/internal/Tracker
+[info] directory: classes; 50 class files, 1881 references checked, 96 invokedynamic constants
+[info]   package com/anjunar/scalaee/property/path: 50 class files
+[info] packages referenced outside the core: com/anjunar/scalaee/reflection, java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/deriving, scala/quoted, scala/quoted/runtime, scala/reflect, scala/runtime, scala/runtime/function, scala/util, scala/util/hashing
+[info] result: PASS (0 violations)
+[success] elapsed time: 0 s, cache 100%, 6 disk cache hits
+
+=== 3.10.1 07-conformance
+[info] [conformance] jvm: exit 0, 892 lines, 582 ms
+[info] [conformance] js-fastLinkJS: exit 0, 892 lines, 277 ms
+[info] [conformance] js-fullLinkJS: exit 0, 892 lines, 227 ms
+[info] [conformance] native-image build: exit 0, 20911 ms
+[info] [conformance] native-image: exit 0, 891 lines, 67 ms
+[info] [conformance] Conformance check (docs/ARCHITECTURE.md 22.2): one program, its log per scenario compared with tests/golden/
+[info] [conformance] java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+[info] [conformance] jvm: 90 scenarios (1 with per-platform golden files), 892 lines, identical to the golden files
+[info] [conformance] js-fastLinkJS: 90 scenarios (1 with per-platform golden files), 892 lines, identical to the golden files
+[info] [conformance] js-fullLinkJS: 90 scenarios (1 with per-platform golden files), 892 lines, identical to the golden files
+[info] [conformance] native-image: 90 scenarios (1 with per-platform golden files), 891 lines, identical to the golden files
+[info] [conformance] raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS (the [per-platform] scenarios differ by design)
+[info] [conformance] result: PASS
+[success] elapsed time: 26 s, cache 66%, 16 disk cache hits, 8 onsite tasks
+
+=== 3.10.1 08-native-link
+[info] [conformance] scala-native: exit 0, 891 lines, 283 ms
+[info] [native] Scala Native link check (Q-P14): scala-ee-property-tests.exe linked with nativeLink and run
+[info] [native] scala-native: 90 scenarios (1 with per-platform golden files), 891 lines, identical to the golden files
+[info] [native] result: PASS
+[success] elapsed time: 25 s, cache 41%, 5 disk cache hits, 7 onsite tasks
+
+=== 3.10.1 09-resolution
+[info] [conformance] jvm: exit 0, 448 lines, 429 ms
+[info] [conformance] js-fastLinkJS: exit 0, 448 lines, 188 ms
+[info] [conformance] js-fullLinkJS: exit 0, 448 lines, 183 ms
+[info] [conformance] native-image build: exit 0, 24895 ms
+[info] [conformance] native-image: exit 0, 448 lines, 64 ms
+[info] [conformance] Resolution conformance check (docs/ARCHITECTURE.md 12, 21 phase 3): one program, its log per scenario compared with resolution-tests/golden/
+[info] [conformance] java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+[info] [conformance] jvm: 27 scenarios (1 with per-platform golden files), 448 lines, identical to the golden files
+[info] [conformance] js-fastLinkJS: 27 scenarios (1 with per-platform golden files), 448 lines, identical to the golden files
+[info] [conformance] js-fullLinkJS: 27 scenarios (1 with per-platform golden files), 448 lines, identical to the golden files
+[info] [conformance] native-image: 27 scenarios (1 with per-platform golden files), 448 lines, identical to the golden files
+[info] [conformance] raw output identical to the JVM's: native-image (the [per-platform] scenarios differ by design)
+[info] [conformance] result: PASS
+[success] elapsed time: 33 s, cache 80%, 41 disk cache hits, 10 onsite tasks
+
+=== 3.10.1 10-resolution-native
+[info] [conformance] scala-native: exit 0, 448 lines, 198 ms
+[info] [native] Scala Native run of the resolution conformance program (Q-P57): scala-ee-property-resolution-tests.exe linked with nativeLink and run
+[info] [native] scala-native: 27 scenarios (1 with per-platform golden files), 448 lines, identical to the golden files
+[info] [native] result: PASS
+[success] elapsed time: 40 s, cache 52%, 12 disk cache hits, 11 onsite tasks
+
+=== 3.10.1 11-pilots-native
+[info] [conformance] scala-native: exit 0, 416 lines, 116 ms
+[info] [native] Scala Native run of the pilots' program (phase 6c, criterion 9): scala-ee-property-pilots.exe linked with nativeLink and run
+[info] [native] scala-native: 31 scenarios (0 with per-platform golden files), 416 lines, identical to the golden files
+[info] [native] result: PASS
+[success] elapsed time: 32 s, cache 65%, 15 disk cache hits, 8 onsite tasks
+
+=== 3.10.1 12-pilots
+[info] [conformance] jvm: exit 0, 416 lines, 865 ms
+[info] [conformance] js-fastLinkJS: exit 0, 416 lines, 384 ms
+[info] [conformance] js-fullLinkJS: exit 0, 416 lines, 216 ms
+[info] [conformance] native-image build: exit 0, 40148 ms
+[info] [conformance] native-image: exit 0, 416 lines, 87 ms
+[info] [conformance] Pilot check (docs/ARCHITECTURE.md 20, 21 phase 4): one program, its log per scenario compared with pilots/golden/
+[info] [conformance] java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+[info] [conformance] jvm: 31 scenarios (0 with per-platform golden files), 416 lines, identical to the golden files
+[info] [conformance] js-fastLinkJS: 31 scenarios (0 with per-platform golden files), 416 lines, identical to the golden files
+[info] [conformance] js-fullLinkJS: 31 scenarios (0 with per-platform golden files), 416 lines, identical to the golden files
+[info] [conformance] native-image: 31 scenarios (0 with per-platform golden files), 416 lines, identical to the golden files
+[info] [conformance] raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS, native-image (the [per-platform] scenarios differ by design)
+[info] [conformance] result: PASS
+[success] elapsed time: 51 s, cache 94%, 48 disk cache hits, 3 onsite tasks
+
+=== 3.10.1 13-api
+[info] [api] fixture: MiMa 3, TASTy-MiMa 3 problem(s)
+[info] [api] core-itself: MiMa 0, TASTy-MiMa 0 problem(s)
+[info] [api] resolution-itself: MiMa 0, TASTy-MiMa 0 problem(s)
+[info] [api] path-itself: MiMa 0, TASTy-MiMa 0 problem(s)
+[info] [api] result: PASS; C:\Users\Patrick\IdeaProjects\scala-ee-property\target\phase5\api\summary.txt
+[success] elapsed time: 7 s, cache 77%, 17 disk cache hits, 5 onsite tasks
+
+=== 3.9.0 01-clean
+[success] elapsed time: 1 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 1 s, cache 0%, 1 onsite task
+[success] elapsed time: 5 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 1 s, cache 0%, 1 onsite task
+[success] elapsed time: 2 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[success] elapsed time: 3 s, cache 0%, 1 onsite task
+
+=== 3.9.0 02-core-tests
+com.anjunar.scalaee.property.FatalSuite:
+  + a StackOverflowError while marking from a scalar write resets the context (8.7, L-P1) 0.066s
+  + a StackOverflowError while marking from a list write resets the context (8.7, L-P1) 0.009s
+  + a StackOverflowError while marking from a set write resets the context (8.7, L-P1) 0.014s
+  + a StackOverflowError while marking from a map write resets the context (8.7, L-P1) 0.014s
+com.anjunar.scalaee.property.CoreSuite:
+  + the version moves on effective writes only (5.1, 6.3) 0.017s
+  + a write nobody observes starts no drain (6.3, B-P2) 0.002s
+  + a cold derived value holds no subscription; registering makes the chain hot, closing cold (L-P2, 5.3) 0.009s
+  + closing the only observer of a computed cycle releases its sources (L-P2, 5.3) 0.009s
+  + a computed cycle keeps its sources while another observer can recover (L-P2, 5.3) 0.004s
+  + an unobserved bound property is cold: the source holds no reference to it (9.1) 0.002s
+  + marking stops at a dependent that is already invalid (B-P10, 5.5) 0.001s
+  + a cold derived value is not re-evaluated when no dependency changed (B-P9, R-P10) 0.001s
+  + cut-off: a dependent is not re-evaluated when its dependency's value did not change (5.3) 0.002s
+  + dependencies are deduplicated and follow the last evaluation (5.4) 0.004s
+  + the node queue is first in, first out and skips stale entries (5.2, 5.6) 0.002s
+  + a set-aside observable is not delivered when queued again in the same drain (8.6, Q-P36) 0.005s
+  + a listener failure leaves the context empty and the value stored (8.7) 0.001s
+  + a fatal batch retains delivery beyond an invalid intermediate node (8.6, 8.7) 0.008s
+  + a fatal derived evaluation retains the interrupted delivery (8.6, 8.7) 0.001s
+  + a fatal listener preserves the baselines of listeners already called (8.2, 8.7) 0.001s
+  + the carrier is the first throwable that accepts suppressed ones (8.7) 0.001s
+  + Equality.natural: == with NaN equal to NaN (6.2, ADR-P04) 0.003s
+  + Subscriptions drops members closed on their own when it grows (L-P5) 0.002s
+  + a closed listener is removed from the record array at once (8.8, L-P3) 0.001s
+  + observe removes its registration if its outermost drain fails (10.2, L-P3) 0.002s
+  + bind preserves its drain failures if unbinding also fails (8.7, 9.1) 0.003s
+  + skipPending moves the baseline to the current state (10.4) 0.001s
+  + a collection logs only while it has change listeners, and keeps no entry after a delivery (5.9) 0.001s
+  + a write to an unobserved collection starts no drain (6.3, B-P2) 0.003s
+  + listeners with the same baseline share one folded change; others get their own (5.9, 8.2) 0.001s
+  + a set-aside collection keeps the log its listeners' baselines need, then delivers it (8.6) 0.002s
+  + an operation that changes nothing does not count as a modification (7.2) 0.002s
+  + setAll reports a minimal diff of the middle within DiffLimit edits, one hunk beyond it (7.4, Q-P41) 0.008s
+  + netRemoved and netInserted are the multiset differences, in order, also for large changes (7.3) 0.012s
+com.anjunar.scalaee.property.GuideSuite:
+  + 1. scalar properties: a change notifies, an equal write does not, a closed listener is never called 0.002s
+  + 1. equality: reference and never 0.001s
+  + 2. observe is called at once, then with each new value; a group closes its members 0.001s
+  + 2. a write made by a listener is queued: the next listener sees the value ahead of its event, then a further event 0.003s
+  + 2. a failing listener does not stop the others; the write throws after the value was stored 0.001s
+  + 2. skipPending: the component's own write is not seen by its listener, also inside a batch; others see it 0.001s
+  + 3. derived values: tracked reads, cut-off, map 0.002s
+  + 3. p.get inside computed is untracked: the derived value goes stale 0.0s
+  + 4. a batch delivers once, with the net change; a value written back is no change 0.001s
+  + 4. a batch is not a transaction: changes before an exception are kept and delivered 0.001s
+  + 5. bind: the target follows, refuses writes, and keeps its value when unbound 0.0s
+  + 5. bindBidirectional with conversions: the receiver adopts first; the written side keeps its value 0.004s
+  + 6. list steps 0.003s
+  + 6. netRemoved and netInserted leave out moved and re-inserted elements 0.003s
+  + 6. setAll reports a minimal diff and keeps matched elements 0.001s
+  + 6. sets and maps: equal writes are no change; net steps per key 0.001s
+  + 6. collections in derived values: lines().size is tracked, lines.size is not 0.0s
+  + 7. a predicate that changes the collection: ConcurrentModificationException, nothing stored 0.001s
+  + 8. compare first: an unchanged primitive write is skipped 0.001s
+com.anjunar.scalaee.property.LeakSuite:
+  + a cold computed value is unreachable once the program drops it (L-P2, 21.3) 0.024s
+  + an unobserved bound property is unreachable once the program drops it, without unbind (9.1, 21.3) 0.02s
+  + a chain that was hot and became cold is unreachable once dropped (5.3, L-P2) 0.036s
+  + a closed listener is unreachable from its property (L-P3, 8.8) 0.029s
+  + a partner of a closed bidirectional binding is unreachable once dropped (9.2) 0.026s
+  + an element removed from observed collections is unreachable once delivered: the log is trimmed (5.9, 17.4) 0.027s
+  + the propagation context holds nothing between operations (L-P1) 0.002s
+example.ClosedHierarchyCompileSuite:
+  + ReadOnlyProperty cannot be implemented outside the core (ADR-P02) 0.006s
+  + Observable cannot be implemented outside the core (ADR-P02) 0.003s
+com.anjunar.scalaee.property.PropagationPropertySuite:
+  + G1, G2, no closed listener called, derived values equal the oracle, no glitches 0.169s
+example.NegativeCompileSuite:
+  + an untracked read p() outside computed does not compile (5.4) 0.005s
+  + Tracking cannot be implemented outside the core (5.4) 0.002s
+  + Property is final and its constructor private (ADR-P02) 0.002s
+  + a tracked read through a Tracking outside a body compiles only with an explicit Tracking (5.4) 0.001s
+com.anjunar.scalaee.property.CollectionItemPropertySuite:
+  + equal but distinct instances: mirrors by instance, net changes by the list's equality, G2, no retained log 0.427s
+com.anjunar.scalaee.property.CollectionPropertySuite:
+  + mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log 0.756s
+[info] passed: total 9, failed 0, errors 0, passed 9, cached 0
+[info] passed: total 9, failed 0, errors 0, passed 9, cached 0
+[success] elapsed time: 31 s, cache 17%, 4 disk cache hits, 19 onsite tasks, 1 error
+com.anjunar.scalaee.property.CollectionPropertySuite:
+example.NegativeCompileSuite:
+  + an untracked read p() outside computed does not compile (5.4) 0.002s
+example.ClosedHierarchyCompileSuite:
+  + Tracking cannot be implemented outside the core (5.4) 0.000s
+  + Property is final and its constructor private (ADR-P02) 0.000s
+  + a tracked read through a Tracking outside a body compiles only with an explicit Tracking (5.4) 0.000s
+  + ReadOnlyProperty cannot be implemented outside the core (ADR-P02) 0.002s
+  + Observable cannot be implemented outside the core (ADR-P02) 0.000s
+com.anjunar.scalaee.property.CollectionItemPropertySuite:
+com.anjunar.scalaee.property.GuideSuite:
+  + 1. scalar properties: a change notifies, an equal write does not, a closed listener is never called 0.001s
+  + 1. equality: reference and never 0.000s
+  + 2. observe is called at once, then with each new value; a group closes its members 0.000s
+  + 2. a write made by a listener is queued: the next listener sees the value ahead of its event, then a further event 0.000s
+  + 2. a failing listener does not stop the others; the write throws after the value was stored 0.001s
+  + 2. skipPending: the component's own write is not seen by its listener, also inside a batch; others see it 0.002s
+  + 3. derived values: tracked reads, cut-off, map 0.001s
+  + 3. p.get inside computed is untracked: the derived value goes stale 0.000s
+  + 4. a batch delivers once, with the net change; a value written back is no change 0.000s
+  + 4. a batch is not a transaction: changes before an exception are kept and delivered 0.001s
+  + 5. bind: the target follows, refuses writes, and keeps its value when unbound 0.000s
+  + 5. bindBidirectional with conversions: the receiver adopts first; the written side keeps its value 0.000s
+  + 6. list steps 0.001s
+  + 6. netRemoved and netInserted leave out moved and re-inserted elements 0.000s
+  + 6. setAll reports a minimal diff and keeps matched elements 0.000s
+  + 6. sets and maps: equal writes are no change; net steps per key 0.001s
+  + 6. collections in derived values: lines().size is tracked, lines.size is not 0.000s
+  + 7. a predicate that changes the collection: ConcurrentModificationException, nothing stored 0.000s
+  + 8. compare first: an unchanged primitive write is skipped 0.000s
+com.anjunar.scalaee.property.CoreSuite:
+  + the version moves on effective writes only (5.1, 6.3) 0.001s
+  + a write nobody observes starts no drain (6.3, B-P2) 0.001s
+  + a cold derived value holds no subscription; registering makes the chain hot, closing cold (L-P2, 5.3) 0.001s
+  + closing the only observer of a computed cycle releases its sources (L-P2, 5.3) 0.001s
+  + a computed cycle keeps its sources while another observer can recover (L-P2, 5.3) 0.000s
+  + an unobserved bound property is cold: the source holds no reference to it (9.1) 0.000s
+  + marking stops at a dependent that is already invalid (B-P10, 5.5) 0.000s
+  + a cold derived value is not re-evaluated when no dependency changed (B-P9, R-P10) 0.000s
+  + cut-off: a dependent is not re-evaluated when its dependency's value did not change (5.3) 0.000s
+  + dependencies are deduplicated and follow the last evaluation (5.4) 0.001s
+  + the node queue is first in, first out and skips stale entries (5.2, 5.6) 0.001s
+  + a set-aside observable is not delivered when queued again in the same drain (8.6, Q-P36) 0.001s
+  + a listener failure leaves the context empty and the value stored (8.7) 0.000s
+  + a fatal batch retains delivery beyond an invalid intermediate node (8.6, 8.7) 0.000s
+  + a fatal derived evaluation retains the interrupted delivery (8.6, 8.7) 0.000s
+  + a fatal listener preserves the baselines of listeners already called (8.2, 8.7) 0.000s
+  + the carrier is the first throwable that accepts suppressed ones (8.7) 0.000s
+  + Equality.natural: == with NaN equal to NaN (6.2, ADR-P04) 0.000s
+  + Subscriptions drops members closed on their own when it grows (L-P5) 0.000s
+  + a closed listener is removed from the record array at once (8.8, L-P3) 0.000s
+  + observe removes its registration if its outermost drain fails (10.2, L-P3) 0.000s
+  + bind preserves its drain failures if unbinding also fails (8.7, 9.1) 0.000s
+  + skipPending moves the baseline to the current state (10.4) 0.000s
+  + a collection logs only while it has change listeners, and keeps no entry after a delivery (5.9) 0.001s
+  + a write to an unobserved collection starts no drain (6.3, B-P2) 0.003s
+  + listeners with the same baseline share one folded change; others get their own (5.9, 8.2) 0.001s
+  + a set-aside collection keeps the log its listeners' baselines need, then delivers it (8.6) 0.001s
+  + an operation that changes nothing does not count as a modification (7.2) 0.000s
+  + setAll reports a minimal diff of the middle within DiffLimit edits, one hunk beyond it (7.4, Q-P41) 0.004s
+  + netRemoved and netInserted are the multiset differences, in order, also for large changes (7.3) 0.005s
+com.anjunar.scalaee.property.PropagationPropertySuite:
+  + G1, G2, no closed listener called, derived values equal the oracle, no glitches 0.154s
+  + equal but distinct instances: mirrors by instance, net changes by the list's equality, G2, no retained log 0.231s
+  + mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log 0.476s
+[info] passed: total 7, failed 0, errors 0, passed 7, cached 0
+[info] passed: total 7, failed 0, errors 0, passed 7, cached 0
+[success] elapsed time: 14 s, cache 30%, 7 disk cache hits, 16 onsite tasks, 1 error
+
+=== 3.9.0 03-path-tests
+com.anjunar.scalaee.property.path.JavaGetterSuite:
+  + bean getters, record accessors and fields name Reflection's properties 0.015s
+  + Java methods that are not getters are rejected with their message 0.006s
+  + a record's methods that are no components, and a getX beside a boolean isX, are rejected (phase 6 review, F5) 0.001s
+com.anjunar.scalaee.property.path.PropertyPathSuite:
+  + members, Option and the closed table give the expected steps and V (23.3) 0.015s
+  + generic roots: applied, a TypeToken in scope, a bounded type parameter (23.3, 23.5) 0.004s
+  + all, root, fromSteps and composition (23.4) 0.003s
+  + render names the root as Reflection shows its type, then the steps (23.4) 0.001s
+  + rejections on plain types, each with its message (criterion 3) 0.007s
+com.anjunar.scalaee.property.path.MarkerOutsidePathSuite:
+  + each, eachKey and eachValue outside a path do not compile 1.331s
+  + the same source without the markers compiles: the test sees the compiler's verdict 0.277s
+[info] passed: total 2, failed 0, errors 0, passed 2, cached 0
+[info] passed: total 2, failed 0, errors 0, passed 2, cached 0
+[success] elapsed time: 14 s, cache 27%, 3 disk cache hits, 8 onsite tasks
+com.anjunar.scalaee.property.path.PropertyPathSuite:
+  + members, Option and the closed table give the expected steps and V (23.3) 0.002s
+  + generic roots: applied, a TypeToken in scope, a bounded type parameter (23.3, 23.5) 0.001s
+  + all, root, fromSteps and composition (23.4) 0.001s
+  + render names the root as Reflection shows its type, then the steps (23.4) 0.001s
+  + rejections on plain types, each with its message (criterion 3) 0.001s
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+[success] elapsed time: 7 s, cache 45%, 5 disk cache hits, 6 onsite tasks
+
+=== 3.9.0 04-resolution-tests
+com.anjunar.scalaee.property.resolution.CaptureRejectionSuite:
+  + N2: a path held in a local value 0.013s
+  + N3: a value of the wrong type, on invariant holder operators (the type checker) 0.027s
+  + N3: a value of the wrong type, on operators of every type and on the covariant ReadOnlyProperty (the exact check) 0.001s
+  + N3: the right types compile 0.004s
+  + N4: a misspelt member 0.003s
+  + N5: a method call instead of a member 0.001s
+  + N9: a path that does not start at the entry point's parameter 0.002s
+  + N10: an expression instead of a path 0.0s
+  + an entry point's argument must be a lambda written at the call 0.0s
+  + a lambda parameter must have the entry point's entity type (phase 6 review, F8) 0.002s
+  + a pattern-matching lambda is named as the cause (phase 6 review, F15) 0.001s
+com.anjunar.scalaee.property.resolution.HolderNamesSuite:
+  + the path artifact's names of the core's holders are the core's classes 0.018s
+  + the selector and the resolver have the same closed table of collections (23.3) 0.005s
+com.anjunar.scalaee.property.resolution.CaptureEdgeSuite:
+  + a policy over a bounded type parameter captures the path of the class it is called with 0.212s
+com.anjunar.scalaee.property.resolution.JavaMembersSuite:
+  + a Java field is stable; a non-final one is replaceable (12.3, Q-P44) 0.005s
+  + a bean getter and a record accessor are unstable (12.3) 0.005s
+  + a raw Property is Property[?]: read-only (Q-P42) 0.001s
+  + Property<Integer> is checked as Integer (F5) 0.003s
+  + Java bean getters and record accessors in selectors name Reflection's properties (23.3) 0.004s
+com.anjunar.scalaee.property.resolution.PathRejectionSuite:
+  + members of holders, Option and collections 0.006s
+  + a trailing .get on an Option, a holder held as a value, standard types, unions 0.002s
+  + markers on receivers without elements or entries 0.001s
+  + what is not a chain of members 0.001s
+  + what the resolver cannot resolve: the selector rejects it (phase 6 review, F2, F6) 0.002s
+  + non-public members of a class without PrivateAccess (phase 6 review, F2) 0.002s
+  + each after .get on an Option of a collection (phase 6 review, F15) 0.001s
+com.anjunar.scalaee.property.resolution.SeparateCompilationSuite:
+  + a selector in the tests equals the one compiled with the main sources 0.002s
+  + a generic helper of the main sources, applied here, equals the path written here 0.003s
+com.anjunar.scalaee.property.resolution.ConcurrentResolutionSuite:
+  + threads resolving one class at once get the same model (12.4, caching and threads) 0.228s
+  + threads resolving the same paths at once get one resolved path per path (23.3, caching; phase 6 review, F17) 0.16s
+com.anjunar.scalaee.property.resolution.PathAllocationSuite:
+  + a cached resolution allocates nothing per call 0.19s
+  + a cached resolution allocates nothing, also in the interpreter (-Xint) 0.436s
+com.anjunar.scalaee.property.resolution.PropertyResolverSuite:
+  + addresses is list, writable, stable (12.3, 12.4) 0.001s
+  + age is scalar, writable, stable (12.3, 12.4) 0.0s
+  + alias is scalar, writable, stable (12.3, 12.4) 0.001s
+  + display is plain, read-only, unstable (12.3, 12.4) 0.0s
+  + fullName is scalar, read-only, stable (12.3, 12.4) 0.001s
+  + home is scalar, writable, stable (12.3, 12.4) 0.0s
+  + label is scalar, read-only, unstable (12.3, 12.4) 0.0s
+  + many is plain, read-only, stable (12.3, 12.4) 0.001s
+  + maybe is scalar, writable, stable (12.3, 12.4) 0.0s
+  + modifiedBy is scalar, writable, stable (12.3, 12.4) 0.002s
+  + name is scalar, writable, stable (12.3, 12.4) 0.0s
+  + nested is scalar, writable, stable (12.3, 12.4) 0.0s
+  + nick is scalar, writable, stable (12.3, 12.4) 0.0s
+  + optional is plain, read-only, stable (12.3, 12.4) 0.001s
+  + plain is plain, writable, stable (12.3, 12.4) 0.0s
+  + revision is scalar, read-only, stable (12.3, 12.4) 0.001s
+  + roles is set, writable, stable (12.3, 12.4) 0.0s
+  + scores is map, writable, stable (12.3, 12.4) 0.001s
+  + shout is scalar, read-only, stable (12.3, 12.4) 0.0s
+  + tags is list, read-only, stable (12.3, 12.4) 0.001s
+  + total is scalar, read-only, stable (12.3, 12.4) 0.0s
+  + orNull (a union with Null) is plain and never guessed (12.3) 0.001s
+  + a member Reflection cannot read (a context function type, Refl. R112) is plain, never a holder (12.4) 0.0s
+  + a private holder is not described; its read-only view is the logical property (12.3) 0.002s
+  + writability follows the declared type, not the member: a val holder is writable, a var is never assigned (12.4) 0.006s
+  + a generic member is reported as Reflection gives it: a type parameter on Box, Int on IntBox (12.3) 0.005s
+  + Scalar.set rejects a value of a wrong, checkable class and stores nothing (12.4) 0.001s
+  + describe prints a header and one line per member (phase 3, criterion 2) 0.005s
+  + F1: a type annotation is looked through, at the top of the declared type and in an argument (12.3) 0.001s
+  + F3, Q-P42: a writable holder type with a wildcard argument is read-only 0.0s
+  + F2, F5: value classes reject null; Java boxes and holders as values are checked (12.4) 0.003s
+  + F4, Q-P43: resolve[Box[Int]] substitutes the type argument and is cached per applied type 0.002s
+  + F6, Q-P44: a var holder is stable and marked replaceable in its reason 0.002s
+  + F7, Q-P45: with PrivateAccess the private holder is listed with its visibility 0.002s
+  + F10: a singleton type and the core's Observable are plain with their own reasons (12.3) 0.001s
+  + F12: set reports a value or a target of the wrong class as IllegalArgumentException (12.4) 0.002s
+  + 12.4: a member that holds null throws IllegalStateException naming it 0.001s
+  + F8: members flattened from an undescribed trait are classified and keep their annotations (Refl. 7.4) 0.001s
+com.anjunar.scalaee.property.resolution.CaptureCompileSuite:
+  + the DSL used correctly compiles: the test sees the compiler's verdict 2.3s
+  + N1: reading a value through the entity parameter 0.572s
+  + N6: a path of another lambda's parameter inside an entry point 0.291s
+  + N7: a value of the entity inside an operator's argument 0.412s
+  + N8: the parameter passed on to a function 0.295s
+  + N11: a predicate built outside an entry point 0.111s
+  + N12: a path-only step outside a path 0.078s
+  + R-P12: an entry point that the compiler expands before its operators is refused, not captured wrongly 0.091s
+[info] passed: total 10, failed 0, errors 0, passed 10, cached 0
+[info] passed: total 10, failed 0, errors 0, passed 10, cached 0
+[success] elapsed time: 32 s, cache 31%, 12 disk cache hits, 26 onsite tasks, 3 errors
+com.anjunar.scalaee.property.resolution.CaptureRejectionSuite:
+  + N2: a path held in a local value 0.001s
+  + N3: a value of the wrong type, on invariant holder operators (the type checker) 0.000s
+  + N3: a value of the wrong type, on operators of every type and on the covariant ReadOnlyProperty (the exact check) 0.000s
+  + N3: the right types compile 0.000s
+  + N4: a misspelt member 0.000s
+  + N5: a method call instead of a member 0.000s
+  + N9: a path that does not start at the entry point's parameter 0.000s
+  + N10: an expression instead of a path 0.000s
+  + an entry point's argument must be a lambda written at the call 0.000s
+  + a lambda parameter must have the entry point's entity type (phase 6 review, F8) 0.000s
+  + a pattern-matching lambda is named as the cause (phase 6 review, F15) 0.000s
+com.anjunar.scalaee.property.resolution.PathRejectionSuite:
+  + members of holders, Option and collections 0.001s
+  + a trailing .get on an Option, a holder held as a value, standard types, unions 0.000s
+  + markers on receivers without elements or entries 0.000s
+  + what is not a chain of members 0.000s
+  + what the resolver cannot resolve: the selector rejects it (phase 6 review, F2, F6) 0.000s
+  + non-public members of a class without PrivateAccess (phase 6 review, F2) 0.000s
+  + each after .get on an Option of a collection (phase 6 review, F15) 0.000s
+com.anjunar.scalaee.property.resolution.SeparateCompilationSuite:
+  + a selector in the tests equals the one compiled with the main sources 0.013s
+com.anjunar.scalaee.property.resolution.PropertyResolverSuite:
+com.anjunar.scalaee.property.resolution.CaptureEdgeSuite:
+  + a generic helper of the main sources, applied here, equals the path written here 0.001s
+  + addresses is list, writable, stable (12.3, 12.4) 0.001s
+  + age is scalar, writable, stable (12.3, 12.4) 0.000s
+  + alias is scalar, writable, stable (12.3, 12.4) 0.000s
+  + display is plain, read-only, unstable (12.3, 12.4) 0.000s
+  + fullName is scalar, read-only, stable (12.3, 12.4) 0.000s
+  + home is scalar, writable, stable (12.3, 12.4) 0.000s
+  + label is scalar, read-only, unstable (12.3, 12.4) 0.000s
+  + many is plain, read-only, stable (12.3, 12.4) 0.000s
+com.anjunar.scalaee.property.resolution.HolderNamesSuite:
+  + maybe is scalar, writable, stable (12.3, 12.4) 0.000s
+  + modifiedBy is scalar, writable, stable (12.3, 12.4) 0.000s
+  + name is scalar, writable, stable (12.3, 12.4) 0.000s
+  + nested is scalar, writable, stable (12.3, 12.4) 0.000s
+  + nick is scalar, writable, stable (12.3, 12.4) 0.000s
+  + optional is plain, read-only, stable (12.3, 12.4) 0.000s
+  + plain is plain, writable, stable (12.3, 12.4) 0.000s
+  + revision is scalar, read-only, stable (12.3, 12.4) 0.000s
+  + roles is set, writable, stable (12.3, 12.4) 0.000s
+  + scores is map, writable, stable (12.3, 12.4) 0.000s
+  + shout is scalar, read-only, stable (12.3, 12.4) 0.000s
+  + tags is list, read-only, stable (12.3, 12.4) 0.000s
+  + total is scalar, read-only, stable (12.3, 12.4) 0.000s
+  + the path artifact's names of the core's holders are the core's classes 0.002s
+  + orNull (a union with Null) is plain and never guessed (12.3) 0.000s
+  + a member Reflection cannot read (a context function type, Refl. R112) is plain, never a holder (12.4) 0.000s
+  + a private holder is not described; its read-only view is the logical property (12.3) 0.000s
+  + writability follows the declared type, not the member: a val holder is writable, a var is never assigned (12.4) 0.001s
+  + the selector and the resolver have the same closed table of collections (23.3) 0.001s
+  + a generic member is reported as Reflection gives it: a type parameter on Box, Int on IntBox (12.3) 0.001s
+  + Scalar.set rejects a value of a wrong, checkable class and stores nothing (12.4) 0.000s
+  + a policy over a bounded type parameter captures the path of the class it is called with 0.012s
+  + describe prints a header and one line per member (phase 3, criterion 2) 0.001s
+  + F1: a type annotation is looked through, at the top of the declared type and in an argument (12.3) 0.000s
+  + F3, Q-P42: a writable holder type with a wildcard argument is read-only 0.000s
+  + F2, F5: value classes reject null; Java boxes and holders as values are checked (12.4) 0.000s
+  + F4, Q-P43: resolve[Box[Int]] substitutes the type argument and is cached per applied type 0.000s
+  + F6, Q-P44: a var holder is stable and marked replaceable in its reason 0.000s
+  + F7, Q-P45: with PrivateAccess the private holder is listed with its visibility 0.001s
+  + F10: a singleton type and the core's Observable are plain with their own reasons (12.3) 0.000s
+  + F12: set reports a value or a target of the wrong class as IllegalArgumentException (12.4) 0.001s
+  + 12.4: a member that holds null throws IllegalStateException naming it 0.000s
+  + F8: members flattened from an undescribed trait are classified and keep their annotations (Refl. 7.4) 0.000s
+[info] passed: total 6, failed 0, errors 0, passed 6, cached 0
+[info] passed: total 6, failed 0, errors 0, passed 6, cached 0
+[success] elapsed time: 18 s, cache 43%, 17 disk cache hits, 22 onsite tasks, 3 errors
+
+=== 3.9.0 05-pilots-tests
+com.anjunar.scalaee.property.pilots.PathPilotRejectionSuite:
+  + writable on a ReadOnlyProperty does not compile; on a Property it does 0.014s
+  + c.status === 5 is rejected by the exact type check on plain entities 0.005s
+com.anjunar.scalaee.property.pilots.GuideResolutionSuite:
+  + 9. the resolution engine: describe, then write a writable, unbound logical property 0.075s
+  + 10. paths: a selector, its rendering, equality, composition and resolution 0.019s
+com.anjunar.scalaee.property.pilots.json.JsonMergeSuite:
+  + a merge makes the JSON equal, keeps matched objects, and a second merge changes nothing (13.3 to 13.6) 0.257s
+com.anjunar.scalaee.property.pilots.saga.SagaAllocationSuite:
+  + frames in which no input changes allocate nothing (C2; 2.5, 17.5) 0.247s
+  + frames in which no input changes allocate nothing, also in the interpreter (-Xint) 0.424s
+[info] passed: total 4, failed 0, errors 0, passed 4, cached 0
+[info] passed: total 4, failed 0, errors 0, passed 4, cached 0
+[success] elapsed time: 22 s, cache 40%, 13 disk cache hits, 19 onsite tasks, 3 errors
+com.anjunar.scalaee.property.pilots.PathPilotRejectionSuite:
+  + writable on a ReadOnlyProperty does not compile; on a Property it does 0.001s
+  + c.status === 5 is rejected by the exact type check on plain entities 0.001s
+com.anjunar.scalaee.property.pilots.json.JsonMergeSuite:
+com.anjunar.scalaee.property.pilots.GuideResolutionSuite:
+  + 9. the resolution engine: describe, then write a writable, unbound logical property 0.011s
+  + 10. paths: a selector, its rendering, equality, composition and resolution 0.005s
+  + a merge makes the JSON equal, keeps matched objects, and a second merge changes nothing (13.3 to 13.6) 0.152s
+[info] passed: total 3, failed 0, errors 0, passed 3, cached 0
+[info] passed: total 3, failed 0, errors 0, passed 3, cached 0
+[success] elapsed time: 18 s, cache 50%, 18 disk cache hits, 18 onsite tasks, 3 errors
+
+=== 3.9.0 06-forbidden-api
+[info] Forbidden-API scanner self-test: the conformance program's class files, which must contain violations
+[info] directory: classes; 50 class files, 2955 references checked, 739 invokedynamic constants
+[info]   package com/anjunar/scalaee/property/conformance: 50 class files
+[info] packages referenced outside the core: java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/math, scala/reflect, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util
+[info] VIOLATION: com/anjunar/scalaee/property/conformance/Platform$ -> java/lang/Thread.start: threads and blocking (16.1)
+[info] VIOLATION: com/anjunar/scalaee/property/conformance/Platform$ -> java/lang/Thread.join: threads and blocking (16.1)
+[info] result: PASS (2 violations; at least one expected)
+[info] Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the core's class files (JVM row)
+[info] directory: classes; 88 class files, 2840 references checked, 68 invokedynamic constants
+[info]   package com/anjunar/scalaee/property: 56 class files
+[info]   package com/anjunar/scalaee/property/internal: 32 class files
+[info] packages referenced outside the core: java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/math, scala/reflect, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util/hashing
+[info] result: PASS (0 violations)
+[success] elapsed time: 2 s, cache 75%, 6 disk cache hits, 1 onsite task, 1 error
+[info] Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the resolution engine's class files (JVM row)
+[info] exempt for these class files: com/anjunar/scalaee/reflection/
+[info] forbidden in addition: com/anjunar/scalaee/reflection/spi/, com/anjunar/scalaee/reflection/internal/, com/anjunar/scalaee/reflection/intercept/
+[info] directory: classes; 25 class files, 1328 references checked, 122 invokedynamic constants
+[info]   package com/anjunar/scalaee/property/resolution: 25 class files
+[info] packages referenced outside the core: com/anjunar/scalaee/reflection, java/io, java/lang, java/lang/invoke, java/util, java/util/concurrent, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/reflect, scala/runtime, scala/runtime/java8, scala/util/hashing
+[info] result: PASS (0 violations)
+[success] elapsed time: 2 s, cache 75%, 9 disk cache hits, 3 onsite tasks, 1 error
+[info] Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the path artifact's class files (JVM row); 45 classes of the core forbidden by name
+[info] exempt for these class files: com/anjunar/scalaee/reflection/
+[info] forbidden in addition: com/anjunar/scalaee/reflection/spi/, com/anjunar/scalaee/reflection/internal/, com/anjunar/scalaee/reflection/intercept/, com/anjunar/scalaee/property/BoundPropertyException, com/anjunar/scalaee/property/CycleException, com/anjunar/scalaee/property/Equality, com/anjunar/scalaee/property/ListChange, com/anjunar/scalaee/property/ListProperty, com/anjunar/scalaee/property/ListStep, com/anjunar/scalaee/property/MapChange, com/anjunar/scalaee/property/MapProperty, com/anjunar/scalaee/property/MapStep, com/anjunar/scalaee/property/Observable, com/anjunar/scalaee/property/PropagationLimitException, com/anjunar/scalaee/property/Property, com/anjunar/scalaee/property/PropertyException, com/anjunar/scalaee/property/ReadOnlyListProperty, com/anjunar/scalaee/property/ReadOnlyMapProperty, com/anjunar/scalaee/property/ReadOnlyProperty, com/anjunar/scalaee/property/ReadOnlySetProperty, com/anjunar/scalaee/property/SetChange, com/anjunar/scalaee/property/SetProperty, com/anjunar/scalaee/property/Subscription, com/anjunar/scalaee/property/Subscriptions, com/anjunar/scalaee/property/Tracking, com/anjunar/scalaee/property/internal/BidiBinding, com/anjunar/scalaee/property/internal/Binding, com/anjunar/scalaee/property/internal/CollectionNode, com/anjunar/scalaee/property/internal/Context, com/anjunar/scalaee/property/internal/DerivedNode, com/anjunar/scalaee/property/internal/DerivedProperty, com/anjunar/scalaee/property/internal/FailFastIterator, com/anjunar/scalaee/property/internal/Fatal, com/anjunar/scalaee/property/internal/Fold, com/anjunar/scalaee/property/internal/ListNode, com/anjunar/scalaee/property/internal/ListView, com/anjunar/scalaee/property/internal/MapEntry, com/anjunar/scalaee/property/internal/MapNode, com/anjunar/scalaee/property/internal/MapView, com/anjunar/scalaee/property/internal/Node, com/anjunar/scalaee/property/internal/NodeQueue, com/anjunar/scalaee/property/internal/Record, com/anjunar/scalaee/property/internal/ScalarNode, com/anjunar/scalaee/property/internal/SetEntry, com/anjunar/scalaee/property/internal/SetNode, com/anjunar/scalaee/property/internal/SetView, com/anjunar/scalaee/property/internal/StableOrder, com/anjunar/scalaee/property/internal/Tracker
+[info] directory: classes; 50 class files, 1887 references checked, 96 invokedynamic constants
+[info]   package com/anjunar/scalaee/property/path: 50 class files
+[info] packages referenced outside the core: com/anjunar/scalaee/reflection, java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/deriving, scala/quoted, scala/quoted/runtime, scala/reflect, scala/runtime, scala/runtime/function, scala/util, scala/util/hashing
+[info] result: PASS (0 violations)
+[success] elapsed time: 0 s, cache 100%, 6 disk cache hits
+
+=== 3.9.0 07-conformance
+[info] [conformance] jvm: exit 0, 892 lines, 550 ms
+[info] [conformance] js-fastLinkJS: exit 0, 892 lines, 256 ms
+[info] [conformance] js-fullLinkJS: exit 0, 892 lines, 211 ms
+[info] [conformance] native-image build: exit 0, 32124 ms
+[info] [conformance] native-image: exit 0, 891 lines, 73 ms
+[info] [conformance] Conformance check (docs/ARCHITECTURE.md 22.2): one program, its log per scenario compared with tests/golden/
+[info] [conformance] java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+[info] [conformance] jvm: 90 scenarios (1 with per-platform golden files), 892 lines, identical to the golden files
+[info] [conformance] js-fastLinkJS: 90 scenarios (1 with per-platform golden files), 892 lines, identical to the golden files
+[info] [conformance] js-fullLinkJS: 90 scenarios (1 with per-platform golden files), 892 lines, identical to the golden files
+[info] [conformance] native-image: 90 scenarios (1 with per-platform golden files), 891 lines, identical to the golden files
+[info] [conformance] raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS (the [per-platform] scenarios differ by design)
+[info] [conformance] result: PASS
+[success] elapsed time: 38 s, cache 61%, 16 disk cache hits, 10 onsite tasks, 2 errors
+
+=== 3.9.0 08-native-link
+[info] [conformance] scala-native: exit 0, 891 lines, 259 ms
+[info] [native] Scala Native link check (Q-P14): scala-ee-property-tests.exe linked with nativeLink and run
+[info] [native] scala-native: 90 scenarios (1 with per-platform golden files), 891 lines, identical to the golden files
+[info] [native] result: PASS
+[success] elapsed time: 25 s, cache 41%, 5 disk cache hits, 7 onsite tasks
+
+=== 3.9.0 09-resolution
+[info] [conformance] jvm: exit 0, 448 lines, 486 ms
+[info] [conformance] js-fastLinkJS: exit 0, 448 lines, 176 ms
+[info] [conformance] js-fullLinkJS: exit 0, 448 lines, 146 ms
+[info] [conformance] native-image build: exit 0, 21451 ms
+[info] [conformance] native-image: exit 0, 448 lines, 50 ms
+[info] [conformance] Resolution conformance check (docs/ARCHITECTURE.md 12, 21 phase 3): one program, its log per scenario compared with resolution-tests/golden/
+[info] [conformance] java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+[info] [conformance] jvm: 27 scenarios (1 with per-platform golden files), 448 lines, identical to the golden files
+[info] [conformance] js-fastLinkJS: 27 scenarios (1 with per-platform golden files), 448 lines, identical to the golden files
+[info] [conformance] js-fullLinkJS: 27 scenarios (1 with per-platform golden files), 448 lines, identical to the golden files
+[info] [conformance] native-image: 27 scenarios (1 with per-platform golden files), 448 lines, identical to the golden files
+[info] [conformance] raw output identical to the JVM's: native-image (the [per-platform] scenarios differ by design)
+[info] [conformance] result: PASS
+[success] elapsed time: 35 s, cache 67%, 38 disk cache hits, 18 onsite tasks, 5 errors
+
+=== 3.9.0 10-resolution-native
+[info] [conformance] scala-native: exit 0, 448 lines, 117 ms
+[info] [native] Scala Native run of the resolution conformance program (Q-P57): scala-ee-property-resolution-tests.exe linked with nativeLink and run
+[info] [native] scala-native: 27 scenarios (1 with per-platform golden files), 448 lines, identical to the golden files
+[info] [native] result: PASS
+[success] elapsed time: 34 s, cache 52%, 12 disk cache hits, 11 onsite tasks
+
+=== 3.9.0 11-pilots-native
+[info] [conformance] scala-native: exit 0, 416 lines, 111 ms
+[info] [native] Scala Native run of the pilots' program (phase 6c, criterion 9): scala-ee-property-pilots.exe linked with nativeLink and run
+[info] [native] scala-native: 31 scenarios (0 with per-platform golden files), 416 lines, identical to the golden files
+[info] [native] result: PASS
+[success] elapsed time: 29 s, cache 65%, 15 disk cache hits, 8 onsite tasks
+
+=== 3.9.0 12-pilots
+[info] [conformance] jvm: exit 0, 416 lines, 507 ms
+[info] [conformance] js-fastLinkJS: exit 0, 416 lines, 222 ms
+[info] [conformance] js-fullLinkJS: exit 0, 416 lines, 179 ms
+[info] [conformance] native-image build: exit 0, 40246 ms
+[info] [conformance] native-image: exit 0, 416 lines, 83 ms
+[info] [conformance] Pilot check (docs/ARCHITECTURE.md 20, 21 phase 4): one program, its log per scenario compared with pilots/golden/
+[info] [conformance] java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+[info] [conformance] jvm: 31 scenarios (0 with per-platform golden files), 416 lines, identical to the golden files
+[info] [conformance] js-fastLinkJS: 31 scenarios (0 with per-platform golden files), 416 lines, identical to the golden files
+[info] [conformance] js-fullLinkJS: 31 scenarios (0 with per-platform golden files), 416 lines, identical to the golden files
+[info] [conformance] native-image: 31 scenarios (0 with per-platform golden files), 416 lines, identical to the golden files
+[info] [conformance] raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS, native-image (the [per-platform] scenarios differ by design)
+[info] [conformance] result: PASS
+[success] elapsed time: 55 s, cache 75%, 42 disk cache hits, 14 onsite tasks, 5 errors
+
+=== 3.9.0 13-api
+[info] [api] fixture: MiMa 3, TASTy-MiMa 3 problem(s)
+[info] [api] core-itself: MiMa 0, TASTy-MiMa 0 problem(s)
+[info] [api] resolution-itself: MiMa 0, TASTy-MiMa 0 problem(s)
+[info] [api] path-itself: MiMa 0, TASTy-MiMa 0 problem(s)
+[info] [api] result: PASS; C:\Users\Patrick\IdeaProjects\scala-ee-property\target\phase5\api\summary.txt
+[success] elapsed time: 8 s, cache 65%, 15 disk cache hits, 8 onsite tasks, 1 error

@@ -1,0 +1,526 @@
+E-P41: phase 4 on Scala 3.10.1 (Scala Next): every test and check after the change of Q-P41 and with the pilots, 2026-12-04.
+Command (PowerShell, after sbt --client shutdown): $env:SCALA_EE_SCALA_VERSION='3.10.1'; $env:SBT_LOCAL_CACHE="$PWD/target/sbt-local-cache-next"; $env:LLVM_BIN='C:/Program Files/LLVM/bin'
+  sbt --client "scalaEePropertyTests/testFull; scalaEePropertyTestsJS/testFull; forbiddenApiCheck; conformanceCheck; nativeLinkCheck; scalaEePropertyResolutionTests/testFull; scalaEePropertyResolutionTestsJS/testFull; resolutionForbiddenApiCheck; resolutionCheck; pilotsCheck; scalaEePropertyPilots/testFull; scalaEePropertyPilotsJS/testFull"
+The core's test project has one suite fewer on 3.10.1 (7 on the JVM, 5 on Node.js), as in E-P20 and E-P30: the negative compile check
+that crashes the 3.10.1 compiler is left out on that axis (build.sbt). The JDK's warnings and sbt's progress lines are removed.
+
+
+[info] entering thin client - BEEP WHIRR
+[info] starting sbt server in the background
+[info] use 'sbt shutdown' to shutdown the server
+[info]  
+[info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] loading project definition from C:\Users\Patrick\IdeaProjects\scala-ee-property\project
+[info] resolving key references (24806 settings) ...
+[info] set current project to scala-ee-property-root (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-property/)
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\core\src\main\scala\com\anjunar\scalaee\property\internal\ListNode.scala:68:13 
+[warn]  68 |    mutation {
+[warn]     |    ^
+[warn]     |    Catching Throwable can lead to unexpected behavior
+[warn]     |
+[warn]  69 |      val step = prepared(ListStep.Inserted(index, one(element)))
+[warn]  70 |...
+[warn]  73 |    }
+[warn]     |---------------------------------------------------------------------------
+[warn]     |Inline stack trace
+[warn]     |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[warn]     |This location contains code that was inlined from CollectionNode.scala:123
+[warn] 123 |            case u: Throwable =>
+[warn]     |                    ^^^^^^^^^
+[warn]      ---------------------------------------------------------------------------
+[warn]     |
+[warn]     | longer explanation available when compiling with `-explain`
+[warn] one warning found
+[warn] one warning found
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\tests\src\main\scala\com\anjunar\scalaee\property\conformance\CollectionScenarios.scala:64:21 
+[warn] 64 |      Property.batch {
+[warn]    |      ^
+[warn]    |      Catching Throwable can lead to unexpected behavior
+[warn]    |
+[warn] 65 |        lines.add("d")
+[warn] 66 |...
+[warn] 69 |      }
+[warn]    |----------------------------------------------------------------------------
+[warn]    |Inline stack trace
+[warn]    |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[warn]    |This location contains code that was inlined from Property.scala:55
+[warn] 55 |          case t: Throwable =>
+[warn]    |                  ^^^^^^^^^
+[warn]     ----------------------------------------------------------------------------
+[warn]    |
+[warn]    | longer explanation available when compiling with `-explain`
+[warn] one warning found
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\tests\src\test\scala\com\anjunar\scalaee\property\CollectionItemPropertySuite.scala:212:46 
+[warn] 212 |      case Op.Batch(ops)     => Property.batch(ops.foreach(exec))
+[warn]     |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[warn]     |                    Catching Throwable can lead to unexpected behavior
+[warn]     |---------------------------------------------------------------------------
+[warn]     |Inline stack trace
+[warn]     |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[warn]     |This location contains code that was inlined from Property.scala:55
+[warn]  55 |          case t: Throwable =>
+[warn]     |                  ^^^^^^^^^
+[warn]      ---------------------------------------------------------------------------
+[warn]     |
+[warn]     | longer explanation available when compiling with `-explain`
+[warn] one warning found
+com.anjunar.scalaee.property.FatalSuite:
+  + a StackOverflowError while marking from a scalar write resets the context (8.7, L-P1) 0.066s
+  + a StackOverflowError while marking from a list write resets the context (8.7, L-P1) 0.011s
+  + a StackOverflowError while marking from a set write resets the context (8.7, L-P1) 0.013s
+  + a StackOverflowError while marking from a map write resets the context (8.7, L-P1) 0.018s
+com.anjunar.scalaee.property.CoreSuite:
+  + the version moves on effective writes only (5.1, 6.3) 0.017s
+  + a write nobody observes starts no drain (6.3, B-P2) 0.003s
+  + a cold derived value holds no subscription; registering makes the chain hot, closing cold (L-P2, 5.3) 0.01s
+  + closing the only observer of a computed cycle releases its sources (L-P2, 5.3) 0.009s
+  + a computed cycle keeps its sources while another observer can recover (L-P2, 5.3) 0.003s
+  + an unobserved bound property is cold: the source holds no reference to it (9.1) 0.002s
+  + marking stops at a dependent that is already invalid (B-P10, 5.5) 0.002s
+  + a cold derived value is not re-evaluated when no dependency changed (B-P9, R-P10) 0.002s
+  + cut-off: a dependent is not re-evaluated when its dependency's value did not change (5.3) 0.003s
+  + dependencies are deduplicated and follow the last evaluation (5.4) 0.004s
+  + the node queue is first in, first out and skips stale entries (5.2, 5.6) 0.004s
+  + a set-aside observable is not delivered when queued again in the same drain (8.6, Q-P36) 0.007s
+  + a listener failure leaves the context empty and the value stored (8.7) 0.002s
+  + a fatal batch retains delivery beyond an invalid intermediate node (8.6, 8.7) 0.005s
+  + a fatal derived evaluation retains the interrupted delivery (8.6, 8.7) 0.003s
+  + a fatal listener preserves the baselines of listeners already called (8.2, 8.7) 0.002s
+  + the carrier is the first throwable that accepts suppressed ones (8.7) 0.003s
+  + Equality.natural: == with NaN equal to NaN (6.2, ADR-P04) 0.005s
+  + Subscriptions drops members closed on their own when it grows (L-P5) 0.003s
+  + a closed listener is removed from the record array at once (8.8, L-P3) 0.001s
+  + observe removes its registration if its outermost drain fails (10.2, L-P3) 0.004s
+  + bind preserves its drain failures if unbinding also fails (8.7, 9.1) 0.004s
+  + skipPending moves the baseline to the current state (10.4) 0.001s
+  + a collection logs only while it has change listeners, and keeps no entry after a delivery (5.9) 0.003s
+  + a write to an unobserved collection starts no drain (6.3, B-P2) 0.003s
+  + listeners with the same baseline share one folded change; others get their own (5.9, 8.2) 0.001s
+  + a set-aside collection keeps the log its listeners' baselines need, then delivers it (8.6) 0.004s
+  + an operation that changes nothing does not count as a modification (7.2) 0.0s
+  + setAll reports a minimal diff of the middle within DiffLimit edits, one hunk beyond it (7.4, Q-P41) 0.005s
+  + netRemoved and netInserted are the multiset differences, in order, also for large changes (7.3) 0.014s
+com.anjunar.scalaee.property.LeakSuite:
+  + a cold computed value is unreachable once the program drops it (L-P2, 21.3) 0.025s
+  + an unobserved bound property is unreachable once the program drops it, without unbind (9.1, 21.3) 0.023s
+  + a chain that was hot and became cold is unreachable once dropped (5.3, L-P2) 0.026s
+  + a closed listener is unreachable from its property (L-P3, 8.8) 0.021s
+  + a partner of a closed bidirectional binding is unreachable once dropped (9.2) 0.02s
+  + an element removed from observed collections is unreachable once delivered: the log is trimmed (5.9, 17.4) 0.022s
+  + the propagation context holds nothing between operations (L-P1) 0.003s
+example.NegativeCompileSuite:
+  + an untracked read p() outside computed does not compile (5.4) 0.003s
+  + Tracking cannot be implemented outside the core (5.4) 0.0s
+  + Property is final and its constructor private (ADR-P02) 0.003s
+  + a tracked read through a Tracking outside a body compiles only with an explicit Tracking (5.4) 0.001s
+com.anjunar.scalaee.property.PropagationPropertySuite:
+  + G1, G2, no closed listener called, derived values equal the oracle, no glitches 0.265s
+com.anjunar.scalaee.property.CollectionItemPropertySuite:
+  + equal but distinct instances: mirrors by instance, net changes by the list's equality, G2, no retained log 0.467s
+com.anjunar.scalaee.property.CollectionPropertySuite:
+  + mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log 0.755s
+[info] passed: total 7, failed 0, errors 0, passed 7, cached 0
+[info] passed: total 7, failed 0, errors 0, passed 7, cached 0
+[success] elapsed time: 11 s, cache 30%, 6 disk cache hits, 14 onsite tasks
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\core\src\main\scala\com\anjunar\scalaee\property\internal\ListNode.scala:68:13 
+[warn]  68 |    mutation {
+[warn]     |    ^
+[warn]     |    Catching Throwable can lead to unexpected behavior
+[warn]     |
+[warn]  69 |      val step = prepared(ListStep.Inserted(index, one(element)))
+[warn]  70 |...
+[warn]  73 |    }
+[warn]     |---------------------------------------------------------------------------
+[warn]     |Inline stack trace
+[warn]     |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[warn]     |This location contains code that was inlined from CollectionNode.scala:123
+[warn] 123 |            case u: Throwable =>
+[warn]     |                    ^^^^^^^^^
+[warn]      ---------------------------------------------------------------------------
+[warn]     |
+[warn]     | longer explanation available when compiling with `-explain`
+[warn] one warning found
+[warn] one warning found
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\tests\src\main\scala\com\anjunar\scalaee\property\conformance\CollectionScenarios.scala:64:21 
+[warn] 64 |      Property.batch {
+[warn]    |      ^
+[warn]    |      Catching Throwable can lead to unexpected behavior
+[warn]    |
+[warn] 65 |        lines.add("d")
+[warn] 66 |...
+[warn] 69 |      }
+[warn]    |----------------------------------------------------------------------------
+[warn]    |Inline stack trace
+[warn]    |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[warn]    |This location contains code that was inlined from Property.scala:55
+[warn] 55 |          case t: Throwable =>
+[warn]    |                  ^^^^^^^^^
+[warn]     ----------------------------------------------------------------------------
+[warn]    |
+[warn]    | longer explanation available when compiling with `-explain`
+[warn] one warning found
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\tests\src\test\scala\com\anjunar\scalaee\property\CollectionItemPropertySuite.scala:212:46 
+[warn] 212 |      case Op.Batch(ops)     => Property.batch(ops.foreach(exec))
+[warn]     |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[warn]     |                    Catching Throwable can lead to unexpected behavior
+[warn]     |---------------------------------------------------------------------------
+[warn]     |Inline stack trace
+[warn]     |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[warn]     |This location contains code that was inlined from Property.scala:55
+[warn]  55 |          case t: Throwable =>
+[warn]     |                  ^^^^^^^^^
+[warn]      ---------------------------------------------------------------------------
+[warn]     |
+[warn]     | longer explanation available when compiling with `-explain`
+[warn] one warning found
+example.NegativeCompileSuite:
+  + an untracked read p() outside computed does not compile (5.4) 0.002s
+  + Tracking cannot be implemented outside the core (5.4) 0.000s
+  + Property is final and its constructor private (ADR-P02) 0.000s
+  + a tracked read through a Tracking outside a body compiles only with an explicit Tracking (5.4) 0.000s
+com.anjunar.scalaee.property.CoreSuite:
+  + the version moves on effective writes only (5.1, 6.3) 0.002s
+  + a write nobody observes starts no drain (6.3, B-P2) 0.001s
+  + a cold derived value holds no subscription; registering makes the chain hot, closing cold (L-P2, 5.3) 0.002s
+  + closing the only observer of a computed cycle releases its sources (L-P2, 5.3) 0.002s
+  + a computed cycle keeps its sources while another observer can recover (L-P2, 5.3) 0.001s
+  + an unobserved bound property is cold: the source holds no reference to it (9.1) 0.001s
+  + marking stops at a dependent that is already invalid (B-P10, 5.5) 0.000s
+  + a cold derived value is not re-evaluated when no dependency changed (B-P9, R-P10) 0.000s
+  + cut-off: a dependent is not re-evaluated when its dependency's value did not change (5.3) 0.000s
+  + dependencies are deduplicated and follow the last evaluation (5.4) 0.001s
+  + the node queue is first in, first out and skips stale entries (5.2, 5.6) 0.002s
+  + a set-aside observable is not delivered when queued again in the same drain (8.6, Q-P36) 0.001s
+  + a listener failure leaves the context empty and the value stored (8.7) 0.001s
+  + a fatal batch retains delivery beyond an invalid intermediate node (8.6, 8.7) 0.001s
+  + a fatal derived evaluation retains the interrupted delivery (8.6, 8.7) 0.000s
+  + a fatal listener preserves the baselines of listeners already called (8.2, 8.7) 0.000s
+  + the carrier is the first throwable that accepts suppressed ones (8.7) 0.001s
+  + Equality.natural: == with NaN equal to NaN (6.2, ADR-P04) 0.000s
+  + Subscriptions drops members closed on their own when it grows (L-P5) 0.000s
+  + a closed listener is removed from the record array at once (8.8, L-P3) 0.000s
+  + observe removes its registration if its outermost drain fails (10.2, L-P3) 0.000s
+  + bind preserves its drain failures if unbinding also fails (8.7, 9.1) 0.001s
+  + skipPending moves the baseline to the current state (10.4) 0.000s
+  + a collection logs only while it has change listeners, and keeps no entry after a delivery (5.9) 0.002s
+  + a write to an unobserved collection starts no drain (6.3, B-P2) 0.005s
+  + listeners with the same baseline share one folded change; others get their own (5.9, 8.2) 0.001s
+  + a set-aside collection keeps the log its listeners' baselines need, then delivers it (8.6) 0.001s
+  + an operation that changes nothing does not count as a modification (7.2) 0.001s
+  + setAll reports a minimal diff of the middle within DiffLimit edits, one hunk beyond it (7.4, Q-P41) 0.006s
+  + netRemoved and netInserted are the multiset differences, in order, also for large changes (7.3) 0.005s
+com.anjunar.scalaee.property.CollectionPropertySuite:
+com.anjunar.scalaee.property.PropagationPropertySuite:
+com.anjunar.scalaee.property.CollectionItemPropertySuite:
+  + G1, G2, no closed listener called, derived values equal the oracle, no glitches 0.181s
+  + equal but distinct instances: mirrors by instance, net changes by the list's equality, G2, no retained log 0.254s
+  + mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log 0.443s
+[info] passed: total 5, failed 0, errors 0, passed 5, cached 0
+[info] passed: total 5, failed 0, errors 0, passed 5, cached 0
+[success] elapsed time: 10 s, cache 40%, 8 disk cache hits, 12 onsite tasks
+[info] Forbidden-API scanner self-test: the conformance program's class files, which must contain violations
+[info] directory: classes; 49 class files, 2874 references checked, 727 invokedynamic constants
+[info]   package com/anjunar/scalaee/property/conformance: 49 class files
+[info] packages referenced outside the core: java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/math, scala/reflect, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util
+[info] VIOLATION: com/anjunar/scalaee/property/conformance/Platform$ -> java/lang/Thread.start: threads and blocking (16.1)
+[info] VIOLATION: com/anjunar/scalaee/property/conformance/Platform$ -> java/lang/Thread.join: threads and blocking (16.1)
+[info] result: PASS (2 violations; at least one expected)
+[info] Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the core's class files (JVM row)
+[info] directory: classes; 88 class files, 2832 references checked, 68 invokedynamic constants
+[info]   package com/anjunar/scalaee/property: 56 class files
+[info]   package com/anjunar/scalaee/property/internal: 32 class files
+[info] packages referenced outside the core: java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/math, scala/reflect, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util/hashing
+[info] result: PASS (0 violations)
+[success] elapsed time: 2 s, cache 75%, 6 disk cache hits, 1 onsite task, 1 error
+[info] [conformance] jvm: exit 0, 885 lines, 607 ms
+[info] [conformance] js-fastLinkJS: exit 0, 885 lines, 273 ms
+[info] [conformance] js-fullLinkJS: exit 0, 885 lines, 233 ms
+[info] [conformance] native-image build: exit 0, 50978 ms
+[info] [conformance] native-image: exit 0, 884 lines, 125 ms
+[info] [conformance] Conformance check (docs/ARCHITECTURE.md 22.2): one program, its log per scenario compared with tests/golden/
+[info] [conformance] java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+[info] [conformance] jvm: 90 scenarios (1 with per-platform golden files), 885 lines, identical to the golden files
+[info] [conformance] js-fastLinkJS: 90 scenarios (1 with per-platform golden files), 885 lines, identical to the golden files
+[info] [conformance] js-fullLinkJS: 90 scenarios (1 with per-platform golden files), 885 lines, identical to the golden files
+[info] [conformance] native-image: 90 scenarios (1 with per-platform golden files), 884 lines, identical to the golden files
+[info] [conformance] raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS (the [per-platform] scenarios differ by design)
+[info] [conformance] result: PASS
+[success] elapsed time: 59 s, cache 70%, 19 disk cache hits, 8 onsite tasks, 3 errors
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\core\src\main\scala\com\anjunar\scalaee\property\internal\ListNode.scala:68:13 
+[warn]  68 |    mutation {
+[warn]     |    ^
+[warn]     |    Catching Throwable can lead to unexpected behavior
+[warn]     |
+[warn]  69 |      val step = prepared(ListStep.Inserted(index, one(element)))
+[warn]  70 |...
+[warn]  73 |    }
+[warn]     |---------------------------------------------------------------------------
+[warn]     |Inline stack trace
+[warn]     |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[warn]     |This location contains code that was inlined from CollectionNode.scala:123
+[warn] 123 |            case u: Throwable =>
+[warn]     |                    ^^^^^^^^^
+[warn]      ---------------------------------------------------------------------------
+[warn]     |
+[warn]     | longer explanation available when compiling with `-explain`
+[warn] one warning found
+[warn] one warning found
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\tests\src\main\scala\com\anjunar\scalaee\property\conformance\CollectionScenarios.scala:64:21 
+[warn] 64 |      Property.batch {
+[warn]    |      ^
+[warn]    |      Catching Throwable can lead to unexpected behavior
+[warn]    |
+[warn] 65 |        lines.add("d")
+[warn] 66 |...
+[warn] 69 |      }
+[warn]    |----------------------------------------------------------------------------
+[warn]    |Inline stack trace
+[warn]    |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[warn]    |This location contains code that was inlined from Property.scala:55
+[warn] 55 |          case t: Throwable =>
+[warn]    |                  ^^^^^^^^^
+[warn]     ----------------------------------------------------------------------------
+[warn]    |
+[warn]    | longer explanation available when compiling with `-explain`
+[warn] one warning found
+[info] Linking (multithreadingEnabled=detect) (799 ms)
+[info] Discovered 1824 classes and 10775 methods after classloading
+[info] Checking intermediate code (quick) (45 ms)
+[info] Discovered 1796 classes and 8319 methods after optimization
+[info] Optimizing (debug mode) (591 ms)
+[info] Produced 57 LLVM IR files
+[info] Generating intermediate code (615 ms)
+[info] Compiling to native code (417 ms)
+[info] Linking with [dbghelp, kernel32, advapi32, userenv]
+[info] Linking native code (immix gc, none lto) (297 ms)
+[info] Postprocessing (0 ms)
+[info] Total (2814 ms)
+[info] [conformance] scala-native: exit 0, 884 lines, 236 ms
+[info] [native] Scala Native link check (Q-P14): scala-ee-property-tests.exe linked with nativeLink and run
+[info] [native] scala-native: 90 scenarios (1 with per-platform golden files), 884 lines, identical to the golden files
+[info] [native] result: PASS
+[success] elapsed time: 11 s, cache 58%, 7 disk cache hits, 5 onsite tasks
+[info] reflectionGenerate[com_anjunar_scala_ee_property_resolution_tests]: classes=8 written=0 unchanged=11 deleted=0 warnings=1 infos=0 encoded-bytes=6753 generator-ms=1377 in 1636 ms (class loader, new, layout ${OUT}/jvm/scala-3.10.1/scala-ee-property-resolution-tests/src_managed/reflect;${OUT}/jvm/scala-3.10.1/scala-ee-property-resolution-tests/resource_managed/reflect;${OUT}/jvm/scala-3.10.1/scala-ee-property-resolution-tests/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.10.1/scala-ee-property-resolution-tests/reflect-archive/com_anjunar_scala_ee_property_resolution_tests.zip)
+[warn] [reflection] warning R112 resolution-tests/src/main/scala/com/anjunar/scalaee/property/resolution/model/Model.scala:55:7: property com/anjunar/scalaee/property/resolution/model/Person#deferred. is not readable: its type ContextFunction1[Tracking, Int] is a context function type
+[info] reflectionGenerate[com_anjunar_scala_ee_property_resolution_tests]: declared the output archive (9954 bytes) in 2 ms; body 1641 ms
+[info] reflectionGenerate[com_anjunar_scala_ee_property_resolution_tests_test]: classes=0 written=0 unchanged=0 deleted=0 warnings=0 infos=1 encoded-bytes=27 generator-ms=277 in 277 ms (class loader, cached, layout ${OUT}/jvm/scala-3.10.1/scala-ee-property-resolution-tests/src_managed/reflect-test;${OUT}/jvm/scala-3.10.1/scala-ee-property-resolution-tests/resource_managed/reflect-test;${OUT}/jvm/scala-3.10.1/scala-ee-property-resolution-tests/reflect-diagnostics/reflect-test;${OUT}/jvm/scala-3.10.1/scala-ee-property-resolution-tests/reflect-archive/com_anjunar_scala_ee_property_resolution_tests_test.zip)
+[info] [reflection] info R122 com/anjunar/scalaee/property/resolution/ConcurrentResolutionSuite.tasty: 2 classes are outside the selection and not described (reflectionInclude, reflectionExclude, @unreflected): com.anjunar.scalaee.property.resolution.ConcurrentResolutionSuite, com.anjunar.scalaee.property.resolution.PropertyResolverSuite
+[info] reflectionGenerate[com_anjunar_scala_ee_property_resolution_tests_test]: declared the output archive (413 bytes) in 0 ms; body 280 ms
+com.anjunar.scalaee.property.resolution.ConcurrentResolutionSuite:
+  + threads resolving one class at once get the same model (12.4, caching and threads) 0.114s
+com.anjunar.scalaee.property.resolution.PropertyResolverSuite:
+  + addresses is list, writable, stable (12.3, 12.4) 0.012s
+  + age is scalar, writable, stable (12.3, 12.4) 0.001s
+  + alias is scalar, writable, stable (12.3, 12.4) 0.001s
+  + display is plain, read-only, unstable (12.3, 12.4) 0.001s
+  + fullName is scalar, read-only, stable (12.3, 12.4) 0.0s
+  + home is scalar, writable, stable (12.3, 12.4) 0.0s
+  + label is scalar, read-only, unstable (12.3, 12.4) 0.0s
+  + many is plain, read-only, stable (12.3, 12.4) 0.0s
+  + maybe is scalar, writable, stable (12.3, 12.4) 0.0s
+  + modifiedBy is scalar, writable, stable (12.3, 12.4) 0.0s
+  + name is scalar, writable, stable (12.3, 12.4) 0.0s
+  + nested is scalar, writable, stable (12.3, 12.4) 0.001s
+  + nick is scalar, writable, stable (12.3, 12.4) 0.0s
+  + optional is plain, read-only, stable (12.3, 12.4) 0.0s
+  + plain is plain, writable, stable (12.3, 12.4) 0.0s
+  + revision is scalar, read-only, stable (12.3, 12.4) 0.001s
+  + roles is set, writable, stable (12.3, 12.4) 0.0s
+  + scores is map, writable, stable (12.3, 12.4) 0.0s
+  + shout is scalar, read-only, stable (12.3, 12.4) 0.0s
+  + tags is list, read-only, stable (12.3, 12.4) 0.001s
+  + total is scalar, read-only, stable (12.3, 12.4) 0.0s
+  + orNull (a union with Null) is plain and never guessed (12.3) 0.002s
+  + a member Reflection cannot read (a context function type, Refl. R112) is plain, never a holder (12.4) 0.001s
+  + a private holder is not described; its read-only view is the logical property (12.3) 0.001s
+  + writability follows the declared type, not the member: a val holder is writable, a var is never assigned (12.4) 0.008s
+  + a generic member is reported as Reflection gives it: a type parameter on Box, Int on IntBox (12.3) 0.004s
+  + Scalar.set rejects a value of a wrong, checkable class and stores nothing (12.4) 0.002s
+  + describe prints a header and one line per member (phase 3, criterion 2) 0.006s
+[info] passed: total 2, failed 0, errors 0, passed 2, cached 0
+[info] passed: total 2, failed 0, errors 0, passed 2, cached 0
+[success] elapsed time: 6 s, cache 47%, 11 disk cache hits, 12 onsite tasks, 1 error
+[info] reflectionGenerate[com_anjunar_scala_ee_property_resolution_tests]: classes=8 written=0 unchanged=11 deleted=0 warnings=1 infos=0 encoded-bytes=6753 generator-ms=263 in 264 ms (class loader, cached, layout ${OUT}/sjs1/scala-3.10.1/scala-ee-property-resolution-tests/src_managed/reflect;${OUT}/sjs1/scala-3.10.1/scala-ee-property-resolution-tests/resource_managed/reflect;${OUT}/sjs1/scala-3.10.1/scala-ee-property-resolution-tests/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.10.1/scala-ee-property-resolution-tests/reflect-archive/com_anjunar_scala_ee_property_resolution_tests.zip)
+[warn] [reflection] warning R112 resolution-tests/src/main/scala/com/anjunar/scalaee/property/resolution/model/Model.scala:55:7: property com/anjunar/scalaee/property/resolution/model/Person#deferred. is not readable: its type ContextFunction1[Tracking, Int] is a context function type
+[info] reflectionGenerate[com_anjunar_scala_ee_property_resolution_tests]: declared the output archive (9954 bytes) in 1 ms; body 268 ms
+[info] reflectionGenerate[com_anjunar_scala_ee_property_resolution_tests_test]: classes=0 written=0 unchanged=0 deleted=0 warnings=0 infos=1 encoded-bytes=27 generator-ms=318 in 319 ms (class loader, cached, layout ${OUT}/sjs1/scala-3.10.1/scala-ee-property-resolution-tests/src_managed/reflect-test;${OUT}/sjs1/scala-3.10.1/scala-ee-property-resolution-tests/resource_managed/reflect-test;${OUT}/sjs1/scala-3.10.1/scala-ee-property-resolution-tests/reflect-diagnostics/reflect-test;${OUT}/sjs1/scala-3.10.1/scala-ee-property-resolution-tests/reflect-archive/com_anjunar_scala_ee_property_resolution_tests_test.zip)
+[info] [reflection] info R122 com/anjunar/scalaee/property/resolution/PropertyResolverSuite.tasty: 1 classes are outside the selection and not described (reflectionInclude, reflectionExclude, @unreflected): com.anjunar.scalaee.property.resolution.PropertyResolverSuite
+[info] reflectionGenerate[com_anjunar_scala_ee_property_resolution_tests_test]: declared the output archive (399 bytes) in 0 ms; body 321 ms
+com.anjunar.scalaee.property.resolution.PropertyResolverSuite:
+  + addresses is list, writable, stable (12.3, 12.4) 0.001s
+  + age is scalar, writable, stable (12.3, 12.4) 0.000s
+  + alias is scalar, writable, stable (12.3, 12.4) 0.000s
+  + display is plain, read-only, unstable (12.3, 12.4) 0.000s
+  + fullName is scalar, read-only, stable (12.3, 12.4) 0.000s
+  + home is scalar, writable, stable (12.3, 12.4) 0.000s
+  + label is scalar, read-only, unstable (12.3, 12.4) 0.000s
+  + many is plain, read-only, stable (12.3, 12.4) 0.000s
+  + maybe is scalar, writable, stable (12.3, 12.4) 0.000s
+  + modifiedBy is scalar, writable, stable (12.3, 12.4) 0.000s
+  + name is scalar, writable, stable (12.3, 12.4) 0.000s
+  + nested is scalar, writable, stable (12.3, 12.4) 0.000s
+  + nick is scalar, writable, stable (12.3, 12.4) 0.000s
+  + optional is plain, read-only, stable (12.3, 12.4) 0.000s
+  + plain is plain, writable, stable (12.3, 12.4) 0.000s
+  + revision is scalar, read-only, stable (12.3, 12.4) 0.000s
+  + roles is set, writable, stable (12.3, 12.4) 0.000s
+  + scores is map, writable, stable (12.3, 12.4) 0.000s
+  + shout is scalar, read-only, stable (12.3, 12.4) 0.000s
+  + tags is list, read-only, stable (12.3, 12.4) 0.000s
+  + total is scalar, read-only, stable (12.3, 12.4) 0.000s
+  + orNull (a union with Null) is plain and never guessed (12.3) 0.000s
+  + a member Reflection cannot read (a context function type, Refl. R112) is plain, never a holder (12.4) 0.000s
+  + a private holder is not described; its read-only view is the logical property (12.3) 0.000s
+  + writability follows the declared type, not the member: a val holder is writable, a var is never assigned (12.4) 0.001s
+  + a generic member is reported as Reflection gives it: a type parameter on Box, Int on IntBox (12.3) 0.001s
+  + Scalar.set rejects a value of a wrong, checkable class and stores nothing (12.4) 0.000s
+  + describe prints a header and one line per member (phase 3, criterion 2) 0.001s
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+[success] elapsed time: 6 s, cache 55%, 15 disk cache hits, 12 onsite tasks, 1 error
+[info] Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the resolution engine's class files (JVM row)
+[info] exempt for these class files: com/anjunar/scalaee/reflection/
+[info] directory: classes; 17 class files, 744 references checked, 53 invokedynamic constants
+[info]   package com/anjunar/scalaee/property/resolution: 17 class files
+[info] packages referenced outside the core: com/anjunar/scalaee/reflection, java/io, java/lang, java/lang/invoke, java/util, java/util/concurrent, scala, scala/collection, scala/collection/immutable, scala/deriving, scala/reflect, scala/runtime, scala/runtime/java8
+[info] result: PASS (0 violations)
+[success] elapsed time: 2 s, cache 75%, 6 disk cache hits, 1 onsite task, 1 error
+[info] [conformance] jvm: exit 0, 94 lines, 379 ms
+[info] [conformance] js-fastLinkJS: exit 0, 94 lines, 121 ms
+[info] [conformance] js-fullLinkJS: exit 0, 94 lines, 124 ms
+[info] [conformance] native-image build: exit 0, 34006 ms
+[info] [conformance] native-image: exit 0, 94 lines, 56 ms
+[info] [conformance] Resolution conformance check (docs/ARCHITECTURE.md 12, 21 phase 3): one program, its log per scenario compared with resolution-tests/golden/
+[info] [conformance] java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+[info] [conformance] jvm: 8 scenarios (0 with per-platform golden files), 94 lines, identical to the golden files
+[info] [conformance] js-fastLinkJS: 8 scenarios (0 with per-platform golden files), 94 lines, identical to the golden files
+[info] [conformance] js-fullLinkJS: 8 scenarios (0 with per-platform golden files), 94 lines, identical to the golden files
+[info] [conformance] native-image: 8 scenarios (0 with per-platform golden files), 94 lines, identical to the golden files
+[info] [conformance] raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS, native-image (the [per-platform] scenarios differ by design)
+[info] [conformance] result: PASS
+[success] elapsed time: 43 s, cache 75%, 34 disk cache hits, 11 onsite tasks, 5 errors
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\pilots\src\main\scala\com\anjunar\scalaee\property\pilots\Main.scala:23:18 
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\pilots\src\main\scala\com\anjunar\scalaee\property\pilots\Main.scala:23:18 
+[warn] 23 |    catch case t: Throwable => println(s"FAIL unexpected ${ex(t)}")
+[warn]    |                  ^^^^^^^^^
+[warn]    |                  Catching Throwable can lead to unexpected behavior
+[warn]    |
+[warn]    | longer explanation available when compiling with `-explain`
+[warn] 23 |    catch case t: Throwable => println(s"FAIL unexpected ${ex(t)}")
+[warn]    |                  ^^^^^^^^^
+[warn]    |                  Catching Throwable can lead to unexpected behavior
+[warn]    |
+[warn]    | longer explanation available when compiling with `-explain`
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\pilots\src\main\scala\com\anjunar\scalaee\property\pilots\Main.scala:240:20 
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\pilots\src\main\scala\com\anjunar\scalaee\property\pilots\Main.scala:240:20 
+[warn] 240 |      catch case t: Throwable => println(s"merge threw ${ex(t)}")
+[warn] 240 |      catch case t: Throwable => println(s"merge threw ${ex(t)}")
+[warn]     |                    ^^^^^^^^^
+[warn]     |                    ^^^^^^^^^
+[warn]     |                    Catching Throwable can lead to unexpected behavior
+[warn]     |                    Catching Throwable can lead to unexpected behavior
+[warn]     |
+[warn]     |
+[warn]     | longer explanation available when compiling with `-explain`
+[warn]     | longer explanation available when compiling with `-explain`
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\pilots\src\main\scala\com\anjunar\scalaee\property\pilots\Main.scala:269:23 
+[warn] 269 |        Property.batch {
+[warn]     |        ^
+[warn]     |        Catching Throwable can lead to unexpected behavior
+[warn]     |
+[warn] 270 |          batched.dirty.set(true)
+[warn] 271 |          batched.validate()
+[warn] 272 |        }
+[warn]     |---------------------------------------------------------------------------
+[warn]     |Inline stack trace
+[warn]     |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[warn]     |This location contains code that was inlined from Property.scala:55
+[warn]  55 |          case t: Throwable =>
+[warn]     |                  ^^^^^^^^^
+[warn]      ---------------------------------------------------------------------------
+[warn]     |
+[warn]     | longer explanation available when compiling with `-explain`
+[warn] three warnings found
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\pilots\src\main\scala\com\anjunar\scalaee\property\pilots\Main.scala:269:23 
+[warn] 269 |        Property.batch {
+[warn]     |        ^
+[warn]     |        Catching Throwable can lead to unexpected behavior
+[warn]     |
+[warn] 270 |          batched.dirty.set(true)
+[warn] 271 |          batched.validate()
+[warn] 272 |        }
+[warn]     |---------------------------------------------------------------------------
+[warn]     |Inline stack trace
+[warn]     |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[warn]     |This location contains code that was inlined from Property.scala:55
+[warn]  55 |          case t: Throwable =>
+[warn]     |                  ^^^^^^^^^
+[warn]      ---------------------------------------------------------------------------
+[warn]     |
+[warn]     | longer explanation available when compiling with `-explain`
+[warn] three warnings found
+[info] reflectionGenerate[com_anjunar_scala_ee_property_pilots]: classes=5 written=8 unchanged=0 deleted=0 warnings=0 infos=2 encoded-bytes=4477 generator-ms=745 in 748 ms (class loader, cached, layout ${OUT}/jvm/scala-3.10.1/scala-ee-property-pilots/src_managed/reflect;${OUT}/jvm/scala-3.10.1/scala-ee-property-pilots/resource_managed/reflect;${OUT}/jvm/scala-3.10.1/scala-ee-property-pilots/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.10.1/scala-ee-property-pilots/reflect-archive/com_anjunar_scala_ee_property_pilots.zip)
+[info] [reflection] info R122 com/anjunar/scalaee/property/pilots/Main.tasty: 25 classes are outside the selection and not described (reflectionInclude, reflectionExclude, @unreflected): com.anjunar.scalaee.property.pilots.Main, com.anjunar.scalaee.property.pilots.forms.ArrayFormModel, com.anjunar.scalaee.property.pilots.forms.Combo, com.anjunar.scalaee.property.pilots.forms.ErrorControl, com.anjunar.scalaee.property.pilots.forms.Guard, com.anjunar.scalaee.property.pilots.forms.Media, com.anjunar.scalaee.property.pilots.forms.MediaBinding, com.anjunar.scalaee.property.pilots.forms.MediaCodec, com.anjunar.scalaee.property.pilots.json.Json, com.anjunar.scalaee.property.pilots.json.Json, com.anjunar.scalaee.property.pilots.json.Json.Bool, com.anjunar.scalaee.property.pilots.json.Json.Num, com.anjunar.scalaee.property.pilots.json.Json.Str, com.anjunar.scalaee.property.pilots.json.Json.Arr, com.anjunar.scalaee.property.pilots.json.Json.Obj, com.anjunar.scalaee.property.pilots.json.JsonMapper, com.anjunar.scalaee.property.pilots.json.MergeResult, com.anjunar.scalaee.property.pilots.json.Policy, com.anjunar.scalaee.property.pilots.orm.PersistenceContext, com.anjunar.scalaee.property.pilots.orm.Strategy, ...
+[info] [reflection] info R104 pilots/src/main/scala/com/anjunar/scalaee/property/pilots/forms/Forms.scala:141:15: class com.anjunar.scalaee.property.pilots.forms.ArrayFormModel.ItemControl is not described: an inner class of instances of com.anjunar.scalaee.property.pilots.forms.ArrayFormModel (7.4)
+[info] reflectionGenerate[com_anjunar_scala_ee_property_pilots]: declared the output archive (7105 bytes) in 8 ms; body 759 ms
+[info] reflectionGenerate[com_anjunar_scala_ee_property_pilots]: classes=5 written=8 unchanged=0 deleted=0 warnings=0 infos=2 encoded-bytes=4477 generator-ms=461 in 817 ms (class loader, cached, layout ${OUT}/sjs1/scala-3.10.1/scala-ee-property-pilots/src_managed/reflect;${OUT}/sjs1/scala-3.10.1/scala-ee-property-pilots/resource_managed/reflect;${OUT}/sjs1/scala-3.10.1/scala-ee-property-pilots/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.10.1/scala-ee-property-pilots/reflect-archive/com_anjunar_scala_ee_property_pilots.zip)
+[info] [reflection] info R122 com/anjunar/scalaee/property/pilots/Main.tasty: 25 classes are outside the selection and not described (reflectionInclude, reflectionExclude, @unreflected): com.anjunar.scalaee.property.pilots.Main, com.anjunar.scalaee.property.pilots.forms.ArrayFormModel, com.anjunar.scalaee.property.pilots.forms.Combo, com.anjunar.scalaee.property.pilots.forms.ErrorControl, com.anjunar.scalaee.property.pilots.forms.Guard, com.anjunar.scalaee.property.pilots.forms.Media, com.anjunar.scalaee.property.pilots.forms.MediaBinding, com.anjunar.scalaee.property.pilots.forms.MediaCodec, com.anjunar.scalaee.property.pilots.json.Json, com.anjunar.scalaee.property.pilots.json.Json, com.anjunar.scalaee.property.pilots.json.Json.Bool, com.anjunar.scalaee.property.pilots.json.Json.Num, com.anjunar.scalaee.property.pilots.json.Json.Str, com.anjunar.scalaee.property.pilots.json.Json.Arr, com.anjunar.scalaee.property.pilots.json.Json.Obj, com.anjunar.scalaee.property.pilots.json.JsonMapper, com.anjunar.scalaee.property.pilots.json.MergeResult, com.anjunar.scalaee.property.pilots.json.Policy, com.anjunar.scalaee.property.pilots.orm.PersistenceContext, com.anjunar.scalaee.property.pilots.orm.Strategy, ...
+[info] [reflection] info R104 pilots/src/main/scala/com/anjunar/scalaee/property/pilots/forms/Forms.scala:141:15: class com.anjunar.scalaee.property.pilots.forms.ArrayFormModel.ItemControl is not described: an inner class of instances of com.anjunar.scalaee.property.pilots.forms.ArrayFormModel (7.4)
+[info] reflectionGenerate[com_anjunar_scala_ee_property_pilots]: declared the output archive (7105 bytes) in 1 ms; body 821 ms
+[info] [conformance] jvm: exit 0, 281 lines, 577 ms
+[info] [conformance] js-fastLinkJS: exit 0, 281 lines, 170 ms
+[info] [conformance] js-fullLinkJS: exit 0, 281 lines, 123 ms
+[info] [conformance] native-image build: exit 0, 25023 ms
+[info] [conformance] native-image: exit 0, 281 lines, 51 ms
+[info] [conformance] Pilot check (docs/ARCHITECTURE.md 20, 21 phase 4): one program, its log per scenario compared with pilots/golden/
+[info] [conformance] java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+[info] [conformance] jvm: 19 scenarios (0 with per-platform golden files), 281 lines, identical to the golden files
+[info] [conformance] js-fastLinkJS: 19 scenarios (0 with per-platform golden files), 281 lines, identical to the golden files
+[info] [conformance] js-fullLinkJS: 19 scenarios (0 with per-platform golden files), 281 lines, identical to the golden files
+[info] [conformance] native-image: 19 scenarios (0 with per-platform golden files), 281 lines, identical to the golden files
+[info] [conformance] raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS, native-image (the [per-platform] scenarios differ by design)
+[info] [conformance] result: PASS
+[success] elapsed time: 38 s, cache 54%, 24 disk cache hits, 20 onsite tasks, 4 errors
+[warn] -- [E235] Potential Issue Warning: C:\Users\Patrick\IdeaProjects\scala-ee-property\pilots\src\test\scalajvm\com\anjunar\scalaee\property\pilots\saga\SagaAllocationSuite.scala:22:17 
+[warn] 22 |    HudLoop.frame(state, in)
+[warn]    |    ^^^^^^^^^^^^^^^^^^^^^^^^
+[warn]    |    Catching Throwable can lead to unexpected behavior
+[warn]    |----------------------------------------------------------------------------
+[warn]    |Inline stack trace
+[warn]    |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[warn]    |This location contains code that was inlined from Property.scala:55
+[warn] 55 |          case t: Throwable =>
+[warn]    |                  ^^^^^^^^^
+[warn]    |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[warn]    |This location contains code that was inlined from Property.scala:55
+[warn] 52 |    Property.batch {
+[warn]    |    ^
+[warn] 53 |      state.aimed.set(in.aimed)
+[warn] 54 |...
+[warn] 56 |    }
+[warn]     ----------------------------------------------------------------------------
+[warn]    |
+[warn]    | longer explanation available when compiling with `-explain`
+[warn] one warning found
+[info] reflectionGenerate[com_anjunar_scala_ee_property_pilots_test]: classes=0 written=0 unchanged=0 deleted=0 warnings=0 infos=1 encoded-bytes=27 generator-ms=509 in 511 ms (class loader, cached, layout ${OUT}/jvm/scala-3.10.1/scala-ee-property-pilots/src_managed/reflect-test;${OUT}/jvm/scala-3.10.1/scala-ee-property-pilots/resource_managed/reflect-test;${OUT}/jvm/scala-3.10.1/scala-ee-property-pilots/reflect-diagnostics/reflect-test;${OUT}/jvm/scala-3.10.1/scala-ee-property-pilots/reflect-archive/com_anjunar_scala_ee_property_pilots_test.zip)
+[info] [reflection] info R122 com/anjunar/scalaee/property/pilots/json/JsonMergeSuite.tasty: 4 classes are outside the selection and not described (reflectionInclude, reflectionExclude, @unreflected): com.anjunar.scalaee.property.pilots.json.JsonMergeSuite, com.anjunar.scalaee.property.pilots.saga.SagaAllocationProbe, com.anjunar.scalaee.property.pilots.saga.SagaAllocationProbe.Setup, com.anjunar.scalaee.property.pilots.saga.SagaAllocationSuite
+[info] reflectionGenerate[com_anjunar_scala_ee_property_pilots_test]: declared the output archive (423 bytes) in 7 ms; body 520 ms
+[saga] C2: 1,000,000 unchanged frames allocated 0 bytes
+[saga] C2: a frame in which the view is rebuilt allocates 320 bytes
+com.anjunar.scalaee.property.pilots.json.JsonMergeSuite:
+  + a merge makes the JSON equal, keeps matched objects, and a second merge changes nothing (13.3 to 13.6) 0.387s
+[saga] -Xint: Java HotSpot(TM) 64-Bit Server VM warning: JVMCI Compiler disabled due to -Xint.; unchanged 0; changing 544.0 (bytes over 20,000 unchanged frames; bytes per rebuilt frame)
+com.anjunar.scalaee.property.pilots.saga.SagaAllocationSuite:
+  + frames in which no input changes allocate nothing (C2; 2.5, 17.5) 0.217s
+  + frames in which no input changes allocate nothing, also in the interpreter (-Xint) 0.434s
+[info] passed: total 2, failed 0, errors 0, passed 2, cached 0
+[info] passed: total 2, failed 0, errors 0, passed 2, cached 0
+[success] elapsed time: 7 s, cache 48%, 12 disk cache hits, 13 onsite tasks, 2 errors
+[info] reflectionGenerate[com_anjunar_scala_ee_property_pilots_test]: classes=0 written=0 unchanged=0 deleted=0 warnings=0 infos=1 encoded-bytes=27 generator-ms=149 in 150 ms (class loader, cached, layout ${OUT}/sjs1/scala-3.10.1/scala-ee-property-pilots/src_managed/reflect-test;${OUT}/sjs1/scala-3.10.1/scala-ee-property-pilots/resource_managed/reflect-test;${OUT}/sjs1/scala-3.10.1/scala-ee-property-pilots/reflect-diagnostics/reflect-test;${OUT}/sjs1/scala-3.10.1/scala-ee-property-pilots/reflect-archive/com_anjunar_scala_ee_property_pilots_test.zip)
+[info] [reflection] info R122 com/anjunar/scalaee/property/pilots/json/JsonMergeSuite.tasty: 1 classes are outside the selection and not described (reflectionInclude, reflectionExclude, @unreflected): com.anjunar.scalaee.property.pilots.json.JsonMergeSuite
+[info] reflectionGenerate[com_anjunar_scala_ee_property_pilots_test]: declared the output archive (383 bytes) in 7 ms; body 159 ms
+com.anjunar.scalaee.property.pilots.json.JsonMergeSuite:
+  + a merge makes the JSON equal, keeps matched objects, and a second merge changes nothing (13.3 to 13.6) 0.179s
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+[success] elapsed time: 10 s, cache 55%, 16 disk cache hits, 13 onsite tasks, 3 errors

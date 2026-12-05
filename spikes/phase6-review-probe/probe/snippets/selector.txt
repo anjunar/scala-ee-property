@@ -1,0 +1,196 @@
+//# Selector macro against the resolver (item 1). One case = one compilation.
+=== base: holders and entities
+List(
+  check(PropertyPath[Zoo](_.keeper)),
+  check(PropertyPath[Zoo](_.keeper.get.name)),
+  check(PropertyPath[Zoo](_.plainAnimal.age)),
+  check(PropertyPath[Zoo](_.opt)),
+  check(PropertyPath[Zoo](_.opt.get.name)),
+  check(PropertyPath[Zoo](_.lazyAnimal.name)),
+  check(PropertyPath[User](_.addresses.each.city)),
+  check(PropertyPath[Crate[Int]](_.value)),
+  check(PropertyPath[Crate[Animal]](_.value.get.name)),
+  check(PropertyPath[Crate[Animal]](_.items.each.name))
+).mkString("\n")
+=== D1 wildcard scalar holder: the member itself
+check(PropertyPath[Zoo](_.w))
+=== D1 wildcard scalar holder: a member behind it
+check(PropertyPath[Zoo](_.w.get.name))
+=== D1 wildcard list holder: the member itself
+check(PropertyPath[Zoo](_.ws))
+=== D1 wildcard list holder: each
+check(PropertyPath[Zoo](_.ws.each))
+=== D1 wildcard list holder: each.name
+check(PropertyPath[Zoo](_.ws.each.name))
+=== D1 wildcard map holder: eachValue.name
+check(PropertyPath[Zoo](_.wm.eachValue.name))
+=== D1 wildcard Java list: each.name
+check(PropertyPath[Zoo](_.jl.each.name))
+=== D1 wildcard Scala list: each.name
+check(PropertyPath[Zoo](_.sl.each.name))
+=== D1 unbounded wildcard holder
+check(PropertyPath[Zoo](_.star))
+=== D2 singleton type of a holder
+check(PropertyPath[Zoo](_.same))
+=== D2 singleton type of a holder: a member behind it
+check(PropertyPath[Zoo](_.same.get.name))
+=== D2 singleton type of an entity
+check(PropertyPath[Zoo](_.sameAnimal))
+=== D2 singleton type of an entity: a member
+check(PropertyPath[Zoo](_.sameAnimal.name))
+=== D2b nested object
+checkPlain(PropertyPath[Zoo](_.Config))
+=== D2b nested object: a member
+check(PropertyPath[Zoo](_.Config.limit))
+=== Option[Option]: the member
+check(PropertyPath[Zoo](_.opt2))
+=== Option[Option]: get.get.name
+check(PropertyPath[Zoo](_.opt2.get.get.name))
+=== Option[List]: get.each.name
+check(PropertyPath[Zoo](_.optList.get.each.name))
+=== Option[List]: each
+check(PropertyPath[Zoo](_.optList.each))
+=== List[Option]: each
+check(PropertyPath[Zoo](_.listOpt.each))
+=== List[Option]: each.get.name
+check(PropertyPath[Zoo](_.listOpt.each.get.name))
+=== Property[List]: get.each.name
+check(PropertyPath[Zoo](_.propList.get.each.name))
+=== Property[List]: each.name
+check(PropertyPath[Zoo](_.propList.each.name))
+=== Property[Option]: get.get.name
+check(PropertyPath[Zoo](_.propOpt.get.get.name))
+=== Property[Option]: get.name
+check(PropertyPath[Zoo](_.propOpt.get.name))
+=== Map[String, Option]: eachValue.get.name
+check(PropertyPath[Zoo](_.mapOpt.eachValue.get.name))
+=== nested list holders: each.each.name
+check(PropertyPath[Zoo](_.nested.each.each.name))
+=== nested list holders: each
+check(PropertyPath[Zoo](_.nested.each))
+=== List[List]: each.each.name
+check(PropertyPath[Zoo](_.lol.each.each.name))
+=== List[Property]: each
+check(PropertyPath[Zoo](_.listProp.each))
+=== List[Property]: each.get.name
+check(PropertyPath[Zoo](_.listProp.each.get.name))
+=== Option[Property]: get.get.name
+check(PropertyPath[Zoo](_.optProp.get.get.name))
+=== protected member, selector written inside the class
+check(Zoo().protectedPath)
+=== private member, selector written inside the class
+check(Zoo().privatePath)
+=== @unreflected member
+check(PropertyPath[Zoo](_.hiddenMember))
+=== tuple member
+check(PropertyPath[Zoo](_.pair))
+=== tuple member: _1.name
+check(PropertyPath[Zoo](_.pair._1.name))
+=== Either member
+check(PropertyPath[Zoo](_.either))
+=== Array: each.name
+check(PropertyPath[Zoo](_.arr.each.name))
+=== java.util.Optional: get.name
+check(PropertyPath[Zoo](_.jopt.get.name))
+=== function member
+check(PropertyPath[Zoo](_.fn))
+=== class-member type alias: the member
+checkPlain(PropertyPath[Zoo](_.aliased))
+=== class-member type alias: a member behind it
+check(PropertyPath[Zoo](_.aliased.name))
+=== inner class: the member
+checkPlain(PropertyPath[Zoo](_.cage))
+=== inner class: a member behind it
+check(PropertyPath[Zoo](_.cage.bars))
+=== opaque alias of String
+check(PropertyPath[Zoo](_.email))
+=== bounded opaque type: the member
+check(PropertyPath[Zoo](_.pet))
+=== bounded opaque type: a member behind it
+check(PropertyPath[Zoo](_.pet.name))
+=== opaque alias of a holder
+check(PropertyPath[Zoo](_.handle))
+=== refined holder type
+checkPlain(PropertyPath[Zoo](_.refined))
+=== refined holder type: get
+checkPlain(PropertyPath[Zoo](_.refined.get))
+=== intersection: the member
+check(PropertyPath[Zoo](_.both))
+=== intersection: a member behind it
+check(PropertyPath[Zoo](_.both.name))
+=== union with Null: the member
+check(PropertyPath[Zoo](_.orNull))
+=== union with Null: a member behind it
+check(PropertyPath[Zoo](_.orNull.name))
+=== Any member
+check(PropertyPath[Zoo](_.anyVal))
+=== given member
+check(PropertyPath[Zoo](_.ctx.name))
+=== D4 refined override, root is the subclass
+List(check(PropertyPath[Sub](_.title)), check(PropertyPath[Sub](_.obj)), check(PropertyPath[Sub](_.obj.name))).mkString("\n")
+=== D4 refined override through a bounded helper: title
+check(Elsewhere.titlePath[Sub])
+=== D4 refined override through a bounded helper: obj
+check(Elsewhere.objPath[Sub])
+=== D7 selector in a helper bounded by a wildcard-applied class (E <: Keyed[?])
+def keyPath[E <: Keyed[?]: TypeToken] = PropertyPath[E](_.key)
+---
+check(keyPath[LongKeyed])
+=== D4 upcast by ascription inside the selector
+check(PropertyPath[Sub](s => (s: Base).title))
+=== D4 abstract root
+check(PropertyPath[Base](_.title))
+=== D4 abstract generic root, applied
+check(PropertyPath[Keyed[Long]](_.key))
+=== D4 subclass of an applied generic
+check(PropertyPath[LongKeyed](_.key))
+=== wildcard root
+check(PropertyPath[Crate[? <: Animal]](_.value.get.name))
+=== Java bean: getName
+check(PropertyPath[JBase](_.getName))
+=== Java bean: getname (lower case after get)
+check(PropertyPath[JBase](_.getname))
+=== Java bean: get()
+check(PropertyPath[JBase](_.get()))
+=== Java bean: isActive
+check(PropertyPath[JBase](_.isActive))
+=== Java bean: public field with a getter of the same name, by field
+check(PropertyPath[JBase](_.title))
+=== Java bean: public field with a getter of the same name, by getter
+check(PropertyPath[JBase](_.getTitle))
+=== Java bean: isFlag and getFlag, by isFlag
+check(PropertyPath[JBase](_.isFlag))
+=== Java bean: isFlag and getFlag, by getFlag
+check(PropertyPath[JBase](_.getFlag))
+=== Java record: component
+check(PropertyPath[JRec](_.value))
+=== Java record: component named getLabel
+check(PropertyPath[JRec](_.getLabel))
+=== Java record: a method that is no component
+check(PropertyPath[JRec](_.shout()))
+=== Java record: a getter that is no component
+check(PropertyPath[JRec](_.getUpper))
+=== Java record: toString
+check(PropertyPath[JRec](_.toString))
+=== Java record: hashCode
+check(PropertyPath[JRec](_.hashCode))
+=== Java wildcard list: each.getName
+check(PropertyPath[JWild](_.getItems.each.getName))
+=== Java wildcard list: the member
+check(PropertyPath[JWild](_.getItems))
+=== Java raw list: each
+check(PropertyPath[JWild](_.getRaw.each))
+=== Java wildcard map: eachValue.getName
+check(PropertyPath[JWild](_.getByName.eachValue.getName))
+=== Java entity member: getOne.getName
+check(PropertyPath[JWild](_.getOne.getName))
+=== Scala class extending a Java bean: inherited getter
+check(PropertyPath[Mixed](_.getName))
+=== Scala class extending a Java bean: own member
+check(PropertyPath[Mixed](_.extra))
+=== D7 wildcard-applied root: Keyed[?]
+checkPlain(PropertyPath[Keyed[?]](_.key))
+=== D7 wildcard-applied root: Crate[?]
+checkPlain(PropertyPath[Crate[?]](_.value))
+=== D7 wildcard-applied root: Crate[?] items.each
+checkPlain(PropertyPath[Crate[?]](_.items.each))

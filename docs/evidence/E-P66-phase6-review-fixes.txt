@@ -1,0 +1,442 @@
+E-P66: the independent review of phase 6, reproduced and its fixes checked (docs/phase6/report.md, section 15).
+Date: 2026-12-05. Machine: Windows 11, Intel i7-14700KF, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt 2.1.2, Node.js
+26.4.0, LLVM 23.1.6. Every run in a copy of the repository (robocopy of the working tree, without target directories),
+never in the working tree.
+
+1. The review's probe (written by the reviewer; kept in spikes/phase6-review-probe/): 226 cases in eight snippet files,
+each compiled with the Scala compiler at run time against the copy's class path and run. Outcomes: RESULT (compiled
+and ran; for a selector: its steps, the static type, the resolved type and whether V equals it), ERROR (rejected, with
+the compiler's messages), COMPILER (the compiler crashed). Command (PowerShell): spikes/phase6-review-probe/run.ps1
+-Copy <dir> -Out <dir>, which appends probe-block.sbt to the copy's build.sbt and runs
+`sbt --server -batch "probe/run <out> <snippets>"` for Scala 3.9.0 and, with SCALA_EE_SCALA_VERSION=3.10.1, 3.10.1.
+  before: the tree the review reviewed (2026-12-05, 05:02), Scala 3.9.0, Scala EE Reflection 0.1.0-SNAPSHOT.
+  after:  the final tree, Scala 3.9.0 and 3.10.1, Scala EE Reflection 1.0.0-SNAPSHOT (Q-P59).
+The counts classify every outcome line; "other result" is a RESULT line of a case that does not print a selector's
+V check (captures, resolution of hand-built paths, equality).
+
+before-3.9.0.txt: 226 cases, 303 outcomes
+    56  compile error (rejected)
+     8  compiler crash
+    21  compiles, resolution fails
+    12  compiles, resolves, V != valueType
+    59  compiles, resolves, V = valueType
+   147  other result
+after5-3.9.0.txt: 226 cases, 297 outcomes
+    86  compile error (rejected)
+     1  compiles, resolution fails
+     6  compiles, resolves, V != valueType
+    71  compiles, resolves, V = valueType
+   133  other result
+after5-3.10.1.txt: 226 cases, 297 outcomes
+    81  compile error (rejected)
+     1  compiles, resolution fails
+     6  compiles, resolves, V != valueType
+    71  compiles, resolves, V = valueType
+   138  other result
+
+
+The 8 compiler crashes are gone; of the 21 selectors that compiled and did not resolve, 1 remains (a root that
+Reflection does not describe, `Outer.Inner` in a snippet the plugin does not see: the documented message); of the 12
+with V != valueType, 6 remain, each a documented rule (23.3, 23.9): `T | Null` twice (V is `T`), and four helpers over
+a bounded type parameter, where V is the bound's view, an upper bound of the type resolved for the class the helper is
+called with. Every case that changed, before (-) and after (+), on Scala 3.9.0 (lines cut at 400 characters):
+
+before-3.9.0.txt -> after5-3.9.0.txt: 59 of 226 cases changed
+=== D1 wildcard scalar holder: the member itself
+  - RESULT Zoo.w | steps [Member(w)] | static PropertyPath[Zoo, Animal] | resolved ? <: Animal | DIFF V != valueType; V as Type: Class(probe/model/Animal#); valueType: Wildcard(Class(scala/Nothing#),Class(probe/model/Animal#))
+  + RESULT Zoo.w | steps [Member(w)] | static PropertyPath[Zoo, Animal] | resolved Animal | OK V = valueType
+=== D1 wildcard scalar holder: a member behind it
+  - RESULT Zoo.w.name | steps [Member(w), Member(name)] | static PropertyPath[Zoo, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Zoo.w.name, step 2 (name): ? <: Animal has no logical properties (23.3)
+  + RESULT Zoo.w.name | steps [Member(w), Member(name)] | static PropertyPath[Zoo, String] | resolved String | OK V = valueType
+=== D1 wildcard list holder: each
+  - RESULT Zoo.ws[*] | steps [Member(ws), Element] | static PropertyPath[Zoo, Animal] | resolved ? <: Animal | DIFF V != valueType; V as Type: Class(probe/model/Animal#); valueType: Wildcard(Class(scala/Nothing#),Class(probe/model/Animal#))
+  + RESULT Zoo.ws[*] | steps [Member(ws), Element] | static PropertyPath[Zoo, Animal] | resolved Animal | OK V = valueType
+=== D1 wildcard list holder: each.name
+  - RESULT Zoo.ws[*].name | steps [Member(ws), Element, Member(name)] | static PropertyPath[Zoo, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Zoo.ws[*].name, step 3 (name): ? <: Animal has no logical properties (23.3)
+  + RESULT Zoo.ws[*].name | steps [Member(ws), Element, Member(name)] | static PropertyPath[Zoo, String] | resolved String | OK V = valueType
+=== D1 wildcard map holder: eachValue.name
+  - RESULT Zoo.wm{value}.name | steps [Member(wm), Value, Member(name)] | static PropertyPath[Zoo, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Zoo.wm{value}.name, step 3 (name): ? <: Animal has no logical properties (23.3)
+  + RESULT Zoo.wm{value}.name | steps [Member(wm), Value, Member(name)] | static PropertyPath[Zoo, String] | resolved String | OK V = valueType
+=== D1 wildcard Java list: each.name
+  - RESULT Zoo.jl[*].name | steps [Member(jl), Element, Member(name)] | static PropertyPath[Zoo, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Zoo.jl[*].name, step 3 (name): ? <: Animal has no logical properties (23.3)
+  + RESULT Zoo.jl[*].name | steps [Member(jl), Element, Member(name)] | static PropertyPath[Zoo, String] | resolved String | OK V = valueType
+=== D1 wildcard Scala list: each.name
+  - RESULT Zoo.sl[*].name | steps [Member(sl), Element, Member(name)] | static PropertyPath[Zoo, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Zoo.sl[*].name, step 3 (name): ? <: Animal has no logical properties (23.3)
+  + RESULT Zoo.sl[*].name | steps [Member(sl), Element, Member(name)] | static PropertyPath[Zoo, String] | resolved String | OK V = valueType
+=== D1 unbounded wildcard holder
+  - RESULT Zoo.star | steps [Member(star)] | static PropertyPath[Zoo, Any] | resolved ? | DIFF V != valueType; V as Type: Class(scala/Any#); valueType: Wildcard(Class(scala/Nothing#),Class(scala/Any#))
+  + RESULT Zoo.star | steps [Member(star)] | static PropertyPath[Zoo, Any] | resolved Any | OK V = valueType
+=== D2 singleton type of a holder
+  - RESULT Zoo.same | steps [Member(same)] | static PropertyPath[Zoo, Dog] | resolved keeper.type | DIFF V != valueType; V as Type: Class(probe/model/Dog#); valueType: Singleton(probe/model/Zoo#keeper.)
+  + ERROR `same` has a singleton type, probe.model.Zoo.keeper, which a path does not support
+=== D2 singleton type of a holder: a member behind it
+  - RESULT Zoo.same.name | steps [Member(same), Member(name)] | static PropertyPath[Zoo, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Zoo.same.name, step 2 (name): keeper.type has no logical properties (23.3)
+  + ERROR `same` has a singleton type, probe.model.Zoo.keeper, which a path does not support
+=== D2 singleton type of an entity
+  - RESULT Zoo.sameAnimal | steps [Member(sameAnimal)] | static PropertyPath[Zoo, Animal] | resolved plainAnimal.type | DIFF V != valueType; V as Type: Class(probe/model/Animal#); valueType: Singleton(probe/model/Zoo#plainAnimal.)
+  + ERROR `sameAnimal` has a singleton type, probe.model.Zoo.plainAnimal, which a path does not support
+=== D2 singleton type of an entity: a member
+  - RESULT Zoo.sameAnimal.name | steps [Member(sameAnimal), Member(name)] | static PropertyPath[Zoo, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Zoo.sameAnimal.name, step 2 (name): plainAnimal.type has no logical properties (23.3)
+  + ERROR `sameAnimal` has a singleton type, probe.model.Zoo.plainAnimal, which a path does not support
+=== D2b nested object
+  - COMPILER THREW java.lang.AssertionError: assertion failed: unresolved symbols: parameter _$1 (line 11) #15314 when pickling C:\Users\Patrick\AppData\Local\Temp\phase6-probe14534280584900678430\c15\Snippet.scala
+  + ERROR `Config` is an object nested in probe.model.Zoo, not a property of it
+=== D2b nested object: a member
+  - RESULT Zoo.Config.limit | steps [Member(Config), Member(limit)] | static PropertyPath[Zoo, Int] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Zoo.Config.limit, step 1 (Config): Zoo has no logical property Config (23.3)
+  + ERROR `Config` is an object nested in probe.model.Zoo, not a property of it
+=== Option[List]: get.each.name
+  - ERROR each cannot be applied to scala.collection.immutable.List[probe.model.Animal] here
+  + ERROR each cannot follow .get on an Option: a path looks through an Option only to a member of the class inside it (23.3), so a collection inside an Option is not walked
+=== protected member, selector written inside the class
+  - RESULT Zoo.prot | steps [Member(prot)] | static PropertyPath[Zoo, _ >: Nothing <: Any] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Zoo.prot, step 1 (prot): Zoo has no logical property prot (23.3)
+  + ERROR value protectedPath is not a member of probe.model.Zoo
+=== private member, selector written inside the class
+  - RESULT Zoo.priv | steps [Member(priv)] | static PropertyPath[Zoo, _ >: Nothing <: Any] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Zoo.priv, step 1 (priv): Zoo has no logical property priv (23.3)
+  + ERROR value privatePath is not a member of probe.model.Zoo
+=== @unreflected member
+  - RESULT Zoo.hiddenMember | steps [Member(hiddenMember)] | static PropertyPath[Zoo, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Zoo.hiddenMember, step 1 (hiddenMember): Zoo has no logical property hiddenMember (23.3)
+  + ERROR `hiddenMember` is annotated @unreflected, so Reflection does not describe it as a property of probe.model.Zoo
+=== inner class: the member
+  - COMPILER THREW java.lang.AssertionError: assertion failed: unresolved symbols: parameter _$1 (line 11) #15314 when pickling C:\Users\Patrick\AppData\Local\Temp\phase6-probe14534280584900678430\c45\Snippet.scala
+  + ERROR this path reaches probe.model.Zoo#Cage, an inner class of a class or trait or a type that contains one: its type depends on an instance, and Reflection does not describe inner classes (Refl. 7.4)
+=== inner class: a member behind it
+  - RESULT Zoo.cage.bars | steps [Member(cage), Member(bars)] | static PropertyPath[Zoo, Int] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Zoo.cage.bars, step 2 (bars): Cage is not described by Reflection (Cage (probe/model/Zoo#Cage#) is not registered; modules: com_anjunar_phase6_review_probe, com_anjunar_scala_ee_property_resolution_tests. The module that declares it must b
+  + ERROR `bars`: a path cannot step into probe.model.Zoo#Cage, an inner class of a class or trait, which Reflection does not describe (Refl. 7.4)
+=== bounded opaque type: a member behind it
+  - RESULT Zoo.pet.name | steps [Member(pet), Member(name)] | static PropertyPath[Zoo, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Zoo.pet.name, step 2 (name): Pet has no logical properties (23.3)
+  + ERROR `name`: a path cannot step into probe.model.Types.Pet, an opaque type, whose members Reflection does not describe
+=== refined holder type
+  - ERROR Exception occurred while executing macro expansion. / java.util.NoSuchElementException: head of empty list / 	at scala.collection.immutable.Nil$.head(List.scala:664) / 	at scala.collection.immutable.Nil$.head(List.scala:664) / 	at com.anjunar.scalaee.property.path.PathMacros$.shape(PathMacros.scala:73) / 	at com.anjunar.scalaee.property.path.PathMacros$.resolvedV$1(PathMacros.scala:167) / 	a
+  + ERROR `refined` has a refinement type, com.anjunar.scalaee.property.Property[scala.Predef.String] { /   def extra: scala.Int / }, which Reflection does not convert
+=== refined holder type: get
+  - ERROR Exception occurred while executing macro expansion. / java.util.NoSuchElementException: head of empty list / 	at scala.collection.immutable.Nil$.head(List.scala:664) / 	at scala.collection.immutable.Nil$.head(List.scala:664) / 	at com.anjunar.scalaee.property.path.PathMacros$.shape(PathMacros.scala:73) / 	at com.anjunar.scalaee.property.path.PathMacros$.shapeAt$1(PathMacros.scala:174) / 	at 
+  + ERROR `refined` has a refinement type, com.anjunar.scalaee.property.Property[scala.Predef.String] { /   def extra: scala.Int / }, which Reflection does not convert
+=== D7 selector in a helper bounded by a wildcard-applied class (E <: Keyed[?])
+  - COMPILER THREW java.lang.AssertionError: assertion failed: unresolved symbols: parameter _$1 (line 8) #15222 when pickling C:\Users\Patrick\AppData\Local\Temp\phase6-probe14534280584900678430\c62\Snippet.scala
+  + RESULT LongKeyed.key | steps [Member(key)] | static PropertyPath[LongKeyed, Any] | resolved Long | DIFF V != valueType; V as Type: Class(scala/Any#); valueType: Class(scala/Long#)
+=== D4 upcast by ascription inside the selector
+  - RESULT Sub.title | steps [Member(title)] | static PropertyPath[Sub, Any] | resolved String | DIFF V != valueType; V as Type: Class(scala/Any#); valueType: Class(java/lang/String#)
+  + RESULT Sub.title | steps [Member(title)] | static PropertyPath[Sub, String] | resolved String | OK V = valueType
+=== wildcard root
+  - RESULT Crate[? <: Animal].value.name | steps [Member(value), Member(name)] | static PropertyPath[Crate[_ >: Nothing <: Animal], String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Crate[? <: Animal].value.name, step 2 (name): ? <: Animal has no logical properties (23.3)
+  + RESULT Crate[? <: Animal].value.name | steps [Member(value), Member(name)] | static PropertyPath[Crate[_ >: Nothing <: Animal], String] | resolved String | OK V = valueType
+=== Java bean: getname (lower case after get)
+  - ERROR `getname` is a Java method, not a bean getter (getX, isX for a boolean) or a record accessor
+  + ERROR `getname` is a Java method, not a bean getter (getX, isX for a boolean) or a record component
+=== Java bean: get()
+  - ERROR `get` is a Java method, not a bean getter (getX, isX for a boolean) or a record accessor
+  + ERROR `get` is a Java method, not a bean getter (getX, isX for a boolean) or a record component
+=== Java bean: isFlag and getFlag, by getFlag
+  - RESULT JBase.flag | steps [Member(flag)] | static PropertyPath[JBase, String] | resolved Boolean | DIFF V != valueType; V as Type: Class(java/lang/String#); valueType: Class(scala/Boolean#)
+  + ERROR `getFlag` does not name the property flag: Reflection reads it with the boolean `isFlag`, so a path names it so
+=== Java record: component named getLabel
+  - RESULT JRec.label | steps [Member(label)] | static PropertyPath[JRec, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] JRec.label, step 1 (label): JRec has no logical property label (23.3)
+  + RESULT JRec.getLabel | steps [Member(getLabel)] | static PropertyPath[JRec, String] | resolved String | OK V = valueType
+=== Java record: a method that is no component
+  - RESULT JRec.shout | steps [Member(shout)] | static PropertyPath[JRec, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] JRec.shout, step 1 (shout): JRec has no logical property shout (23.3)
+  + ERROR `shout` is a method of the record JRec, not one of its components, which are its properties
+=== Java record: a getter that is no component
+  - RESULT JRec.upper | steps [Member(upper)] | static PropertyPath[JRec, String] | resolved String | OK V = valueType
+  + ERROR `getUpper` is a method of the record JRec, not one of its components, which are its properties
+=== Java wildcard list: each.getName
+  - RESULT JWild.items[*].name | steps [Member(items), Element, Member(name)] | static PropertyPath[JWild, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] JWild.items[*].name, step 3 (name): ? <: JBase has no logical properties (23.3)
+  + RESULT JWild.items[*].name | steps [Member(items), Element, Member(name)] | static PropertyPath[JWild, String] | resolved String | OK V = valueType
+=== Java raw list: each
+  - RESULT JWild.raw[*] | steps [Member(raw), Element] | static PropertyPath[JWild, Any] | resolved ? | DIFF V != valueType; V as Type: Class(scala/Any#); valueType: Wildcard(Class(scala/Nothing#),Class(scala/Any#))
+  + RESULT JWild.raw[*] | steps [Member(raw), Element] | static PropertyPath[JWild, Any] | resolved Any | OK V = valueType
+=== Java wildcard map: eachValue.getName
+  - RESULT JWild.byName{value}.name | steps [Member(byName), Value, Member(name)] | static PropertyPath[JWild, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] JWild.byName{value}.name, step 3 (name): ? <: JBase has no logical properties (23.3)
+  + RESULT JWild.byName{value}.name | steps [Member(byName), Value, Member(name)] | static PropertyPath[JWild, String] | resolved String | OK V = valueType
+=== D7 wildcard-applied root: Keyed[?]
+  - COMPILER THREW java.lang.AssertionError: assertion failed: unresolved symbols: parameter _$1 (line 11) #15226 when pickling C:\Users\Patrick\AppData\Local\Temp\phase6-probe14534280584900678430\c89\Snippet.scala
+  + RESULT Keyed[?].key | steps [Member(key)] | static PropertyPath[Keyed[_ >: Nothing <: Any], Any] | resolved Any | resolved (no TypeToken for V); valueType: Class(scala/Any#)
+=== D7 wildcard-applied root: Crate[?]
+  - COMPILER THREW java.lang.AssertionError: assertion failed: unresolved symbols: parameter _$1 (line 11) #15232 when pickling C:\Users\Patrick\AppData\Local\Temp\phase6-probe14534280584900678430\c90\Snippet.scala
+  + RESULT Crate[?].value | steps [Member(value)] | static PropertyPath[Crate[_ >: Nothing <: Any], Any] | resolved Any | resolved (no TypeToken for V); valueType: Class(scala/Any#)
+=== D7 wildcard-applied root: Crate[?] items.each
+  - COMPILER THREW java.lang.AssertionError: assertion failed: unresolved symbols: parameter _$1 (line 11) #15437 when pickling C:\Users\Patrick\AppData\Local\Temp\phase6-probe14534280584900678430\c91\Snippet.scala
+  + RESULT Crate[?].items[*] | steps [Member(items), Element] | static PropertyPath[Crate[_ >: Nothing <: Any], Any] | resolved Any | resolved (no TypeToken for V); valueType: Class(scala/Any#)
+=== C36 type that mentions the parameter: inner class member, plain entry point
+  - RESULT roots s0#0:Zoo where s0#0:Zoo.cage = null
+  + ERROR this path reaches probe.model.Zoo#Cage, an inner class of a class or trait or a type that contains one: its type depends on an instance, and Reflection does not describe inner classes (Refl. 7.4)
+=== C37 type that mentions the parameter: inner class member, transparent entry point
+  - RESULT roots s0#0:Zoo where s0#0:Zoo.cage = null
+  + ERROR this path reaches probe.model.Zoo#Cage, an inner class of a class or trait or a type that contains one: its type depends on an instance, and Reflection does not describe inner classes (Refl. 7.4)
+=== C44 a pattern-matching lambda and a method reference as the body
+  - ERROR a path starts at an entity parameter of the entry point (query, policy) being built, not at `u`
+  + ERROR write the entry point's lambda with named parameters (u => …), not with case
+  + ERROR a path starts at an entity parameter of the entry point (query, policy) being built, not at `u`
+=== D18 a pattern-matching lambda as the body
+  - ERROR a path starts at an entity parameter of the entry point (query, policy) being built, not at `u`
+  + ERROR write the entry point's lambda with named parameters (u => …), not with case
+  + ERROR a path starts at an entity parameter of the entry point (query, policy) being built, not at `u`
+=== D21 a lambda whose parameter is declared with a supertype
+  - RESULT roots s0#0:Entity where s0#0:Entity.id = 1 | equal to the selector form on User: false; on Entity: true
+  + ERROR the parameter `e` is declared as probe.model.Entity, but the entry point's entity type is probe.model.User: declare it as probe.model.User or leave its type out
+=== D22 the same, transparent
+  - RESULT roots s0#0:Entity where s0#0:Entity.id = 1 | equal to the selector form on User: false; on Entity: true
+  + ERROR the parameter `e` is declared as probe.model.Entity, but the entry point's entity type is probe.model.User: declare it as probe.model.User or leave its type out
+=== D31 readable on a wildcard holder and a singleton-typed member
+  - RESULT #0:Zoo.w, #0:Zoo.same, #0:Zoo.sameAnimal
+  + ERROR `sameAnimal` has a singleton type, probe.model.Zoo.plainAnimal, which a path does not support
+  + ERROR `same` has a singleton type, probe.model.Zoo.keeper, which a path does not support
+=== O4 the reviewed tree's test DSL: transparent entry point (queryFirst)
+  - RESULT parameter u
+  + ERROR value queryFirst is not a member of com.anjunar.scalaee.property.resolution.model.capture
+=== O5 the reviewed tree's test DSL: transparent two-parameter entry point (query2First)
+  - RESULT parameter u / parameter v
+  + ERROR value query2First is not a member of com.anjunar.scalaee.property.resolution.model.capture
+=== O6 the reviewed tree's own order probe, for comparison (a transparent macro, not rooted1)
+  - RESULT u: 1 slot marker(s) of expanded paths, 0 other use(s) of the parameter
+  - RESULT u: 0 slot marker(s) of expanded paths, 1 other use(s) of the parameter
+  + ERROR value transparent is not a member of object com.anjunar.scalaee.property.resolution.model.capture.OrderProbe
+=== R01 fromSteps keeps the caller's array: a path changes after it was built and cached
+  - RESULT render User.name, hash -1787033038, == _.name true, resolves to String
+  - RESULT render User.active, hash -1787033038 (hash of _.active: -694961484), == _.name false, == _.active false, resolves to String, _.active resolves to Boolean
+  + RESULT render User.name, hash -1787033038, == _.name true, resolves to String
+  + RESULT render User.name, hash -1787033038 (hash of _.active: -694961484), == _.name true, == _.active false, resolves to String, _.active resolves to Boolean
+=== R02 equal paths built four ways: selector, composition, fromSteps with a Vector and a List, child
+  - RESULT step classes List(ofRef, ofRef, Vector1, Vector1, Vector1); all equal true; hashes equal true; one resolved object true; hash 988092388
+  + RESULT step classes List(ofRef, ofRef, ofRef, ofRef, ofRef); all equal true; hashes equal true; one resolved object true; hash 988092388
+=== R03 child with the property of another model
+  - RESULT own model:       User.id: Long
+  - RESULT     scalar id (writable) in User -> Long
+  - RESULT base class:      [scala-ee-property] User.id, step 1 (id): id is not a logical property of User in this resolver's model (23.3)
+  - RESULT other resolver:  [scala-ee-property] User.id, step 1 (id): id is not a logical property of User in this resolver's model (23.3)
+  - RESULT same object in both models: false
+  + RESULT own model:       User.id: Long
+  + RESULT     scalar id (writable) in User -> Long
+  + RESULT base class:      [scala-ee-property] User.id, step 1 (id): the logical property id given belongs to another model (a base class's, or another resolver's); pass the one of User's model in this resolver (23.3)
+  + RESULT other resolver:  [scala-ee-property] User.id, step 1 (id): the logical property id given belongs to another model (a base class's, or another resolver's); pass the one of User's model in this resolver (23.3)
+  + RESULT same object in both models: false
+=== R14 a path through a holder's wildcard as a cache key, and elements of a wildcard list
+  - RESULT Zoo.ws: ListProperty[? <: Animal]
+  - RESULT     list ws in Zoo -> ListProperty[? <: Animal] | elements: Zoo.ws[*]: ? <: Animal
+  - RESULT     list ws in Zoo -> ListProperty[? <: Animal]
+  - RESULT     element in ListProperty[? <: Animal] -> ? <: Animal
+  + RESULT Zoo.ws: ListProperty[? <: Animal]
+  + RESULT     list ws in Zoo -> ListProperty[? <: Animal] | elements: Zoo.ws[*]: Animal
+  + RESULT     list ws in Zoo -> ListProperty[? <: Animal]
+  + RESULT     element in ListProperty[? <: Animal] -> Animal
+=== X04 resolve: roots and steps built by hand with fromSteps
+  - RESULT Crate applied to no argument, member value -> Crate[].value: Crate#0
+  - RESULT     scalar value (writable) in Crate[] -> Crate#0
+  - RESULT Crate applied to two arguments, member value -> Crate[Int, Int].value: Int
+  - RESULT     scalar value (writable) in Crate[Int, Int] -> Int
+  - RESULT User applied to an argument, member name -> User[Int].name: String
+  - RESULT     scalar name (writable) in User[Int] -> String
+  - RESULT unapplied Crate, root only -> Crate: Crate
+  - RESULT unapplied Crate, member value -> Crate.value: Crate#0
+  - RESULT     scalar value (writable) in Crate -> Crate#0
+  - RESULT unapplied Crate, items each -> Crate.items[*]: Crate#0
+  - RESULT     list items (writable) in Crate -> ListProperty[Crate#0]
+  - RESULT     element in ListProperty[Crate#0] -> Crate#0
+  - RESULT root a wildcard threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] ? >: Int <: Int.x, step 1 (x): ? >: Int <: Int has no logical properties (23.3)
+  - RESULT root Unsupported -> <unsupported: x>: <unsupported: x>
+  - RESULT a null step threw scala.MatchError: null
+  - RESULT Member(null) threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] User.null, step 1 (null): User has no logical property null (23.3)
+  - RESULT Member(empty) threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] User., step 1 (): User has no logical property  (23.3)
+  - RESULT root String, no step -> String: String
+  - RESULT root Int, no step -> Int: Int
+  - RESULT root Option[User], member name -> Option[User].name: String
+  - RESULT     scalar name (writable) in User -> String
+  - RESULT root List[User], each, name -> List[User][*].name: String
+  - RESULT     element in List[User] -> User
+  - RESULT     scalar name (writable) in User -> String
+  - RESULT root ListProperty[User], each, name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] ListProperty[User][*].name, step 1 (each): ListProperty[User] is a property held as a value, which the engine does not unwrap (23.3)
+  - RESULT root Property[User], member name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Property[User].name, step 1 (name): Property[User] is a property held as a value, which the engine does not unwrap (23.3)
+  - RESULT null path threw java.lang.NullPointerException: Cannot invoke "Object.hashCode()" because "key" is null
+  + RESULT Crate applied to no argument, member value threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate[].value: the root Crate[] has 0 type arguments, its class takes 1 (23.3)
+  + RESULT Crate applied to two arguments, member value threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate[Int, Int].value: the root Crate[Int, Int] has 2 type arguments, its class takes 1 (23.3)
+  + RESULT User applied to an argument, member name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] User[Int].name: the root User[Int] has 1 type argument, its class takes 0 (23.3)
+  + RESULT unapplied Crate, root only threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate: the root Crate has 0 type arguments, its class takes 1 (23.3)
+  + RESULT unapplied Crate, member value threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate.value: the root Crate has 0 type arguments, its class takes 1 (23.3)
+  + RESULT unapplied Crate, items each threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate.items[*]: the root Crate has 0 type arguments, its class takes 1 (23.3)
+  + RESULT root a wildcard threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] ? >: Int <: Int.x: the root ? >: Int <: Int is no class the resolver looks properties up in (23.3)
+  + RESULT root Unsupported threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] <unsupported: x>: the root <unsupported: x> is no class the resolver looks properties up in (23.3)
+  + RESULT a null step threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] User with 1 steps, step 1 (null): the step is null (23.3)
+  + RESULT Member(null) threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] User.null, step 1 (null): User has no logical property null (23.3)
+  + RESULT Member(empty) threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] User., step 1 (): User has no logical property  (23.3)
+  + RESULT root String, no step threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] String: the root String is no class the resolver looks properties up in (23.3)
+  + RESULT root Int, no step threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Int: the root Int is no class the resolver looks properties up in (23.3)
+  + RESULT root Option[User], member name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Option[User].name: the root Option[User] is no class the resolver looks properties up in (23.3)
+  + RESULT root List[User], each, name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] List[User][*].name: the root List[User] is no class the resolver looks properties up in (23.3)
+  + RESULT root ListProperty[User], each, name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] ListProperty[User][*].name: the root ListProperty[User] is no class the resolver looks properties up in (23.3)
+  + RESULT root Property[User], member name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Property[User].name: the root Property[User] is no class the resolver looks properties up in (23.3)
+  + RESULT null path threw java.lang.NullPointerException: Cannot invoke "Object.hashCode()" because "key" is null
+=== X11 capture: the path's root taken from an ascription
+  - ERROR cannot establish a reference to probe.model.Entity#id
+  + ERROR the entry point was expanded before this operator, either because an error reported here stopped the operator's first expansion or because the entry point is a macro of its own: the capture protocol needs the compiler to expand an entry point's operators first, as Scala 3.9 and 3.10 do (23.3, R-P12)
+  + ERROR the entry point was expanded before this operator, either because an error reported here stopped the operator's first expansion or because the entry point is a macro of its own: the capture protocol needs the compiler to expand an entry point's operators first, as Scala 3.9 and 3.10 do (23.3, R-P12)
+  + ERROR cannot establish a reference to probe.model.Entity#id
+=== X12 a selector on a class nested in an object and on a local class
+  - RESULT Inner.x | steps [Member(x)] | static PropertyPath[Inner, Int] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Inner.x, step 1 (x): Inner is not described by Reflection (Inner (snip/Outer.Inner#) is not registered; modules: com_anjunar_phase6_review_probe, com_anjunar_scala_ee_property_resolution_tests. The module that declares it must be built with the sbt plugin sbt-
+  + RESULT Inner.x | steps [Member(x)] | static PropertyPath[Inner, Int] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Inner.x: the root Inner is not described by Reflection (Inner (snip/Outer.Inner#) is not registered; modules: com_anjunar_phase6_review_probe, com_anjunar_scala_ee_property_resolution_tests. The module that declares it must be built with the sbt plugin sbt-sca
+=== Y02 an abstract type member, through a bounded helper
+  - COMPILER THREW java.lang.AssertionError: assertion failed: unresolved symbols: parameter _$1 (line 8) #15221 when pickling C:\Users\Patrick\AppData\Local\Temp\phase6-probe14534280584900678430\c208\Snippet.scala
+  + RESULT Ticket.id | steps [Member(id)] | static PropertyPath[Ticket, Any] | resolved Long | DIFF V != valueType; V as Type: Class(scala/Any#); valueType: Class(scala/Long#)
+=== Y03 an abstract type member, abstract root
+  - COMPILER THREW java.lang.AssertionError: assertion failed: unresolved symbols: parameter _$1 (line 11) #15225 when pickling C:\Users\Patrick\AppData\Local\Temp\phase6-probe14534280584900678430\c209\Snippet.scala
+  + RESULT Identified.id | steps [Member(id)] | static PropertyPath[Identified, Any] | resolved <unsupported: abstract type Identified.this.Id> | resolved (no TypeToken for V); valueType: Unsupported(abstract type Identified.this.Id)
+=== M02 roots: an enum, an opaque type with a bound, a subclass with an inherited member
+  - RESULT Dog.name | steps [Member(name)] | static PropertyPath[Dog, String] | resolved String | OK V = valueType
+  - RESULT Pet.name | steps [Member(name)] | static PropertyPath[Pet, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] Pet.name, step 1 (name): Pet has no logical properties (23.3)
+  + ERROR the root of a path must be a class the resolver looks properties up in, not probe.model.Types.Pet
+=== M05 root: a singleton type
+  - RESULT u.type.name | steps [Member(name)] | static PropertyPath[u, String] | resolved - | UNRESOLVED PathResolutionException: [scala-ee-property] u.type.name, step 1 (name): u.type has no logical properties (23.3)
+  + ERROR the root of a path must be a class the resolver looks properties up in, not u
+
+
+O4 to O6 changed because the fixes renamed the test DSL's entry points (queryFirst to queryTransparent, query2First to
+query2Transparent, OrderProbe.transparent to OrderProbe.transparentMacro, with viaTransparent added: Q-P62). The same
+cases with the new names (snippets/renamed.txt), on Scala 3.9.0 and 3.10.1 alike:
+=== O4r O4 with the test DSL's new name (queryTransparent, formerly queryFirst)
+  RESULT parameter u
+=== O5r O5 with the test DSL's new name (query2Transparent, formerly query2First)
+  RESULT parameter u / parameter v
+=== O6r O6 with the order probe's new names (viaTransparent: a consumer's transparent entry point; transparentMacro, formerly transparent)
+  RESULT u: 1 slot marker(s) of expanded paths, 0 other use(s) of the parameter
+  RESULT u: 1 slot marker(s) of expanded paths, 0 other use(s) of the parameter
+  RESULT u: 0 slot marker(s) of expanded paths, 1 other use(s) of the parameter
+(3.10.1: identical)
+
+R02 and M07 changed in the class of the steps' sequence only (fromSteps now copies into an array of its own, F9);
+X11 in the wording of the message (F1). Scala 3.10.1 against 3.9.0 on the final tree (normalised for objects' hash
+codes): the compiler's notes on transparent inline methods, the owner it names for `hashCode` (scala.Any on 3.9.0,
+java.lang.Object on 3.10.1), its warning E235 on two snippets' own `catch Throwable`, and X11, Y05 and Y06: an
+ascription to a supertype in an argument of an inline method (`(u: Entity).id`), which 3.9.0's compiler rejects by
+itself ("cannot establish a reference", Y05 and Y06 without any macro of this project) and 3.10.1 compiles; in X11,
+3.10.1 then captures the path from the parameter's own class, `User.id`:
+
+after5-3.9.0.txt -> after5-3.10.1.txt: 12 of 226 cases changed
+=== Property[List]: each.name
+  - ERROR each needs a list or set property or a collection of the closed table (23.3), not com.anjunar.scalaee.property.Property[scala.collection.immutable.List[probe.model.Animal]]
+  - ERROR Found:    Nothing / Required: ?{ name: ? } / Note that implicit conversions were not tried because the result of an implicit conversion / must be more specific than ?{ name: Any }
+  + ERROR each needs a list or set property or a collection of the closed table (23.3), not com.anjunar.scalaee.property.Property[scala.collection.immutable.List[probe.model.Animal]]
+  + ERROR Found:    Nothing / Required: ?{ name: ? } / Note that implicit conversions were not tried because the result of an implicit conversion / must be more specific than ?{ name: Any } /  / Note: `method each` is transparent inline, but its precise type may not be available here. / This can happen when: / - It is used inside another inline body. / - Its result type depends on another inline expan
+=== Array: each.name
+  - ERROR each needs a list or set property or a collection of the closed table (23.3), not scala.Array[probe.model.Animal]
+  - ERROR Found:    Nothing / Required: ?{ name: ? } / Note that implicit conversions were not tried because the result of an implicit conversion / must be more specific than ?{ name: Any }
+  + ERROR each needs a list or set property or a collection of the closed table (23.3), not scala.Array[probe.model.Animal]
+  + ERROR Found:    Nothing / Required: ?{ name: ? } / Note that implicit conversions were not tried because the result of an implicit conversion / must be more specific than ?{ name: Any } /  / Note: `method each` is transparent inline, but its precise type may not be available here. / This can happen when: / - It is used inside another inline body. / - Its result type depends on another inline expan
+=== Java record: hashCode
+  - ERROR `hashCode` overrides a member of scala.Any, which Reflection does not describe as a property
+  + ERROR `hashCode` overrides a member of java.lang.Object, which Reflection does not describe as a property
+=== R07 composition through an Option-typed end
+  - ERROR Found:    com.anjunar.scalaee.property.path.PropertyPath[probe.model.Animal, String] / Required: com.anjunar.scalaee.property.path.PropertyPath[Option[probe.model.Animal], W] /  / where:    W is a type variable
+  + ERROR Found:    com.anjunar.scalaee.property.path.PropertyPath[probe.model.Animal, String] / Required: com.anjunar.scalaee.property.path.PropertyPath[Option[probe.model.Animal], W] /  / Note: `method apply` is transparent inline, but its precise type may not be available here. / This can happen when: / - It is used inside another inline body. / - Its result type depends on another inline expansion
+=== R08 composition after a list holder
+  - ERROR Found:    com.anjunar.scalaee.property.path.PropertyPath[probe.model.Address, String] / Required: com.anjunar.scalaee.property.path.PropertyPath[ /   com.anjunar.scalaee.property.ListProperty[probe.model.Address], W] /  / where:    W is a type variable
+  + ERROR Found:    com.anjunar.scalaee.property.path.PropertyPath[probe.model.Address, String] / Required: com.anjunar.scalaee.property.path.PropertyPath[ /   com.anjunar.scalaee.property.ListProperty[probe.model.Address], W] /  / Note: `method apply` is transparent inline, but its precise type may not be available here. / This can happen when: / - It is used inside another inline body. / - Its resul
+=== F1 a fragment (23.9: inline method, inline parameter) whose path uses a marker
+  - ERROR value city is not a member of Any
+  + ERROR value city is not a member of Any /  / Note: `method each` is transparent inline, but its precise type may not be available here. / This can happen when: / - It is used inside another inline body. / - Its result type depends on another inline expansion or on an inline parameter.
+=== F2 a selector with a marker inside an inline method
+  - ERROR value city is not a member of Any
+  + ERROR value city is not a member of Any /  / Note: `method each` is transparent inline, but its precise type may not be available here. / This can happen when: / - It is used inside another inline body. / - Its result type depends on another inline expansion or on an inline parameter.
+=== X04 resolve: roots and steps built by hand with fromSteps
+  - RESULT Crate applied to no argument, member value threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate[].value: the root Crate[] has 0 type arguments, its class takes 1 (23.3)
+  - RESULT Crate applied to two arguments, member value threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate[Int, Int].value: the root Crate[Int, Int] has 2 type arguments, its class takes 1 (23.3)
+  - RESULT User applied to an argument, member name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] User[Int].name: the root User[Int] has 1 type argument, its class takes 0 (23.3)
+  - RESULT unapplied Crate, root only threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate: the root Crate has 0 type arguments, its class takes 1 (23.3)
+  - RESULT unapplied Crate, member value threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate.value: the root Crate has 0 type arguments, its class takes 1 (23.3)
+  - RESULT unapplied Crate, items each threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate.items[*]: the root Crate has 0 type arguments, its class takes 1 (23.3)
+  - RESULT root a wildcard threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] ? >: Int <: Int.x: the root ? >: Int <: Int is no class the resolver looks properties up in (23.3)
+  - RESULT root Unsupported threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] <unsupported: x>: the root <unsupported: x> is no class the resolver looks properties up in (23.3)
+  - RESULT a null step threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] User with 1 steps, step 1 (null): the step is null (23.3)
+  - RESULT Member(null) threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] User.null, step 1 (null): User has no logical property null (23.3)
+  - RESULT Member(empty) threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] User., step 1 (): User has no logical property  (23.3)
+  - RESULT root String, no step threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] String: the root String is no class the resolver looks properties up in (23.3)
+  - RESULT root Int, no step threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Int: the root Int is no class the resolver looks properties up in (23.3)
+  - RESULT root Option[User], member name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Option[User].name: the root Option[User] is no class the resolver looks properties up in (23.3)
+  - RESULT root List[User], each, name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] List[User][*].name: the root List[User] is no class the resolver looks properties up in (23.3)
+  - RESULT root ListProperty[User], each, name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] ListProperty[User][*].name: the root ListProperty[User] is no class the resolver looks properties up in (23.3)
+  - RESULT root Property[User], member name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Property[User].name: the root Property[User] is no class the resolver looks properties up in (23.3)
+  - RESULT null path threw java.lang.NullPointerException: Cannot invoke "Object.hashCode()" because "key" is null
+  + WARNING Catching Throwable can lead to unexpected behavior
+  + RESULT Crate applied to no argument, member value threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate[].value: the root Crate[] has 0 type arguments, its class takes 1 (23.3)
+  + RESULT Crate applied to two arguments, member value threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate[Int, Int].value: the root Crate[Int, Int] has 2 type arguments, its class takes 1 (23.3)
+  + RESULT User applied to an argument, member name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] User[Int].name: the root User[Int] has 1 type argument, its class takes 0 (23.3)
+  + RESULT unapplied Crate, root only threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate: the root Crate has 0 type arguments, its class takes 1 (23.3)
+  + RESULT unapplied Crate, member value threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate.value: the root Crate has 0 type arguments, its class takes 1 (23.3)
+  + RESULT unapplied Crate, items each threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Crate.items[*]: the root Crate has 0 type arguments, its class takes 1 (23.3)
+  + RESULT root a wildcard threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] ? >: Int <: Int.x: the root ? >: Int <: Int is no class the resolver looks properties up in (23.3)
+  + RESULT root Unsupported threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] <unsupported: x>: the root <unsupported: x> is no class the resolver looks properties up in (23.3)
+  + RESULT a null step threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] User with 1 steps, step 1 (null): the step is null (23.3)
+  + RESULT Member(null) threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] User.null, step 1 (null): User has no logical property null (23.3)
+  + RESULT Member(empty) threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] User., step 1 (): User has no logical property  (23.3)
+  + RESULT root String, no step threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] String: the root String is no class the resolver looks properties up in (23.3)
+  + RESULT root Int, no step threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Int: the root Int is no class the resolver looks properties up in (23.3)
+  + RESULT root Option[User], member name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Option[User].name: the root Option[User] is no class the resolver looks properties up in (23.3)
+  + RESULT root List[User], each, name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] List[User][*].name: the root List[User] is no class the resolver looks properties up in (23.3)
+  + RESULT root ListProperty[User], each, name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] ListProperty[User][*].name: the root ListProperty[User] is no class the resolver looks properties up in (23.3)
+  + RESULT root Property[User], member name threw com.anjunar.scalaee.property.resolution.PathResolutionException: [scala-ee-property] Property[User].name: the root Property[User] is no class the resolver looks properties up in (23.3)
+  + RESULT null path threw java.lang.NullPointerException: Cannot invoke "Object.hashCode()" because "key" is null
+=== X11 capture: the path's root taken from an ascription
+  - ERROR the entry point was expanded before this operator, either because an error reported here stopped the operator's first expansion or because the entry point is a macro of its own: the capture protocol needs the compiler to expand an entry point's operators first, as Scala 3.9 and 3.10 do (23.3, R-P12)
+  - ERROR the entry point was expanded before this operator, either because an error reported here stopped the operator's first expansion or because the entry point is a macro of its own: the capture protocol needs the compiler to expand an entry point's operators first, as Scala 3.9 and 3.10 do (23.3, R-P12)
+  - ERROR cannot establish a reference to probe.model.Entity#id
+  + RESULT roots s0#0:User where s0#0:User.id = 1
+=== X13 composition whose right side starts at another class of the same static type parameter
+  - RESULT Order.customer.city: [scala-ee-property] Order.customer.city, step 2 (city): User has no logical property city (23.3)
+  + WARNING Catching Throwable can lead to unexpected behavior
+  + RESULT Order.customer.city: [scala-ee-property] Order.customer.city, step 2 (city): User has no logical property city (23.3)
+=== Y05 the compiler alone: an ascribed prefix passed to an inline method with an inline parameter
+  - ERROR cannot establish a reference to probe.model.Entity#id
+  + RESULT Property
+=== Y06 the compiler alone: an ascribed prefix passed to an inline method with a plain parameter
+  - ERROR cannot establish a reference to probe.model.Entity#id
+  + RESULT Property
+
+2. F12: an internal refactoring of the path artifact's macro objects against the classes before it. In the copy, after
+`apiCheck` wrote its argument files: the classes of scala-ee-property-path saved; Markers.scala made to splice a new
+private[property] object MarkerMacros that forwards to PathMacros, and PathMacros.isProjection renamed; compiled; then
+the API check's program run on the old and new classes with the arguments of apiCheck's path-itself comparison, once as
+they are and once without the exclusion rule for the inline accessors (api-check/exclusions.txt). Script:
+target/phase6-fix/f12.ps1 (not kept; its steps are these). Output:
+
+F12 experiment, 2026-12-05T07:42:15
+refactoring: Markers.scala splices MarkerMacros (new, private[property]); PathMacros.isProjection renamed isTypeProjection
+diff of Markers.scala:
+  transparent inline def each: Any = ${ MarkerMacros.each[C]('c) }
+  transparent inline def eachKey: Any = ${ MarkerMacros.entries[C]('c, true) }
+  transparent inline def eachValue: Any = ${ MarkerMacros.entries[C]('c, false) }
+f12-compile exit 0 (19 s)
+
+== with-rule (exclusions: "--private-package=com.anjunar.scalaee.property" "--private-package=com.anjunar.scalaee.property.resolution" "--exclude=com\\.anjunar\\.scalaee\\.property\\.internal\\..*" "--exclude=com\\.anjunar\\.scalaee\\.property\\.path\\.[A-Za-z$]+[.#]inline\\$?(PathMacros|CaptureMacros)" "--api=com\\.anjunar\\.scalaee\\.property\\.internal\\.Context\\$?(\\.(current|enterBatch|exitBatch|failedInBatch|MODULE\\$))?")
+mima path-internals: 0 problem(s), 0 excluded
+tasty-mima path-internals: 0 problem(s), 1 excluded
+  (not API) MissingTermMember: com.anjunar.scalaee.property.path.Markers$package.inlinePathMacros: The member com.anjunar.scalaee.property.path.Markers$package.inlinePathMacros with signature ():com.anjunar.scalaee.property.path.PathMacros$ does not have a correspondant in current version
+
+== without-rule (exclusions: "--private-package=com.anjunar.scalaee.property" "--private-package=com.anjunar.scalaee.property.resolution" "--exclude=com\\.anjunar\\.scalaee\\.property\\.internal\\..*" "--api=com\\.anjunar\\.scalaee\\.property\\.internal\\.Context\\$?(\\.(current|enterBatch|exitBatch|failedInBatch|MODULE\\$))?")
+mima path-internals: 0 problem(s), 0 excluded
+tasty-mima path-internals: 1 problem(s), 0 excluded
+  MissingTermMember: com.anjunar.scalaee.property.path.Markers$package.inlinePathMacros: The member com.anjunar.scalaee.property.path.Markers$package.inlinePathMacros with signature ():com.anjunar.scalaee.property.path.PathMacros$ does not have a correspondant in current version
+restored
+
+The refactoring removes the compiler-generated accessor Markers$package.inline$PathMacros. Without the rule TASTy-MiMa
+reports it as a problem; with the rule it is excluded as not API, and MiMa finds nothing in either case.
+
+3. F9: does a varargs method keep the caller's array? spikes/varargs-copy/VarargsCopy.scala, Scala 3.9.0, PowerShell:
+`scala-cli run VarargsCopy.scala`, the same with `--js` and with `--native` (LLVM_BIN set). The caller changes its array
+after the call. The first fix of F9 used Vector.from; the conformance scenario paths-equality failed on Scala Native
+only ("fromSteps copies its steps"), and this spike shows why:
+
+== JVM
+platform: Java HotSpot(TM) 64-Bit Server VM
+steps.toIndexedSeq: the caller's array (ofRef)
+Vector.from(steps): a copy (Vector1)
+ArraySeq.unsafeWrapArray(steps.toArray): a copy (ofRef)
+== Scala.js
+platform: Scala.js
+steps.toIndexedSeq: the caller's array (ofRef)
+Vector.from(steps): a copy (Vector1)
+ArraySeq.unsafeWrapArray(steps.toArray): a copy (ofRef)
+== Scala Native
+platform: Scala Native
+steps.toIndexedSeq: the caller's array (ofRef)
+Vector.from(steps): the caller's array (Vector1)
+ArraySeq.unsafeWrapArray(steps.toArray): a copy (ofRef)
+
+fromSteps now copies with steps.toArray and wraps the copy (path/.../PropertyPath.scala). The tests and checks of the
+final tree, on both Scala versions and every target, are E-P67.

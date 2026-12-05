@@ -1,0 +1,6 @@
+com.anjunar.scalaee.property.resolution.model.Secret: 2 members (2 scalar)
+  _total: scalar Int, writable, stable, private, set checks Int; declared Property[Int] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  total: scalar Int, read-only, stable; declared ReadOnlyProperty[Int] (Val); a read-only holder type: writability follows the declared type, never the instance's class (12.4 rule 3)
+_total: visibility Private
+total: visibility Public
+total after a write to the private holder: 5

@@ -1,0 +1,24 @@
+Invalidation, at top level: in memory name Anna, age 42, tags [a, b]
+  flush: 
+    UPDATE customer#1 SET age=42 WHERE age=41
+    SET customer#1.tags = ['a', 'b']
+Invalidation, inside a batch: in memory name Anna, age 42, tags [a, b]
+  flush: 
+    UPDATE customer#1 SET age=42 WHERE age=41
+    SET customer#1.tags = ['a', 'b']
+Change, at top level: in memory name Anna, age 42, tags [a, b]
+  flush: 
+    UPDATE customer#1 SET age=42 WHERE age=41
+    SET customer#1.tags = ['a', 'b']
+Change, inside a batch: in memory name Anna, age 42, tags [a, b]
+  flush: 
+    UPDATE customer#1 SET age=42 WHERE age=41
+    SET customer#1.tags = ['a', 'b']
+Snapshot, at top level: in memory name Anna, age 42, tags [a, b]
+  flush: 
+    UPDATE customer#1 SET age=42 WHERE age=41
+    SET customer#1.tags = ['a', 'b']
+Snapshot, inside a batch: in memory name Anna, age 42, tags [a, b]
+  flush: 
+    UPDATE customer#1 SET age=42 WHERE age=41
+    SET customer#1.tags = ['a', 'b']

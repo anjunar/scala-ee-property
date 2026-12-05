@@ -1,0 +1,18 @@
+age.set(p, 41) -> done
+person.age.get: 41
+age.set(p, "x") threw IllegalArgumentException: age: the value is not of the class Int (12.4)
+age.set(p, null) threw IllegalArgumentException: age: the value is not of the class Int (12.4)
+age.set(p, 41L) threw IllegalArgumentException: age: the value is not of the class Int (12.4)
+age.set(p, 2.5) threw IllegalArgumentException: age: the value is not of the class Int (12.4)
+person.age.get: 41
+name.set(p, 5) threw IllegalArgumentException: name: the value is not of the class String (12.4)
+name.set(p, null) -> done
+person.name.get: null
+home.set(p, "x") threw IllegalArgumentException: home: the value is not of the class Address (12.4)
+home.set(p, Address()) -> done
+ok   home holds the new address
+maybe.set(p, Some("x")) -> done
+maybe.set(p, 5) (unchecked) -> done
+intBox.value.set(box, "x") threw IllegalArgumentException: value: the value is not of the class Int (12.4)
+intBox.value.set(box, 3) -> done
+box.value.get: 3

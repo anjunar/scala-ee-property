@@ -1,0 +1,25 @@
+E-P34: phase 3, the forbidden-API scan of 22.4 over the resolution engine (Scala EE Reflection permitted, 3.2), the core and the scanner's self-test, 2026-12-04.
+The scanner resolves array class constants to their element class since phase 3.
+Command: sbt --client "forbiddenApiCheck; resolutionForbiddenApiCheck"
+
+Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the resolution engine's class files (JVM row)
+exempt for these class files: com/anjunar/scalaee/reflection/
+directory: classes; 17 class files, 753 references checked, 53 invokedynamic constants
+  package com/anjunar/scalaee/property/resolution: 17 class files
+packages referenced outside the core: com/anjunar/scalaee/reflection, java/io, java/lang, java/lang/invoke, java/util, java/util/concurrent, scala, scala/collection, scala/collection/immutable, scala/deriving, scala/reflect, scala/runtime, scala/runtime/java8
+result: PASS (0 violations)
+
+Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the core's class files (JVM row)
+directory: classes; 87 class files, 2819 references checked, 68 invokedynamic constants
+  package com/anjunar/scalaee/property: 56 class files
+  package com/anjunar/scalaee/property/internal: 31 class files
+packages referenced outside the core: java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/math, scala/reflect, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util/hashing
+result: PASS (0 violations)
+
+Forbidden-API scanner self-test: the conformance program's class files, which must contain violations
+directory: classes; 49 class files, 2881 references checked, 727 invokedynamic constants
+  package com/anjunar/scalaee/property/conformance: 49 class files
+packages referenced outside the core: java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/math, scala/reflect, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util
+VIOLATION: com/anjunar/scalaee/property/conformance/Platform$ -> java/lang/Thread.start: threads and blocking (16.1)
+VIOLATION: com/anjunar/scalaee/property/conformance/Platform$ -> java/lang/Thread.join: threads and blocking (16.1)
+result: PASS (2 violations; at least one expected)

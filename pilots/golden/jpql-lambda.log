@@ -1,0 +1,4 @@
+select c0 from Commission c0 join c0.tags t1 where c0.status = :p1 and c0.buyer.name like :p2 and (t1.label = :p3 or c0.price > :p4) order by c0.price desc, c0.title asc
+  parameters [Open, A%, urgent, 1000]
+select c0 from Commission c0 join c0.attributes a1 where key(a1) = :p1 and value(a1) = :p2 and c0.buyer = c0.seller
+  parameters [colour, red]

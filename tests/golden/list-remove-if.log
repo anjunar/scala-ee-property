@@ -1,0 +1,9 @@
+#1 w [Removed(9, [9]), Removed(4, [4, 5, 6]), Removed(1, [1, 2])] -> [0, 3, 7, 8]
+#2 removeIf(in {1, 2, 4, 5, 6, 9}) returned 6
+#3 removeIf(_ > 100) returned 0
+#4 ok removeIf with a failing predicate threw Boom(2)
+#5 unchanged: [0, 3, 7, 8]
+#6 w [Inserted(4, [99])] -> [0, 3, 7, 8, 99]
+#7 ok removeIf whose predicate changes the list threw ConcurrentModificationException
+#8 w G2 ok: mirror [0, 3, 7, 8, 99]
+#9 ok context empty at the end = true

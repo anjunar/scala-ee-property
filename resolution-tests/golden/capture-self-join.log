@@ -1,0 +1,3 @@
+select t0, t1 from User t0, User t1 where (t0.manager.id = t1.id and t1.active = ?) [true]
+ok   one scope for both parameters
+slot 0: User, slot 1: User, slot 0: User.manager.id, slot 1: User.id, slot 1: User.active

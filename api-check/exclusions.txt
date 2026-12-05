@@ -1,0 +1,32 @@
+# What the API check (project/ApiCheck.scala, docs/phase5/report.md) does not count as API. One rule per line:
+#   private-package <package>  TASTy-MiMa treats `private[<last segment>]` members of the package as private to the
+#                              artifact (its `artifactPrivatePackages`)
+#   exclude <regex>            a problem whose name (MiMa's `matchName`, TASTy-MiMa's path) matches is not counted
+#   api <regex>                ... unless the name also matches an `api` rule: then it is counted after all
+# The core's internal package is not API (section 3 of the architecture document): its classes are public in the class
+# files and the TASTy, so both tools need the rule. Members that are `private[property]` (the `node` accessors, the
+# constructors) need no rule for MiMa, which reads their Scala visibility, and the private-package lines for TASTy-MiMa
+# (E-P43).
+# The path artifact (phase 6): its macro implementations and markers (PathMacros, HolderNames, PathMarker,
+# CaptureMacros, CaptureMarker) are private[property] and run at compile time only (a marker that survives expansion
+# is a compile error), so the first private-package line covers them. Each public inline method that splices a macro
+# object makes the compiler generate a public accessor beside it (PropertyPath$.inline$PathMacros,
+# PathCapture$.inline$CaptureMacros, Markers$package$.inline$PathMacros; TASTy-MiMa prints the name without its "$").
+# A consumer's class files and TASTy never refer to them: they are called only while a call is expanded, against the
+# artifact being compiled with. They are not API: the second exclude line (phase 6 review, F12; E-P66). What the
+# macros expand to is public API (section 23.4): PropertyPath.fromSteps, PathStep.Member.apply, Element, Key, Value,
+# the PathScope constructor and Captured.apply.
+# Exception (phase 5 review, F1; E-P55): the public inline `Property.batch` compiles calls of `Context.current`,
+# `enterBatch`, `exitBatch` and `failedInBatch` into every caller, so those members, and the classes `Context` and
+# `Context$` that hold them, are binary API of every compiled caller although their package is internal. Whatever a
+# public inline member's body references is API; a new reference from inline code needs a rule here.
+# The JavaFX bridge (phase 7, 24.2): its connections, mirrors and computed list changes are private[javafx] in the
+# bridge's own package, beside its API; MiMa reads their Scala visibility, TASTy-MiMa needs the third private-package
+# line. The bridge defines no public inline member; its own calls of the inline `Property.batch` reference only the
+# members the api rule below covers.
+private-package com.anjunar.scalaee.property
+private-package com.anjunar.scalaee.property.resolution
+private-package com.anjunar.scalaee.property.javafx
+exclude com\.anjunar\.scalaee\.property\.internal\..*
+exclude com\.anjunar\.scalaee\.property\.path\.[A-Za-z$]+[.#]inline\$?(PathMacros|CaptureMacros)
+api com\.anjunar\.scalaee\.property\.internal\.Context\$?(\.(current|enterBatch|exitBatch|failedInBatch|MODULE\$))?

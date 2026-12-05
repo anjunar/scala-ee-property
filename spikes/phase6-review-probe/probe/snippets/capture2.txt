@@ -1,0 +1,184 @@
+//# Capture protocol, second set (item 2). One case = one compilation.
+=== D01 plain operator: Long member against an Int literal
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[Account] { a => select(a).where(a.price gt 1000) })
+=== D02 plain operator: Long member against a Long literal
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[Account] { a => select(a).where(a.price gt 1000L) })
+=== D03 plain operator: enum member against a case
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[Account] { a => select(a).where(a.status === Status.Active) })
+=== D04 plain operator: entity member against null
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[Account] { a => select(a).where(a.owner === null) })
+=== D05 plain operator: nested member against a String
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[Account] { a => select(a).where(a.owner.name === "n") })
+=== D06 plain operator: Option member against None
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[Zoo] { z => select(z).where(z.opt === None) })
+=== D07 plain operator: Option member against Some
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[Zoo] { z => select(z).where(z.opt === Some(Dog())) })
+=== D08 plain operator: member behind an Option against an Int
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[Zoo] { z => select(z).where(z.opt.get.age === 3) })
+=== D09 plain operator: an entity member against a subclass instance
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[Zoo] { z => select(z).where(z.plainAnimal === Dog()) })
+=== D10 plain operator: a Double member? Int member against a Long value
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+val n: Long = 3L
+Show.query(query[Zoo] { z => select(z).where(z.plainAnimal.age === n) })
+=== D11 holder operator: Property[Long] against an Int literal
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[Order] { o => select(o).where(o.total === 1) })
+=== D12 holder operator: Property[Status] against a case
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[User] { u => select(u).where(u.status === Status.Active) })
+=== D13 fragment with a plain parameter used twice, plain entry point
+import probe.dsl.*
+import probe.dsl.holders.*
+inline def both(u: User): Predicate = (u.active === true) && (u.name === "x")
+---
+Show.query(query[User] { u => select(u).where(both(u)) })
+=== D14 fragment with a plain parameter used twice, transparent entry point
+import probe.dsl.*
+import probe.dsl.holders.*
+inline def both(u: User): Predicate = (u.active === true) && (u.name === "x")
+---
+Show.query(queryFirst[User] { u => select(u).where(both(u)) })
+=== D15 fragment that is a plain method (23.9: rejected), plain entry point
+import probe.dsl.*
+import probe.dsl.holders.*
+def plainFragment(u: User): Predicate = u.active === true
+---
+Show.query(query[User] { u => select(u).where(plainFragment(u)) })
+=== D16 fragment that is a plain method, used in an entry point: only the call
+import probe.dsl.*
+import probe.dsl.holders.*
+def other(u: User): Predicate = Predicate.Exists(Query(Nil, None, Nil))
+---
+Show.query(query[User] { u => select(u).where(other(u)) })
+=== D17 a method reference as the body
+import probe.dsl.*
+def body(u: User): Query = Query(Nil, None, Nil)
+---
+query[User](body)
+=== D18 a pattern-matching lambda as the body
+import probe.dsl.*
+---
+query[User] { case u => select(u) }
+=== D19 a lambda held in a value as the body
+import probe.dsl.*
+---
+val f: User => Query = u => Query(Nil, None, Nil)
+query[User](f)
+=== D20 a lambda whose parameter is unused
+import probe.dsl.*
+---
+Show.query(query[User] { _ => Query(Nil, None, Nil) })
+=== D21 a lambda whose parameter is declared with a supertype
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+val q = query[User] { (e: Entity) => select(e).where(e.id === 1L) }
+Show.query(q) + s" | equal to the selector form on User: ${q.roots.head.path == PropertyPath.root[User]}; on Entity: ${q.roots.head.path == PropertyPath.root[Entity]}"
+=== D22 the same, transparent
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+val q = queryFirst[User] { (e: Entity) => select(e).where(e.id === 1L) }
+Show.query(q) + s" | equal to the selector form on User: ${q.roots.head.path == PropertyPath.root[User]}; on Entity: ${q.roots.head.path == PropertyPath.root[Entity]}"
+=== D23 an entry point forwarded through the consumer's own inline method, both orders
+import probe.dsl.*
+import probe.dsl.holders.*
+inline def users(inline body: User => Query): Query = query[User](body)
+inline def usersFirst(inline body: User => Query): Query = queryFirst[User](body)
+transparent inline def usersT(inline body: User => Query): Query = query[User](body)
+transparent inline def usersTFirst(inline body: User => Query): Query = queryFirst[User](body)
+---
+List(
+  Show.query(users { u => select(u).where(u.name === "a") }),
+  Show.query(usersFirst { u => select(u).where(u.name === "b") }),
+  Show.query(usersT { u => select(u).where(u.name === "c") }),
+  Show.query(usersTFirst { u => select(u).where(u.name === "d") })
+).mkString("\n")
+=== D24 an entry point as an inline method of a class, with a second parameter list
+import probe.dsl.*
+import probe.dsl.holders.*
+final class Repo[E](label: String):
+  inline def find(inline body: E => Query): (String, Query) = (label, PathCapture.rooted1[E, Query](body))
+  transparent inline def findFirst(inline body: E => Query): (String, Query) = (label, PathCapture.rooted1[E, Query](body))
+---
+val r = Repo[User]("users")
+List(r.find { u => select(u).where(u.name === "a") }, r.findFirst { u => select(u).where(u.name === "b") }).map((l, q) => l + ": " + Show.query(q)).mkString("\n")
+=== D25 markers in captured paths, both orders
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+List(
+  Show.query(query[User] { u => select(u).where(u.addresses.each.city === "x") }),
+  Show.query(queryFirst[User] { u => select(u).where(u.addresses.each.city === "x") })
+).mkString("\n")
+=== D26 a match and a try in the body
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+val n = 2
+Show.query(query[User] { u => select(u).where(n match { case 1 => u.name === "one"; case _ => try u.name === "other" finally () }) })
+=== D27 the same, transparent
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+val n = 2
+Show.query(queryFirst[User] { u => select(u).where(n match { case 1 => u.name === "one"; case _ => try u.name === "other" finally () }) })
+=== D28 the entity parameter captured by a by-name argument and a lazy val
+import probe.dsl.*
+import probe.dsl.holders.*
+def later(p: => Predicate): Predicate = p
+---
+Show.query(queryFirst[User] { u => lazy val p = u.name === "lazy"; select(u).where(later(p)) })
+=== D29 constructor argument and anonymous class
+import probe.dsl.*
+import probe.dsl.holders.*
+class Holder(val q: Query)
+class Sub1 extends Holder(query[User] { u => select(u).where(u.name === "ctor") })
+class Sub2 extends Holder(queryFirst[User] { u => select(u).where(u.name === "ctorFirst") })
+trait Extra { def extra: Query }
+---
+val anon = new Holder(query[User] { u => select(u) }) with Extra { val extra = queryFirst[Order] { o => select(o).where(o.total === 3L) } }
+List(Sub1().q, Sub2().q, anon.q, anon.extra).map(Show.query(_)).mkString("\n")
+=== D30 holder operator through a wildcard holder
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[Zoo] { z => select(z).where(z.w === Dog()) })
+=== D31 readable on a wildcard holder and a singleton-typed member
+import probe.dsl.*
+---
+policy[Zoo] { z => readable(z.w); readable(z.same); readable(z.sameAnimal) }.map(c => s"#${c.slot}:${c.path.render}").mkString(", ")

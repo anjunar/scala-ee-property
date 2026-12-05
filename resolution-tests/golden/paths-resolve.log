@@ -1,0 +1,103 @@
+User.name: String
+    scalar name (writable) in User -> String
+User.name: String
+    scalar name (writable) in User -> String
+User.home.street: String
+    scalar home (writable) in User -> Address
+    scalar street (writable) in Address -> String
+User.home: Address
+    scalar home (writable) in User -> Address
+User.manager.manager.name: String
+    scalar manager (writable) in User -> User
+    scalar manager (writable) in User -> User
+    scalar name (writable) in User -> String
+User.addresses: ListProperty[Address]
+    list addresses (writable) in User -> ListProperty[Address]
+User.addresses[*]: Address
+    list addresses (writable) in User -> ListProperty[Address]
+    element in ListProperty[Address] -> Address
+User.addresses[*].city: String
+    list addresses (writable) in User -> ListProperty[Address]
+    element in ListProperty[Address] -> Address
+    scalar city (writable) in Address -> String
+User.roles[*]: String
+    set roles (writable) in User -> SetProperty[String]
+    element in SetProperty[String] -> String
+User.quotas{key}: String
+    map quotas (writable) in User -> MapProperty[String, Address]
+    key in MapProperty[String, Address] -> String
+User.quotas{value}.street: String
+    map quotas (writable) in User -> MapProperty[String, Address]
+    value in MapProperty[String, Address] -> Address
+    scalar street (writable) in Address -> String
+User.tags[*]: String
+    list tags in User -> ReadOnlyListProperty[String]
+    element in ReadOnlyListProperty[String] -> String
+User.label: String
+    scalar label in User -> String
+User.label: String
+    scalar label in User -> String
+User.nick: String
+    plain nick (writable) in User -> String
+User.billing: Option[Address]
+    plain billing in User -> Option[Address]
+User.billing.city: String
+    plain billing in User -> Option[Address]
+    scalar city (writable) in Address -> String
+User.shipping: Option[Address]
+    scalar shipping (writable) in User -> Option[Address]
+User.shipping.street: String
+    scalar shipping (writable) in User -> Option[Address]
+    scalar street (writable) in Address -> String
+User.legacy[*].city: String
+    plain legacy in User -> List[Address]
+    element in List[Address] -> Address
+    scalar city (writable) in Address -> String
+User.codes[*]: String
+    plain codes in User -> List[String]
+    element in List[String] -> String
+User.byCode{key}: Int
+    plain byCode in User -> Map[Int, Address]
+    key in Map[Int, Address] -> Int
+User.byCode{value}.city: String
+    plain byCode in User -> Map[Int, Address]
+    value in Map[Int, Address] -> Address
+    scalar city (writable) in Address -> String
+User.stops[*].city: String
+    plain stops in User -> Vector[Option[Address]]
+    element in Vector[Option[Address]] -> Option[Address]
+    scalar city (writable) in Address -> String
+User.pp: Property[Int]
+    scalar pp (writable) in User -> Property[Int]
+User.pp: Property[Int]
+    scalar pp (writable) in User -> Property[Int]
+User.maybe: Property[String] | Null
+    plain maybe in User -> Property[String] | Null
+Crate[Address].value.city: String
+    scalar value (writable) in Crate[Address] -> Address
+    scalar city (writable) in Address -> String
+Crate[Address].items[*].street: String
+    list items (writable) in Crate[Address] -> ListProperty[Address]
+    element in ListProperty[Address] -> Address
+    scalar street (writable) in Address -> String
+Crate[Int].labels{value}: Int
+    plain labels in Crate[Int] -> Map[String, Int]
+    value in Map[String, Int] -> Int
+Crate[String].value: String
+    scalar value (writable) in Crate[String] -> String
+Order.customer.home.city: String
+    scalar customer (writable) in Order -> User
+    scalar home (writable) in User -> Address
+    scalar city (writable) in Address -> String
+Order.lines[*].quantity: Int
+    list lines (writable) in Order -> ListProperty[Line]
+    element in ListProperty[Line] -> Line
+    scalar quantity (writable) in Line -> Int
+Order.id: Long
+    scalar id (writable) in Order -> Long
+Order.customer.addresses[*].city: String
+    scalar customer (writable) in Order -> User
+    list addresses (writable) in User -> ListProperty[Address]
+    element in ListProperty[Address] -> Address
+    scalar city (writable) in Address -> String
+User: User

@@ -1,0 +1,5 @@
+#1 change [Removed(1, ["b"]), Inserted(2, ["b"]), Replaced(0, ["a"], ["x"]), Inserted(3, ["y"]), Removed(3, ["y"]), Inserted(3, ["a"])]
+#2 netRemoved [] netInserted ["x"]
+#3 list ["x", "c", "b", "a"]
+#4 change [Removed(0, ["x"])]
+#5 netRemoved ["x"] netInserted []

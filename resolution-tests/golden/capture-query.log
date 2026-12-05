@@ -1,0 +1,3 @@
+select t0 from User t0 where (((t0.name like ? and t0.home.city = ?) and t0.addresses[*].street = ?) and t0.orders[*].id = ?) order by t0.name asc, t0.id desc [A%, Berlin, Main, 7]
+ok   the query's paths equal the selector's
+ok   the query's root is the empty path

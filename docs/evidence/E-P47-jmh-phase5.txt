@@ -1,0 +1,111 @@
+# E-P47: phase 5, every JMH benchmark on HotSpot C2 (-XX:-UseJVMCICompiler), -prof gc, 2026-12-04
+
+Command: see docs/evidence/README.md (E-P47). The forks ran with high priority on the performance cores, as in E-P18.
+
+JMH 1.37; JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22; -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+Mode avgt; 2 forks x 5 iterations of 1 s, warm-up 5 x 1 s
+
+| Benchmark | Params | Median | Mean ± error | Unit | Allocated per op |
+|---|---|---:|---:|---|---:|
+| Batch.baseline1000WritesAndDirectListenerCalls |  | 1.40 | 1.40 ± 0.00 | ns/op | 0.000 B/op |
+| Batch.bp4BatchOf1000ObservedWrites |  | 14.47 | 14.50 ± 0.21 | ns/op | 0.000 B/op |
+| Bidirectional.baselineSetWithOneListener |  | 16.97 | 16.83 ± 0.33 | ns/op | 0.000 B/op |
+| Bidirectional.baselineTwoUnobservedSets |  | 4.93 | 4.93 ± 0.02 | ns/op | 0.000 B/op |
+| Bidirectional.bp12BidirectionalWrite |  | 9.51 | 9.51 ± 0.03 | ns/op | 0.000 B/op |
+| Bidirectional.bp12BidirectionalWriteWithConversion |  | 9.91 | 9.92 ± 0.09 | ns/op | 0.000 B/op |
+| Bidirectional.bp12BidirectionalWriteWithListeners |  | 27.10 | 27.13 ± 0.07 | ns/op | 0.000 B/op |
+| Derived.baselineBodyAlone |  | 1.10 | 1.10 ± 0.00 | ns/op | 0.000 B/op |
+| Derived.baselineBoundSourceGet |  | 0.53 | 0.53 ± 0.00 | ns/op | 0.000 B/op |
+| Derived.baselineComputedGet |  | 3.56 | 3.56 ± 0.03 | ns/op | 0.000 B/op |
+| Derived.baselineIntSetWithOneListener |  | 14.87 | 14.86 ± 0.08 | ns/op | 0.000 B/op |
+| Derived.baselineSourceGet |  | 0.64 | 0.64 ± 0.01 | ns/op | 0.000 B/op |
+| Derived.bp13ColdBoundGet |  | 1.70 | 1.71 ± 0.01 | ns/op | 0.000 B/op |
+| Derived.bp13ColdBoundToComputedGet |  | 4.74 | 4.74 ± 0.04 | ns/op | 0.000 B/op |
+| Derived.bp5ColdReevaluation |  | 10.43 | 10.43 ± 0.02 | ns/op | 0.000 B/op |
+| Derived.bp5HotReevaluation |  | 23.19 | 23.10 ± 2.00 | ns/op | 0.000 B/op |
+| Derived.bp9ColdGetUnchanged |  | 3.54 | 3.55 ± 0.01 | ns/op | 0.000 B/op |
+| Derived.bp9ColdGetUnchangedChain10 |  | 30.54 | 30.58 ± 0.16 | ns/op | 0.000 B/op |
+| DiamondGraph.diamondGraphWriteOneSource |  | 233.53 | 235.06 ± 6.16 | us/op | 42.790 B/op |
+| FormMerge.formMergeFiftyFields |  | 1014.86 | 1012.03 ± 55.36 | ns/op | 0.007 B/op |
+| ListMutation.baselineArrayBufferAddRemoveWithDirectCalls | n=10 | 4.24 | 4.26 ± 0.15 | ns/op | 0.000 B/op |
+| ListMutation.baselineArrayBufferAddRemoveWithDirectCalls | n=1000 | 4.20 | 4.24 ± 0.15 | ns/op | 0.000 B/op |
+| ListMutation.baselineArrayBufferAddRemoveWithDirectCalls | n=100000 | 4.16 | 4.18 ± 0.09 | ns/op | 0.000 B/op |
+| ListMutation.bp6AddAllThreeAndRemoveRange | n=10 | 68.35 | 68.54 ± 0.65 | ns/op | 240.000 B/op |
+| ListMutation.bp6AddAllThreeAndRemoveRange | n=1000 | 68.56 | 68.84 ± 1.69 | ns/op | 240.000 B/op |
+| ListMutation.bp6AddAllThreeAndRemoveRange | n=100000 | 67.76 | 67.76 ± 0.17 | ns/op | 240.000 B/op |
+| ListMutation.bp6AddAndRemoveLast | n=10 | 52.53 | 52.46 ± 0.30 | ns/op | 272.000 B/op |
+| ListMutation.bp6AddAndRemoveLast | n=1000 | 52.76 | 52.92 ± 1.23 | ns/op | 272.000 B/op |
+| ListMutation.bp6AddAndRemoveLast | n=100000 | 52.62 | 52.63 ± 0.23 | ns/op | 272.000 B/op |
+| ListMutation.bp6InsertAndRemoveMiddle | n=10 | 81.10 | 80.91 ± 0.95 | ns/op | 272.001 B/op |
+| ListMutation.bp6InsertAndRemoveMiddle | n=1000 | 284.43 | 284.26 ± 10.65 | ns/op | 272.002 B/op |
+| ListMutation.bp6InsertAndRemoveMiddle | n=100000 | 5080.77 | 5079.75 ± 44.07 | ns/op | 272.035 B/op |
+| ListMutation.bp6Update | n=10 | 29.46 | 29.47 ± 0.42 | ns/op | 176.000 B/op |
+| ListMutation.bp6Update | n=1000 | 29.37 | 29.38 ± 0.17 | ns/op | 176.000 B/op |
+| ListMutation.bp6Update | n=100000 | 29.59 | 29.57 ± 0.11 | ns/op | 176.000 B/op |
+| ListScenario.scenarioTenThousandRowsThousandMutations |  | 605.59 | 605.50 ± 7.02 | us/op | 75776.418 B/op |
+| ListSetAll.bp7SetAllMiddleThird | n=100 | 6493.29 | 6482.96 ± 52.95 | ns/op | 19592.045 B/op |
+| ListSetAll.bp7SetAllMiddleThird | n=10000 | 33897.06 | 33972.50 ± 286.94 | ns/op | 33040.237 B/op |
+| ListSetAll.bp7SetAllReversedWithNet | n=100 | 17316.60 | 17308.74 ± 224.94 | ns/op | 49568.121 B/op |
+| ListSetAll.bp7SetAllReversedWithNet | n=10000 | 738014.35 | 739731.64 ± 14850.36 | ns/op | 3243973.197 B/op |
+| ListSetAll.bp7SetAllSpreadInsertions | n=100 | 22316.09 | 22436.41 ± 605.35 | ns/op | 30000.157 B/op |
+| ListSetAll.bp7SetAllSpreadInsertions | n=10000 | 63228.13 | 63269.84 ± 405.21 | ns/op | 30000.401 B/op |
+| ListSetAll.bp7SetAllTwoEdits | n=100 | 694.53 | 716.50 ± 427.15 | ns/op | 1760.005 B/op |
+| ListSetAll.bp7SetAllTwoEdits | n=10000 | 21119.75 | 21112.34 ± 649.14 | ns/op | 1760.146 B/op |
+| ListSetAll.bp7SetAllUnchanged | n=100 | 76.39 | 76.41 ± 0.44 | ns/op | 0.001 B/op |
+| ListSetAll.bp7SetAllUnchanged | n=10000 | 17247.48 | 17264.40 ± 145.89 | ns/op | 0.119 B/op |
+| ListSetAll.bp7SetAllWholesaleUserEquality | n=100 | 8274.32 | 8286.26 ± 130.60 | ns/op | 19552.058 B/op |
+| ListSetAll.bp7SetAllWholesaleUserEquality | n=10000 | 34611.62 | 34723.20 ± 581.15 | ns/op | 59152.242 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnList | l=0 | 10.14 | 10.17 ± 4.00 | ns/op | 64.000 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnList | l=10 | 23.09 | 23.09 ± 0.23 | ns/op | 160.000 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnList | l=100 | 75.91 | 73.79 ± 7.06 | ns/op | 880.001 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnList | l=1000 | 1040.48 | 1038.60 ± 480.87 | ns/op | 8080.007 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar | l=0 | 7.80 | 7.82 ± 0.16 | ns/op | 64.000 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar | l=10 | 23.10 | 23.12 ± 0.25 | ns/op | 160.000 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar | l=100 | 76.68 | 76.68 ± 0.35 | ns/op | 880.001 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar | l=1000 | 736.79 | 745.88 ± 46.41 | ns/op | 8080.005 B/op |
+| Marking.bp10ChainAlreadyInvalid | k=10 | 5.65 | 5.65 ± 0.04 | ns/op | 0.000 B/op |
+| Marking.bp10ChainAlreadyInvalid | k=100 | 5.66 | 5.65 ± 0.03 | ns/op | 0.000 B/op |
+| Marking.bp10ChainAlreadyInvalid | k=1000 | 6.26 | 6.28 ± 0.10 | ns/op | 0.000 B/op |
+| Marking.bp10FanOutOfValidDependents | k=10 | 162.98 | 163.76 ± 5.28 | ns/op | 0.001 B/op |
+| Marking.bp10FanOutOfValidDependents | k=100 | 1682.85 | 1680.99 ± 16.02 | ns/op | 0.012 B/op |
+| Marking.bp10FanOutOfValidDependents | k=1000 | 18006.73 | 18001.11 ± 336.41 | ns/op | 0.124 B/op |
+| Scalar.baselineFieldRead |  | 0.31 | 0.32 ± 0.03 | ns/op | 0.000 B/op |
+| Scalar.baselineFieldWrite |  | 0.85 | 0.85 ± 0.02 | ns/op | 0.000 B/op |
+| Scalar.baselineWriteAndDirectListenerCall |  | 1.33 | 1.33 ± 0.03 | ns/op | 0.000 B/op |
+| Scalar.bp1GetSource |  | 0.77 | 0.82 ± 0.49 | ns/op | 0.000 B/op |
+| Scalar.bp2SetUnobservedEffective |  | 4.81 | 4.81 ± 1.68 | ns/op | 0.000 B/op |
+| Scalar.bp2SetUnobservedSuppressed |  | 0.68 | 0.69 ± 0.03 | ns/op | 0.000 B/op |
+| Scalar.bp3SetWithOneListener |  | 17.47 | 17.49 ± 0.14 | ns/op | 0.000 B/op |
+| SetMapMutation.baselineLinkedHashSetAddRemoveWithDirectCalls | n=10 | 20.14 | 20.13 ± 0.21 | ns/op | 40.000 B/op |
+| SetMapMutation.baselineLinkedHashSetAddRemoveWithDirectCalls | n=10000 | 19.15 | 19.51 ± 1.07 | ns/op | 40.000 B/op |
+| SetMapMutation.bp11MapPutAndRemove | n=10 | 61.91 | 61.79 ± 0.62 | ns/op | 280.000 B/op |
+| SetMapMutation.bp11MapPutAndRemove | n=10000 | 60.64 | 60.58 ± 0.60 | ns/op | 280.000 B/op |
+| SetMapMutation.bp11MapReplace | n=10 | 29.50 | 29.64 ± 1.14 | ns/op | 128.000 B/op |
+| SetMapMutation.bp11MapReplace | n=10000 | 31.49 | 31.46 ± 1.15 | ns/op | 128.000 B/op |
+| SetMapMutation.bp11SetAddAndRemove | n=10 | 58.26 | 59.40 ± 3.03 | ns/op | 216.000 B/op |
+| SetMapMutation.bp11SetAddAndRemove | n=10000 | 59.87 | 60.32 ± 2.80 | ns/op | 216.000 B/op |
+| SetMapMutation.bp11SetBatchOf100AddsThen100Removes | n=10 | 6711.09 | 7135.03 ± 1200.22 | ns/op | 29776.050 B/op |
+| SetMapMutation.bp11SetBatchOf100AddsThen100Removes | n=10000 | 6450.73 | 6452.56 ± 44.36 | ns/op | 29776.045 B/op |
+
+## Second run: the comparison baseline of 17.4 and a repeat of the diamond scenario, 4 forks
+
+ScalajsUiReference: the scalar properties of scalajs-ui (ui/core/state at 65e5fa3), ported to the JVM in
+benchmarks/src/main/scala/com/anjunar/scalaee/property/bench/reference/UiState.scala; the shapes of Scalar and
+Bidirectional above. JSON: E-P47-jmh-reference.json.
+
+JMH 1.37; JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22; -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+Mode avgt; 4 forks x 5 iterations of 1 s, warm-up 5 x 1 s
+
+| Benchmark | Params | Median | Mean ± error | Unit | Allocated per op |
+|---|---|---:|---:|---|---:|
+| DiamondGraph.diamondGraphWriteOneSource |  | 255.96 | 268.83 ± 42.71 | us/op | 50.006 B/op |
+| ScalajsUiReference.uiBidirectionalWrite |  | 75.93 | 76.75 ± 2.10 | ns/op | 392.001 B/op |
+| ScalajsUiReference.uiGet |  | 0.39 | 0.40 ± 0.02 | ns/op | 0.000 B/op |
+| ScalajsUiReference.uiSetUnobservedEffective |  | 19.12 | 37.29 ± 35.38 | ns/op | 176.000 B/op |
+| ScalajsUiReference.uiSetUnobservedSuppressed |  | 0.39 | 0.39 ± 0.01 | ns/op | 0.000 B/op |
+| ScalajsUiReference.uiSetWithOneListener |  | 39.95 | 39.92 ± 0.27 | ns/op | 288.000 B/op |
+
+DiamondGraph per fork (us/op, five iterations each):
+  this run: 356 340 339 348 344 | 209 234 219 209 235 | 252 259 261 254 290 | 253 230 258 229 259
+  first run above: 232 231 232 232 232 | 235 237 236 239 244
+  E-P18 (phase 1): 197 195 187 194 178 | 166 165 170 171 170

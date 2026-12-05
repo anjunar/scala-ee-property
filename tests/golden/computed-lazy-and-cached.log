@@ -1,0 +1,13 @@
+#1 ok evaluations after creation = 0
+#2 ok toString before evaluation = "computed (not evaluated)"
+#3 ok c.get = 2
+#4 ok c.get again = 2
+#5 ok evaluations (cold, cached) = 1
+#6 ok evaluations after a write nobody observes = 1
+#7 ok c.get = 4
+#8 ok toString = "computed(4)"
+#9 ok evaluations of c2 after registering an invalidation listener = 1
+#10 c2 invalidated
+#11 ok evaluations of c2 after the invalidation = 1
+#12 ok c2.get = 4
+#13 ok evaluations of c2 after the read = 2

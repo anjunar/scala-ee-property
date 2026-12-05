@@ -1,0 +1,7 @@
+Compiling project (Scala 3.9.0, JVM (25))
+[error] .\spikes/platform-semantics/negative/ClosedTrait.scala:19:15
+[error] class Mine needs to be abstract, since private[lib] def node: AnyRef in trait ReadOnly in package lib is not defined
+[error]   final class Mine extends lib.ReadOnly[Int]:
+[error]               ^^^^
+Error compiling project (Scala 3.9.0, JVM (25))
+Compilation failed

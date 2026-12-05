@@ -1,0 +1,3 @@
+writable on a read-only plain member threw IllegalArgumentException: User.handle is not writable: not a property type: the member's own value and writability (12.3)
+a rule two steps deep threw IllegalArgumentException: User.info.firstName: a type's rules are paths of one step; the type of a nested object has rules of its own (23.5)
+the same rules twice -> 9

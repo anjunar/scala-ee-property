@@ -1,0 +1,10 @@
+Flag:
+  bound: media Media(logo.png), js Map(name -> logo.png)
+  media set: media Media(photo.jpg) (the same instance: false), js Map(name -> photo.jpg)
+  js set: media Media(scan.png), js Map(name -> scan.png)
+  media set in a batch: media Media(logo.svg) (the same instance: false), js Map(name -> logo.svg); conversions 9
+Replaced:
+  bound: media Media(logo.png), js Map(name -> logo.png)
+  media set: media Media(photo.jpg) (the same instance: true), js Map(name -> photo.jpg)
+  js set: media Media(scan.png), js Map(name -> scan.png)
+  media set in a batch: media Media(logo.svg) (the same instance: true), js Map(name -> logo.svg); conversions 4

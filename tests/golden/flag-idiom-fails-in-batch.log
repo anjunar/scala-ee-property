@@ -1,0 +1,4 @@
+#1 own write filtered: top level
+#2 taken for an external change: in a batch
+#3 taken for an external change: in a listener
+#4 the last two own writes were taken for external changes: the flag idiom breaks under queued delivery

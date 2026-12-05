@@ -1,0 +1,13 @@
+Order.customer.get.name: String
+    scalar customer (writable) in Order -> Ref[Customer]
+    plain get in Ref[Customer] -> Customer
+    scalar name (writable) in Customer -> String
+Order.lines[*].product.get.manufacturer.get.name: String
+    list lines (writable) in Order -> ListProperty[OrderLine]
+    element in ListProperty[OrderLine] -> OrderLine
+    scalar product (writable) in OrderLine -> Ref[Product]
+    plain get in Ref[Product] -> Product
+    scalar manufacturer (writable) in Product -> Ref[Manufacturer]
+    plain get in Ref[Manufacturer] -> Manufacturer
+    scalar name (writable) in Manufacturer -> String
+the ORM's own steps: get in Ref[Customer]

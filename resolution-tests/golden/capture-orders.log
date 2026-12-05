@@ -1,0 +1,11 @@
+plain entry point:       u: 1 slot marker(s) of expanded paths, 0 other use(s) of the parameter
+transparent entry point: u: 1 slot marker(s) of expanded paths, 0 other use(s) of the parameter
+a transparent macro:     u: 0 slot marker(s) of expanded paths, 1 other use(s) of the parameter
+plain:       select t0 from User t0 where t0.home.street = ? order by t0.addresses[*].city asc [s]
+transparent: select t0 from User t0 where t0.home.street = ? order by t0.addresses[*].city asc [s]
+ok   plain and transparent entry points capture the same paths
+ok   plain and transparent entry points capture the same slots
+ok   two parameters: plain and transparent agree
+plain outside, transparent inside: select t0 from User t0 where exists (select t1 from Order t1 where t1.customer.id = t0.id) []
+transparent outside, plain inside: select t0 from User t0 where exists (select t1 from Order t1 where t1.customer.id = t0.id) []
+ok   nested plain and transparent entry points capture the same paths

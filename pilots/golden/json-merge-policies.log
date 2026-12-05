@@ -1,0 +1,14 @@
+lenient (the recommended defaults of 13.4):
+merge: ok, 3 write actions
+  note  $.label: ignored, read-only
+  note  $.name: ignored, bound to another property; never unbound
+  note  $.tags: null clears the collection
+  note  $.shoeSize: ignored, no such property
+  name From the directory (bound true), nick bobby, form bobby, phone None, tags [], email ann@example.org (missing key)
+strict:
+merge: rejected, 0 write actions
+  error $.label: read-only
+  error $.name: bound to another property; never unbound
+  error $.tags: null for a collection
+  error $.shoeSize: no such property
+  name From the directory (bound true), nick ann, form ann, phone Some(555), tags [a, b], email ann@example.org (missing key)

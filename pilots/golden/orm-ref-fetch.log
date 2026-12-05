@@ -1,0 +1,7 @@
+Order.customer: customer (load Customer)
+Order.lines[*].product.get.manufacturer: lines -> [*] -> product (load Product) -> manufacturer (load Manufacturer)
+loads: 7
+order 1 of Ann: 2 x Pen by Acme, 1 x Ink by Inkwell
+order 2 of Bob: 5 x Pen by Acme
+loads on a second run: 0
+a plan without lines: loads 1, the line's product loaded: false

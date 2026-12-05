@@ -1,0 +1,9 @@
+#1 set("a") over "a" returned
+#2 p ("a", "b") get="b"
+#3 p invalidated
+#4 set("b") returned
+#5 p ("b", "bc") get="bc"
+#6 p invalidated
+#7 modify(_ + "c") returned
+#8 ok unobserved.get = 1
+#9 ok toString = "Property(bc)"

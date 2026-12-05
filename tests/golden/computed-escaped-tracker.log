@@ -1,0 +1,4 @@
+#1 ok c.get = 1
+#2 ok p()(using escaped) threw PropertyException: A tracked read of Property(1) through a closed tracker: the tracker of computed(1) escaped its evaluation (5.4)
+#3 ok c2.get = 1
+#4 ok forcing a lazy collection built in the body threw PropertyException: A tracked read of Property(1) through a closed tracker: the tracker of computed(1) escaped its evaluation (5.4)

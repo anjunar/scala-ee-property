@@ -1,0 +1,10 @@
+#1 early (0, 2) get=2
+#2 late (1, 2) get=2
+#3 early (2, 3) get=3
+#4 late (2, 3) get=3
+#5 registrar (2, 3) registers D
+#6 p.set(3) returned (D not called in that delivery)
+#7 early (3, 4) get=4
+#8 late (3, 4) get=4
+#9 D (3, 4)
+#10 early G2 ok: last event carried 4

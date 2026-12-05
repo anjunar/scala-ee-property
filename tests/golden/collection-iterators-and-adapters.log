@@ -1,0 +1,18 @@
+#1 it.next() 1
+#2 ok it.next() after list.add threw ConcurrentModificationException
+#3 an operation that changes nothing does not disturb an iterator: [1, 2, 3]
+#4 asSeq [1, 2, 3] sum 6
+#5 asSeq is live: [1, 2, 3, 4] length 4
+#6 asSeq is a mutable.Seq: false
+#7 ok asSeq.foreach adding to the list threw ConcurrentModificationException
+#8 list [1, 2, 3, 4, 9]
+#9 addAll(asSeq) [1, 2, 3, 4, 9, 1, 2, 3, 4, 9]; the snapshot taken before is [1, 2, 3, 4, 9]
+#10 insertAll(1, asSeq.take(2)) [1, 1, 2, 2, 3, 4, 9, 1, 2, 3, 4, 9]
+#11 ok set iterator after add threw ConcurrentModificationException
+#12 asSet is live: contains(a) false size 2; a mutable.Set: false
+#13 ok set events for addAll(asSet) and setAll(asSet) = 0
+#14 ok map iterator after put threw ConcurrentModificationException
+#15 asMap is live: [("a",1), ("b",2), ("c",3)]; a mutable.Map: false
+#16 ok map events for putAll(asMap) and setAll(asMap) = 0
+#17 map Map("a" -> 1, "b" -> 2, "c" -> 3)
+#18 ok context empty at the end = true

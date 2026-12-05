@@ -1,0 +1,36 @@
+--- JVM
+platform vm=Java HotSpot(TM) 64-Bit Server VM
+natural(NaN, NaN)                   = true
+natural(Some(NaN), Some(NaN))       = false
+natural(List(NaN), List(NaN))       = false
+natural(Map(a->NaN), Map(a->NaN))   = false
+LinkedHashSet add(NaN) twice: size=2 contains=false remove=false
+LinkedHashMap put(NaN) twice: size=2 get=None
+LinkedHashMap order after remove+put k3: k0 k1 k2 k4 k5 k6 k7 k8 k9 k3
+--- Scala.js
+platform scala-js
+natural(NaN, NaN)                   = true
+natural(Some(NaN), Some(NaN))       = false
+natural(List(NaN), List(NaN))       = false
+natural(Map(a->NaN), Map(a->NaN))   = false
+LinkedHashSet add(NaN) twice: size=2 contains=false remove=false
+LinkedHashMap put(NaN) twice: size=2 get=None
+LinkedHashMap order after remove+put k3: k0 k1 k2 k4 k5 k6 k7 k8 k9 k3
+--- Scala Native
+platform vm=Scala Native
+natural(NaN, NaN)                   = true
+natural(Some(NaN), Some(NaN))       = true
+natural(List(NaN), List(NaN))       = true
+natural(Map(a->NaN), Map(a->NaN))   = true
+LinkedHashSet add(NaN) twice: size=1 contains=true remove=true
+LinkedHashMap put(NaN) twice: size=1 get=Some(b)
+LinkedHashMap order after remove+put k3: k0 k1 k2 k4 k5 k6 k7 k8 k9 k3
+--- native image
+platform vm=Substrate VM
+natural(NaN, NaN)                   = true
+natural(Some(NaN), Some(NaN))       = true
+natural(List(NaN), List(NaN))       = true
+natural(Map(a->NaN), Map(a->NaN))   = true
+LinkedHashSet add(NaN) twice: size=1 contains=true remove=true
+LinkedHashMap put(NaN) twice: size=1 get=Some(b)
+LinkedHashMap order after remove+put k3: k0 k1 k2 k4 k5 k6 k7 k8 k9 k3

@@ -1,0 +1,10 @@
+#1 JavaFX writes a bound property
+#2 report: BoundPropertyException
+#3 model "source", bridge "source"
+#4 JavaFX writes 13, a model listener throws
+#5 report: Boom(13)
+#6 model 13, bridge 13
+#7 uncaught on the writer's thread: Boom(7)
+#8 p.set(1) with a throwing JavaFX listener: no exception
+#9 p.set(2) on another thread: IllegalStateException suppressed=[IllegalStateException]; model 2, observable 1, bridge 1
+#10 JavaFX writes 3 on another thread: uncaught on the worker: IllegalStateException; model 2, bridge 3

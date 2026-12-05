@@ -1,0 +1,3 @@
+#1 ok bind keeps its original and cleanup failures threw Boom(40) suppressed=[Boom(39), Boom(41)]
+#2 ok target.isBound = false
+#3 ok target.get (last good value) = 2

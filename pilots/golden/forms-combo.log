@@ -1,0 +1,14 @@
+Flag:
+  single, a picked: selection [a], value Property(Some(a)), display a
+  single, value set to b by the model: selection [b], value Property(Some(b)), display b; validations 2
+  multiple, [c, d] loaded: selection [c], value Property(Some(c)), display c
+  multiple, e picked: selection [c, e], value Property(Some(c)), display c, e
+  multiple, c picked again (removed): selection [e], value Property(Some(e)), display e
+  multiple, value cleared by the model: selection [], value Property(None), display (none); validations 3
+Replaced:
+  single, a picked: selection [a], value Property(Some(a)), display a
+  single, value set to b by the model: selection [b], value Property(Some(b)), display b; validations 2
+  multiple, [c, d] loaded: selection [c, d], value Property(Some(c)), display c, d
+  multiple, e picked: selection [c, d, e], value Property(Some(c)), display c, d, e
+  multiple, c picked again (removed): selection [d, e], value Property(Some(d)), display d, e
+  multiple, value cleared by the model: selection [], value Property(None), display (none); validations 3

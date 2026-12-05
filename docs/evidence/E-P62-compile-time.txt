@@ -1,0 +1,71 @@
+E-P62: phase 6c, criterion (11) of docs/ARCHITECTURE.md 23.10 (A-P12): the compile time of a file with 100 queries in
+the lambda form, on Scala 3.10.1 and 3.9.0.
+Date: 2026-12-05. Machine: Windows 11, Intel i7-14700KF, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1, the compiler run on
+HotSpot's default JIT), sbt 2.1.2.
+
+Command (PowerShell):
+  spikes/compile-time/run.ps1 -Repo . -ScratchRepo <copy>/consumer-repo -Work <scratch>/compile-time
+<copy>/consumer-repo is the private file repository that spikes/scala-next-consumer/run.ps1 published the path
+artifact to, built with Scala 3.9.0 as 1.1.0-scratch (E-P61); nothing is read from or written to ~/.ivy2/local. The
+script copies spikes/compile-time to the work directory and runs `sbt --server -batch "measure/run <sources>"` with
+CONSUMER_SCALA=3.10.1, then 3.9.0; measure.Measure (spikes/compile-time/measure/) generates Queries.scala, 100 queries
+in five shapes of four or five captured paths each, the selected root included (navigation, a chain of two
+references, each on a java.util.Set, eachKey and eachValue on a java.util.Map, sameAs between two paths), and compiles
+sources/Model.scala and sources/Dsl.scala (the JPQL pilot's lambda form without its renderer) without and with it:
+  cold: a new JVM per compilation (dotty.tools.dotc.Main), five alternating rounds;
+  warm: in the measuring JVM, three warm-up rounds of both, then ten alternating rounds.
+The first attempt failed: the generated file lacked `import com.anjunar.scalaee.property.path.*`, so each, eachKey
+and eachValue were not found (40 errors); the generator was fixed. The two runs below followed. During run 1 an
+unrelated file search ran for about two minutes (at the end of 3.10.1 and the start of 3.9.0); run 2 was repeated
+without it. Other sessions' processes on the machine were not stopped, so single values vary (run 2: 11557 ms, 5887 ms);
+the medians are stable.
+
+Summary (medians):
+                   cold: without, with, added        warm: without, with, added     class files of the queries
+  run 1, 3.10.1    2295, 6819, +4524 ms              262, 1476, +1214 ms            51797 B (517 B per query)
+  run 1, 3.9.0     2303, 7275, +4972 ms              276, 1435, +1159 ms            51797 B
+  run 2, 3.10.1    2279, 6378, +4099 ms              232, 1313, +1081 ms            51797 B
+  run 2, 3.9.0     2276, 7213, +4937 ms              313, 1805, +1492 ms            51797 B
+100 queries of four or five paths add 4.1 to 5.0 s to a cold compilation and 1.1 to 1.5 s to a warm one, about 11 to
+15 ms per query warm; 517 bytes of class file per query on both versions.
+
+=== run 1
+measure with 3.10.1: exit 0
+compiler 3.10.1, JVM 25.0.4.1
+cold, a new JVM per compilation (ms): model and DSL 2643, 2295, 2279, 2558, 2242; with 100 queries 7644, 6678, 6611, 7100, 6819
+cold medians: 2295 ms and 6819 ms; 100 queries add 4524 ms
+warm, in one JVM after three rounds (ms): model and DSL 469, 316, 447, 276, 262, 256, 241, 209, 198, 202; with 100 queries 2170, 1899, 2303, 1479, 1476, 1260, 1253, 1202, 1206, 1171
+warm medians: 262 ms and 1476 ms; 100 queries add 1214 ms
+the queries' class files: 2 files, 51797 bytes (517 bytes per query)
+measure with 3.9.0: exit 0
+compiler 3.9.0, JVM 25.0.4.1
+cold, a new JVM per compilation (ms): model and DSL 2394, 2307, 2270, 2288, 2303; with 100 queries 7275, 7439, 7189, 7228, 8199
+cold medians: 2303 ms and 7275 ms; 100 queries add 4972 ms
+warm, in one JVM after three rounds (ms): model and DSL 343, 315, 276, 280, 279, 267, 252, 236, 221, 224; with 100 queries 1832, 1735, 1617, 1574, 1435, 1400, 1393, 1335, 1434, 1390
+warm medians: 276 ms and 1435 ms; 100 queries add 1159 ms
+the queries' class files: 2 files, 51797 bytes (517 bytes per query)
+
+=== run 2
+measure with 3.10.1: exit 0
+compiler 3.10.1, JVM 25.0.4.1
+cold, a new JVM per compilation (ms): model and DSL 2279, 2211, 2225, 2861, 2757; with 100 queries 6378, 6214, 6361, 8037, 11557
+cold medians: 2279 ms and 6378 ms; 100 queries add 4099 ms
+warm, in one JVM after three rounds (ms): model and DSL 327, 257, 262, 263, 232, 231, 220, 217, 223, 208; with 100 queries 1677, 1535, 1415, 1337, 1286, 1313, 1265, 1198, 1185, 1153
+warm medians: 232 ms and 1313 ms; 100 queries add 1081 ms
+the queries' class files: 2 files, 51797 bytes (517 bytes per query)
+measure with 3.9.0: exit 0
+compiler 3.9.0, JVM 25.0.4.1
+cold, a new JVM per compilation (ms): model and DSL 2534, 2988, 2208, 2261, 2276; with 100 queries 7274, 7182, 7213, 6968, 8630
+cold medians: 2276 ms and 7213 ms; 100 queries add 4937 ms
+warm, in one JVM after three rounds (ms): model and DSL 343, 340, 291, 596, 283, 262, 1398, 313, 245, 217; with 100 queries 1874, 1805, 1889, 1606, 1566, 2112, 5887, 1649, 1397, 1343
+warm medians: 313 ms and 1805 ms; 100 queries add 1492 ms
+the queries' class files: 2 files, 51797 bytes (517 bytes per query)
+
+=== the five shapes (spikes/compile-time/measure/src/main/scala/measure/Measure.scala), query i of shape i mod 5
+  private val shapes = Vector(
+    (i: Int) => s"""query[Commission] { c => select(c).where(c.status === CommissionStatus.Open).where(c.buyer.name like "A$i%").orderBy(c.price.desc) }""",
+    (i: Int) => s"""query[Commission] { c => select(c).where(c.price gt ${i}L).where(c.seller.manager.name === "m$i").orderBy(c.title.asc) }""",
+    (i: Int) => s"""query[Commission] { c => select(c).where(c.tags.each.label === "t$i").where(c.buyer sameAs c.seller).orderBy(c.id.asc) }""",
+    (i: Int) => s"""query[Commission] { c => select(c).where(c.attributes.eachKey === "k$i").where(c.attributes.eachValue === "v").orderBy(c.buyer.email.desc) }""",
+    (i: Int) => s"""query[Person] { p => select(p).where(p.manager.manager.name like "B$i%").where(p.email === "e$i").orderBy(p.id.desc) }"""
+  )

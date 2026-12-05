@@ -1,0 +1,9 @@
+#1 p1 (1) throws StackOverflowError
+#2 batch { p1.set(1); p2.set(1) } threw StackOverflowError
+#3 ok context empty after the fatal error = true
+#4 p2 (0, 2) get=2
+#5 p2's kept change was delivered with the next write
+#6 batch { p3.set(1); throw OutOfMemoryError } threw OutOfMemoryError
+#7 ok context empty after the fatal body = true
+#8 p3 (0, 2) get=2
+#9 p2 G2 ok: last event carried 2

@@ -1,0 +1,7 @@
+#1 ok ls(0).add(0) threw PropagationLimitException; names the drain limit: true
+#2 ok listener calls = 101100
+#3 ok context empty after the stop = true
+#4 the drain stopped before delivering ls(1000) again; its log retains 1 entries
+#5 ok listener calls after the next write to the stopped list = 101101
+#6 ok steps in that delivery (the kept add and the new one) = 2
+#7 ok ls(stopped) retains no log entry = 0

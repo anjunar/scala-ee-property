@@ -1,0 +1,6 @@
+#1 observables: true, 7 (double 7.0), 1099511627776, 0.25 (int 0)
+#2 bound JavaFX properties: disable true, width 9.0
+#3 controls adopted: false, 9, 1099511627776, 0.25
+#4 models after JavaFX writes: true, 11, 5, 0.75
+#5 controls after model writes: false, 12, 6, 1.5
+#6 ok: both directions

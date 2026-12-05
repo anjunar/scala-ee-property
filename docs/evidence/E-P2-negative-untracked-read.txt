@@ -1,0 +1,7 @@
+Compiling project (Scala 3.9.0, JVM (25))
+[error] .\spikes/platform-semantics/negative/UntrackedRead.scala:19:17
+[error] A tracked read `p()` is only possible inside `computed { ... }`; use `p.get` for an untracked read.
+[error]   println(name()) // must not compile
+[error]                 ^
+Error compiling project (Scala 3.9.0, JVM (25))
+Compilation failed

@@ -1,0 +1,5 @@
+#1 a's listener corrected through b: a=0 b=0
+#2 a (0, -5) get=0
+#3 a (-5, 0) get=0
+#4 a G2 ok: last event carried 0
+#5 b G2 ok: last event carried 0

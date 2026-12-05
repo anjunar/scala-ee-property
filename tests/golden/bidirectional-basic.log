@@ -1,0 +1,8 @@
+#1 a ("a", "b") get="b"
+#2 a ("b", "x") get="x"
+#3 b ("b", "x") get="x"
+#4 b ("x", "y") get="y"
+#5 a ("x", "y") get="y"
+#6 a.set("y") returned (equal: suppressed)
+#7 a ("y", "z") get="z"
+#8 ok b.get after closing = "y"

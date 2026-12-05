@@ -1,0 +1,18 @@
+ok   name: instance is the person's own property
+  listener on person.name: '' -> 'Ann'
+person.name.get after the logical set: Ann
+ok   nick (a var): writable through the holder
+ok   nick: the var still holds the same holder after the logical set
+person.nick.get: annie
+revision (read-only declared, writable instance): writable(p) = None, get = 0
+revision.set(p, 1) threw UnsupportedOperationException: revision is read-only (12.4)
+  listener on total: 0 -> 1
+total after person.increment(): 1
+label (def): stable = false, two reads give the same holder: false, get = Ann!
+shout (lazy val): stable = true, two reads give the same holder: true, get = ANN
+fullName: Ann (0)
+nested (a holder of a holder): value type Property[Int], value is the inner holder: true
+alias bound to name: isBound = true, get = Ann
+alias.set(p, "x") while bound threw BoundPropertyException: Property(Ann) is bound; unbind it first (9.1)
+alias after closing the binding: isBound = false
+revision.isBound (read-only): false

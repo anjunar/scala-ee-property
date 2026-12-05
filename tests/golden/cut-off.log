@@ -1,0 +1,6 @@
+#1 view ("empty", "filled") get="filled"
+#2 ok flag runs = 4
+#3 ok view runs (not re-run for keystrokes that leave flag unchanged) = 2
+#4 text.set("abcd") returned (map unchanged: no event)
+#5 view ("filled", "empty") get="empty"
+#6 map (true, false) get=false

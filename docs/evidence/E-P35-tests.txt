@@ -1,0 +1,191 @@
+E-P35: phase 3, every test on Scala 3.9.0 after the phase 3 build changes, 2026-12-04: the core's suites (JVM, Node.js) and the resolution engine's (JVM, Node.js).
+Command (PowerShell): sbt --client "scalaEePropertyTests/testFull; scalaEePropertyTestsJS/testFull; scalaEePropertyResolutionTests/testFull; scalaEePropertyResolutionTestsJS/testFull; forbiddenApiCheck; resolutionForbiddenApiCheck; conformanceCheck; nativeLinkCheck; resolutionCheck"
+
+com.anjunar.scalaee.property.FatalSuite:
+  + a StackOverflowError while marking from a scalar write resets the context (8.7, L-P1)
+  + a StackOverflowError while marking from a list write resets the context (8.7, L-P1)
+  + a StackOverflowError while marking from a set write resets the context (8.7, L-P1)
+  + a StackOverflowError while marking from a map write resets the context (8.7, L-P1)
+com.anjunar.scalaee.property.CoreSuite:
+  + the version moves on effective writes only (5.1, 6.3)
+  + a write nobody observes starts no drain (6.3, B-P2)
+  + a cold derived value holds no subscription; registering makes the chain hot, closing cold (L-P2, 5.3)
+  + closing the only observer of a computed cycle releases its sources (L-P2, 5.3)
+  + a computed cycle keeps its sources while another observer can recover (L-P2, 5.3)
+  + an unobserved bound property is cold: the source holds no reference to it (9.1)
+  + marking stops at a dependent that is already invalid (B-P10, 5.5)
+  + a cold derived value is not re-evaluated when no dependency changed (B-P9, R-P10)
+  + cut-off: a dependent is not re-evaluated when its dependency's value did not change (5.3)
+  + dependencies are deduplicated and follow the last evaluation (5.4)
+  + the node queue is first in, first out and skips stale entries (5.2, 5.6)
+  + a set-aside observable is not delivered when queued again in the same drain (8.6, Q-P36)
+  + a listener failure leaves the context empty and the value stored (8.7)
+  + a fatal batch retains delivery beyond an invalid intermediate node (8.6, 8.7)
+  + a fatal derived evaluation retains the interrupted delivery (8.6, 8.7)
+  + a fatal listener preserves the baselines of listeners already called (8.2, 8.7)
+  + the carrier is the first throwable that accepts suppressed ones (8.7)
+  + Equality.natural: == with NaN equal to NaN (6.2, ADR-P04)
+  + Subscriptions drops members closed on their own when it grows (L-P5)
+  + a closed listener is removed from the record array at once (8.8, L-P3)
+  + observe removes its registration if its outermost drain fails (10.2, L-P3)
+  + bind preserves its drain failures if unbinding also fails (8.7, 9.1)
+  + skipPending moves the baseline to the current state (10.4)
+  + a collection logs only while it has change listeners, and keeps no entry after a delivery (5.9)
+  + a write to an unobserved collection starts no drain (6.3, B-P2)
+  + listeners with the same baseline share one folded change; others get their own (5.9, 8.2)
+  + a set-aside collection keeps the log its listeners' baselines need, then delivers it (8.6)
+  + an operation that changes nothing does not count as a modification (7.2)
+  + netRemoved and netInserted are the multiset differences, in order, also for large changes (7.3)
+com.anjunar.scalaee.property.LeakSuite:
+  + a cold computed value is unreachable once the program drops it (L-P2, 21.3)
+  + an unobserved bound property is unreachable once the program drops it, without unbind (9.1, 21.3)
+  + a chain that was hot and became cold is unreachable once dropped (5.3, L-P2)
+  + a closed listener is unreachable from its property (L-P3, 8.8)
+  + a partner of a closed bidirectional binding is unreachable once dropped (9.2)
+  + an element removed from observed collections is unreachable once delivered: the log is trimmed (5.9, 17.4)
+  + the propagation context holds nothing between operations (L-P1)
+example.ClosedHierarchyCompileSuite:
+  + ReadOnlyProperty cannot be implemented outside the core (ADR-P02)
+  + Observable cannot be implemented outside the core (ADR-P02)
+com.anjunar.scalaee.property.PropagationPropertySuite:
+  + G1, G2, no closed listener called, derived values equal the oracle, no glitches
+example.NegativeCompileSuite:
+  + an untracked read p() outside computed does not compile (5.4)
+  + Tracking cannot be implemented outside the core (5.4)
+  + Property is final and its constructor private (ADR-P02)
+  + a tracked read through a Tracking outside a body compiles only with an explicit Tracking (5.4)
+com.anjunar.scalaee.property.CollectionItemPropertySuite:
+  + equal but distinct instances: mirrors by instance, net changes by the list's equality, G2, no retained log
+com.anjunar.scalaee.property.CollectionPropertySuite:
+  + mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log
+[info] passed: total 8, failed 0, errors 0, passed 8, cached 0
+[info] passed: total 8, failed 0, errors 0, passed 8, cached 0
+com.anjunar.scalaee.property.CollectionItemPropertySuite:
+example.ClosedHierarchyCompileSuite:
+  + ReadOnlyProperty cannot be implemented outside the core (ADR-P02)
+  + Observable cannot be implemented outside the core (ADR-P02)
+com.anjunar.scalaee.property.CoreSuite:
+  + the version moves on effective writes only (5.1, 6.3)
+  + a write nobody observes starts no drain (6.3, B-P2)
+  + a cold derived value holds no subscription; registering makes the chain hot, closing cold (L-P2, 5.3)
+  + closing the only observer of a computed cycle releases its sources (L-P2, 5.3)
+  + a computed cycle keeps its sources while another observer can recover (L-P2, 5.3)
+  + an unobserved bound property is cold: the source holds no reference to it (9.1)
+  + marking stops at a dependent that is already invalid (B-P10, 5.5)
+  + a cold derived value is not re-evaluated when no dependency changed (B-P9, R-P10)
+  + cut-off: a dependent is not re-evaluated when its dependency's value did not change (5.3)
+  + dependencies are deduplicated and follow the last evaluation (5.4)
+example.NegativeCompileSuite:
+  + the node queue is first in, first out and skips stale entries (5.2, 5.6)
+  + a set-aside observable is not delivered when queued again in the same drain (8.6, Q-P36)
+  + a listener failure leaves the context empty and the value stored (8.7)
+  + a fatal batch retains delivery beyond an invalid intermediate node (8.6, 8.7)
+  + an untracked read p() outside computed does not compile (5.4)
+  + a fatal derived evaluation retains the interrupted delivery (8.6, 8.7)
+  + a fatal listener preserves the baselines of listeners already called (8.2, 8.7)
+  + Tracking cannot be implemented outside the core (5.4)
+  + the carrier is the first throwable that accepts suppressed ones (8.7)
+  + Equality.natural: == with NaN equal to NaN (6.2, ADR-P04)
+  + Property is final and its constructor private (ADR-P02)
+  + Subscriptions drops members closed on their own when it grows (L-P5)
+  + a tracked read through a Tracking outside a body compiles only with an explicit Tracking (5.4)
+  + a closed listener is removed from the record array at once (8.8, L-P3)
+  + observe removes its registration if its outermost drain fails (10.2, L-P3)
+  + bind preserves its drain failures if unbinding also fails (8.7, 9.1)
+  + skipPending moves the baseline to the current state (10.4)
+  + a collection logs only while it has change listeners, and keeps no entry after a delivery (5.9)
+  + a write to an unobserved collection starts no drain (6.3, B-P2)
+  + listeners with the same baseline share one folded change; others get their own (5.9, 8.2)
+  + a set-aside collection keeps the log its listeners' baselines need, then delivers it (8.6)
+com.anjunar.scalaee.property.PropagationPropertySuite:
+  + an operation that changes nothing does not count as a modification (7.2)
+  + netRemoved and netInserted are the multiset differences, in order, also for large changes (7.3)
+com.anjunar.scalaee.property.CollectionPropertySuite:
+  + equal but distinct instances: mirrors by instance, net changes by the list's equality, G2, no retained log
+  + G1, G2, no closed listener called, derived values equal the oracle, no glitches
+  + mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log
+[info] passed: total 6, failed 0, errors 0, passed 6, cached 0
+[info] passed: total 6, failed 0, errors 0, passed 6, cached 0
+com.anjunar.scalaee.property.resolution.ConcurrentResolutionSuite:
+  + threads resolving one class at once get the same model (12.4, caching and threads)
+com.anjunar.scalaee.property.resolution.PropertyResolverSuite:
+  + addresses is list, writable, stable (12.3, 12.4)
+  + age is scalar, writable, stable (12.3, 12.4)
+  + alias is scalar, writable, stable (12.3, 12.4)
+  + display is plain, read-only, unstable (12.3, 12.4)
+  + fullName is scalar, read-only, stable (12.3, 12.4)
+  + home is scalar, writable, stable (12.3, 12.4)
+  + label is scalar, read-only, unstable (12.3, 12.4)
+  + many is plain, read-only, stable (12.3, 12.4)
+  + maybe is scalar, writable, stable (12.3, 12.4)
+  + modifiedBy is scalar, writable, stable (12.3, 12.4)
+  + name is scalar, writable, stable (12.3, 12.4)
+  + nested is scalar, writable, stable (12.3, 12.4)
+  + nick is scalar, writable, stable (12.3, 12.4)
+  + optional is plain, read-only, stable (12.3, 12.4)
+  + plain is plain, writable, stable (12.3, 12.4)
+  + revision is scalar, read-only, stable (12.3, 12.4)
+  + roles is set, writable, stable (12.3, 12.4)
+  + scores is map, writable, stable (12.3, 12.4)
+  + shout is scalar, read-only, stable (12.3, 12.4)
+  + tags is list, read-only, stable (12.3, 12.4)
+  + total is scalar, read-only, stable (12.3, 12.4)
+  + orNull (a union with Null) is plain and never guessed (12.3)
+  + a member Reflection cannot read (a context function type, Refl. R112) is plain, never a holder (12.4)
+  + a private holder is not described; its read-only view is the logical property (12.3)
+  + writability follows the declared type, not the member: a val holder is writable, a var is never assigned (12.4)
+  + a generic member is reported as Reflection gives it: a type parameter on Box, Int on IntBox (12.3)
+  + Scalar.set rejects a value of a wrong, checkable class and stores nothing (12.4)
+  + describe prints a header and one line per member (phase 3, criterion 2)
+[info] passed: total 2, failed 0, errors 0, passed 2, cached 0
+[info] passed: total 2, failed 0, errors 0, passed 2, cached 0
+com.anjunar.scalaee.property.resolution.PropertyResolverSuite:
+  + addresses is list, writable, stable (12.3, 12.4)
+  + age is scalar, writable, stable (12.3, 12.4)
+  + alias is scalar, writable, stable (12.3, 12.4)
+  + display is plain, read-only, unstable (12.3, 12.4)
+  + fullName is scalar, read-only, stable (12.3, 12.4)
+  + home is scalar, writable, stable (12.3, 12.4)
+  + label is scalar, read-only, unstable (12.3, 12.4)
+  + many is plain, read-only, stable (12.3, 12.4)
+  + maybe is scalar, writable, stable (12.3, 12.4)
+  + modifiedBy is scalar, writable, stable (12.3, 12.4)
+  + name is scalar, writable, stable (12.3, 12.4)
+  + nested is scalar, writable, stable (12.3, 12.4)
+  + nick is scalar, writable, stable (12.3, 12.4)
+  + optional is plain, read-only, stable (12.3, 12.4)
+  + plain is plain, writable, stable (12.3, 12.4)
+  + revision is scalar, read-only, stable (12.3, 12.4)
+  + roles is set, writable, stable (12.3, 12.4)
+  + scores is map, writable, stable (12.3, 12.4)
+  + shout is scalar, read-only, stable (12.3, 12.4)
+  + tags is list, read-only, stable (12.3, 12.4)
+  + total is scalar, read-only, stable (12.3, 12.4)
+  + orNull (a union with Null) is plain and never guessed (12.3)
+  + a member Reflection cannot read (a context function type, Refl. R112) is plain, never a holder (12.4)
+  + a private holder is not described; its read-only view is the logical property (12.3)
+  + writability follows the declared type, not the member: a val holder is writable, a var is never assigned (12.4)
+  + a generic member is reported as Reflection gives it: a type parameter on Box, Int on IntBox (12.3)
+  + Scalar.set rejects a value of a wrong, checkable class and stores nothing (12.4)
+  + describe prints a header and one line per member (phase 3, criterion 2)
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+[info] result: PASS (2 violations; at least one expected)
+[info] result: PASS (0 violations)
+[info] result: PASS (0 violations)
+[info] [conformance] jvm: 90 scenarios (1 with per-platform golden files), 885 lines, identical to the golden files
+[info] [conformance] js-fastLinkJS: 90 scenarios (1 with per-platform golden files), 885 lines, identical to the golden files
+[info] [conformance] js-fullLinkJS: 90 scenarios (1 with per-platform golden files), 885 lines, identical to the golden files
+[info] [conformance] native-image: 90 scenarios (1 with per-platform golden files), 884 lines, identical to the golden files
+[info] [conformance] raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS (the [per-platform] scenarios differ by design)
+[info] [conformance] result: PASS
+[info] [native] scala-native: 90 scenarios (1 with per-platform golden files), 884 lines, identical to the golden files
+[info] [native] result: PASS
+[info] [conformance] jvm: 8 scenarios (0 with per-platform golden files), 94 lines, identical to the golden files
+[info] [conformance] js-fastLinkJS: 8 scenarios (0 with per-platform golden files), 94 lines, identical to the golden files
+[info] [conformance] js-fullLinkJS: 8 scenarios (0 with per-platform golden files), 94 lines, identical to the golden files
+[info] [conformance] native-image: 8 scenarios (0 with per-platform golden files), 94 lines, identical to the golden files
+[info] [conformance] raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS, native-image (the [per-platform] scenarios differ by design)
+[info] [conformance] result: PASS
+
+tests passed: 144, failed: 0

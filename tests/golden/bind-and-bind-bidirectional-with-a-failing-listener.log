@@ -1,0 +1,7 @@
+#1 target.bind(source) threw Boom(8)
+#2 ok target.isBound = false
+#3 ok target.get (kept) = 1
+#4 ok target.get after source.set(5) = 1
+#5 a.bindBidirectional(b) threw Boom(10)
+#6 ok a.get (adopted, kept) = 1
+#7 ok a.get after b.set(2) (binding closed) = 1

@@ -1,0 +1,33 @@
+# E-P17: unit, property-based and negative-compile tests on Scala.js (Node.js 26.4.0, fastLinkJS), phase 1 (2026-12-03)
+# the same command (colour codes removed; the leak tests are JVM-only)
+
+[info] [scalaEePropertyTestsJS] compiling 2 Scala sources to C:\Users\Patrick\IdeaProjects\scala-ee-property\target\out\sjs1\scala-3.9.0\scala-ee-property-tests\test-classes ...
+[info] [scalaEePropertyTestsJS] done compiling
+example.ClosedHierarchyCompileSuite:
+  + ReadOnlyProperty cannot be implemented outside the core (ADR-P02) 0.001s
+com.anjunar.scalaee.property.CoreSuite:
+  + the version moves on effective writes only (5.1, 6.3) 0.001s
+  + a write nobody observes starts no drain (6.3, B-P2) 0.001s
+  + a cold derived value holds no subscription; registering makes the chain hot, closing cold (L-P2, 5.3) 0.000s
+  + an unobserved bound property is cold: the source holds no reference to it (9.1) 0.000s
+  + marking stops at a dependent that is already invalid (B-P10, 5.5) 0.000s
+  + a cold derived value is not re-evaluated when no dependency changed (B-P9, R-P10) 0.000s
+  + cut-off: a dependent is not re-evaluated when its dependency's value did not change (5.3) 0.000s
+  + dependencies are deduplicated and follow the last evaluation (5.4) 0.000s
+  + the node queue is first in, first out and skips stale entries (5.2, 5.6) 0.001s
+  + a listener failure leaves the context empty and the value stored (8.7) 0.000s
+  + the carrier is the first throwable that accepts suppressed ones (8.7) 0.000s
+  + Equality.natural: == with NaN equal to NaN (6.2, ADR-P04) 0.000s
+  + Subscriptions drops members closed on their own when it grows (L-P5) 0.000s
+  + a closed listener is removed from the record array at once (8.8, L-P3) 0.001s
+  + skipPending moves the baseline to the current state (10.4) 0.000s
+example.NegativeCompileSuite:
+  + an untracked read p() outside computed does not compile (5.4) 0.002s
+  + Tracking cannot be implemented outside the core (5.4) 0.000s
+  + Property is final and its constructor private (ADR-P02) 0.000s
+  + a tracked read through a Tracking outside a body compiles only with an explicit Tracking (5.4) 0.000s
+com.anjunar.scalaee.property.PropagationPropertySuite:
+  + G1, G2, no closed listener called, derived values equal the oracle, no glitches 0.136s
+[info] passed: total 4, failed 0, errors 0, passed 4, cached 0
+[info] passed: total 4, failed 0, errors 0, passed 4, cached 0
+[success] elapsed time: 8 s, cache 63%, 12 disk cache hits, 7 onsite tasks

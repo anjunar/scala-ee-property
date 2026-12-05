@@ -1,0 +1,9 @@
+#1 None as a JavaFX value: null
+#2 Some("a") as a JavaFX value: "a"
+#3 null from JavaFX: model None, observable null
+#4 "b" from JavaFX: model Some("b")
+#5 None from the model: JavaFX null
+#6 a null in a Property[String] passes unchanged: null
+#7 followNullable: Some("x")
+#8 followNullable after null: None
+#9 follow passes a null unchanged: null

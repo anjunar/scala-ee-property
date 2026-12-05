@@ -1,0 +1,8 @@
+#1 before ("", "  Ann ") get="  Ann "
+#2 after ("", "  Ann ") get="Ann"
+#3 before ("  Ann ", "Ann") get="Ann"
+#4 after ("  Ann ", "Ann") get="Ann"
+#5 before G2 ok: last event carried "Ann"
+#6 after G2 ok: last event carried "Ann"
+#7 ok events of the listener before = 2
+#8 ok events of the listener after = 2

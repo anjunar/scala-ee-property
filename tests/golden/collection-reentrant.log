@@ -1,0 +1,18 @@
+#1 w1 [Inserted(2, ["b"])] -> ["a", "c", "b"]
+#2 sorter sees ["a", "c", "b"]
+#3 w2 [Inserted(2, ["b"])] -> ["a", "c", "b"]
+#4 w1 [Permuted(0, [0, 2, 1])] -> ["a", "b", "c"]
+#5 sorter sees ["a", "b", "c"]
+#6 w2 [Permuted(0, [0, 2, 1])] -> ["a", "b", "c"]
+#7 counts {Added("size", 3)}
+#8 w1 G2 ok: mirror ["a", "b", "c"]
+#9 w2 G2 ok: mirror ["a", "b", "c"]
+#10 w1 [Inserted(3, ["0"]), Inserted(0, ["z"])] -> ["z", "a", "b", "c", "0"]
+#11 sorter sees ["z", "a", "b", "c", "0"]
+#12 w2 [Inserted(3, ["0"]), Inserted(0, ["z"])] -> ["z", "a", "b", "c", "0"]
+#13 w1 [Permuted(0, [4, 1, 2, 3, 0])] -> ["0", "a", "b", "c", "z"]
+#14 sorter sees ["0", "a", "b", "c", "z"]
+#15 w2 [Permuted(0, [4, 1, 2, 3, 0])] -> ["0", "a", "b", "c", "z"]
+#16 counts {Replaced("size", 3, 5)}
+#17 w1 G2 ok: mirror ["0", "a", "b", "c", "z"]
+#18 w2 G2 ok: mirror ["0", "a", "b", "c", "z"]

@@ -1,0 +1,14 @@
+B-P5 after the phase 1 fixes, 2026-12-03
+JMH 1.37, Scala 3.9.0, HotSpot C2 on Oracle GraalVM JDK 25.0.4.1
+Two forks, five 1 s warm-up iterations and five 1 s measurement iterations per fork.
+
+Paired run
+Derived.baselineIntSetWithOneListener                     27.447 +/- 7.474 ns/op
+Derived.baselineIntSetWithOneListener:gc.alloc.rate.norm  approx. 10^-4 B/op
+Derived.bp5HotReevaluation                                49.492 +/- 5.655 ns/op
+Derived.bp5HotReevaluation:gc.alloc.rate.norm             approx. 10^-3 B/op
+
+The paired mean difference is 22.045 ns. The profiler reported effectively
+zero GC events for both rows. A preceding run of bp5HotReevaluation alone
+measured 63.275 +/- 37.468 ns/op and approximately 10^-3 B/op. These are spot
+measurements, with greater variability than the original E-P18 run.

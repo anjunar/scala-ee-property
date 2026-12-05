@@ -1,0 +1,8 @@
+#1 A (0, 1) calls B.skipPending()
+#2 C (0, 1) get=1
+#3 A (1, 2)
+#4 B (1, 2)
+#5 C (1, 2) get=2
+#6 C G2 ok: last event carried 2
+#7 batch with dbl's skipPending returned
+#8 dbl (10, 12)

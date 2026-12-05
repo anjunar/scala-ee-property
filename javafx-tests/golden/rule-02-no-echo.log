@@ -1,0 +1,22 @@
+#1 control.set("typed")
+#2 model "" -> "typed"
+#3 bridge changed "" -> "typed"
+#4 control changed "" -> "typed"
+#5 ok: the model has the typed text; the bridge's property changed once
+#6 control.set("  padded  ") with a model listener that trims
+#7 model "typed" -> "  padded  "
+#8 model "  padded  " -> "padded"
+#9 bridge changed "  padded  " -> "padded"
+#10 bridge changed "typed" -> "padded"
+#11 control changed "typed" -> "  padded  "
+#12 model "padded", bridge "padded", control "  padded  "
+#13 ok: the correction reached the bridge's property; the control bound with bindBidirectional keeps the typed text
+#14 text.set("model write") with a JavaFX listener that upper-cases
+#15 model "padded" -> "model write"
+#16 control changed "  padded  " -> "model write"
+#17 bridge changed "padded" -> "model write"
+#18 control changed "model write" -> "MODEL WRITE"
+#19 bridge changed "model write" -> "MODEL WRITE"
+#20 model "model write" -> "MODEL WRITE"
+#21 model "MODEL WRITE", bridge "MODEL WRITE", control "MODEL WRITE"
+#22 ok: the JavaFX listener's change reached the model

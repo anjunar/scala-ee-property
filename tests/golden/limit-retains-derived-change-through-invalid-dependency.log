@@ -1,0 +1,10 @@
+#1 ok the limit carries the listener failure threw PropagationLimitException suppressed=[Boom(42)]: Propagation limit (8.6): delivered 100 times in one drain and set aside: computed(102)
+#2 ok deliveries before the limit = 100
+#3 ok input after the limit = 101
+#4 ok deliveries after the next write = 101
+#5 ok the retained change starts from its last delivery = (102,202)
+#6 ok the batch body failure carries the limit and the listener failure threw Boom(43) suppressed=[PropagationLimitException, Boom(42)]
+#7 ok deliveries before the limit = 100
+#8 ok input after the limit = 101
+#9 ok deliveries after the next write = 101
+#10 ok the retained change starts from its last delivery = (102,202)

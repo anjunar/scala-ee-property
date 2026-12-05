@@ -1,0 +1,33 @@
+E-P57: the owner's decisions on the placement of paths and on Scala Native, 2026-12-05. A record, not an experiment.
+
+The independent review of section 23 (Claude Fable, effort max, nested session; findings in
+target/section23-review/findings.md) found two points that the delegation of E-P56 does not cover: F1, validation's
+accepted ADR-V08 (validation draft 0.8) forbids its core any dependency on the Property Framework and scans its sources
+for the package com.anjunar.scalaee.property, so a path type in the resolution engine is usable by
+scala-ee-validation-property only; and F2, the owner's request names Scala Native ("Mit identischer Semantik auf JVM,
+Scala Native und Scala.js"), while Q-P14 leaves the engine out of Scala Native. Both were checked here before asking:
+validation's ADR-V08 and its section 9.1 read in its working tree (draft 0.8); Reflection's build at 0edbb13 has
+Scala Native rows for its api and runtime, and ~/.ivy2/local holds scala-ee-reflection-api_native0.5_3 and
+scala-ee-reflection-runtime_native0.5_3 (0.1.0-SNAPSHOT).
+
+The owner was asked in a question dialog and answered (the questions and the chosen options verbatim, in German):
+
+Question 1: "F1, wo leben die Pfade? Validations angenommene ADR-V08 (Draft 0.8) verbietet ihrem Kern jede
+Abhängigkeit auf Property und scannt nach dem Paket com.anjunar.scalaee.property. Liegt PropertyPath im
+Resolution-Modul wie vorgeschlagen, kann nur scala-ee-validation-property ihn nutzen; Validations Kern mit
+dependency(_.start) und Path behielte sein eigenes Pfad-Modell."
+Chosen: "Eigenes Pfad-Artefakt (Empfohlen)": "Ein kleines Artefakt scala-ee-property-path, das nur von
+scala-ee-reflection-api abhängt: PropertyPath, Selektor-Makro, Capture-Protokoll. Das Resolution-Modul ergänzt
+resolve(path). Validations Kern könnte es nutzen, wenn Validation ADR-V08 lockert; die Anfrage geht über Q-P54, also
+erst mit deinem Okay. Ein Metamodell für die Familie, wie dein Auftrag es will."
+Not chosen: "Im Resolution-Modul lassen".
+
+Question 2: "F2, Scala Native: Dein Auftrag verlangt identische Semantik auf JVM, Scala Native und Scala.js.
+Entschieden ist bisher (Q-P14), dass das Resolution-Modul auf Scala Native nicht geplant ist. Reflections api und
+runtime gibt es inzwischen für Scala Native (lokal als native0.5 veröffentlicht). Was soll gelten?"
+Chosen: "Scala Native mitprüfen (Empfohlen)": "Pfade und ihre Auflösung bekommen eine Scala-Native-Zeile: gelinkt,
+ausgeführt, Log mit den Golden-Dateien verglichen, wie beim Kern; ohne Support-Versprechen. Q-P14 wird für das
+Resolution-Modul entsprechend erweitert."
+Not chosen: "Ich meinte Native Image" and "Ohne Scala Native".
+
+Recorded as Q-P56 (the placement) and Q-P57 (Scala Native) in 19.4, decided by the owner on 2026-12-05.

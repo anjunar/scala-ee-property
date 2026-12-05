@@ -1,0 +1,48 @@
+ok   entity, scalar member: V String, valueType String
+ok   scalar with .get: V String, valueType String
+ok   scalar of a described class: V Address, valueType Address
+ok   member after .get: V String, valueType String
+ok   Long: V Long, valueType Long
+ok   Boolean: V Boolean, valueType Boolean
+ok   a cycle: V User, valueType User
+ok   def holder: V String, valueType String
+ok   plain member: V String, valueType String
+ok   Option declared: V Option[Address], valueType Option[Address]
+ok   member through Option: V String, valueType String
+ok   Option in a holder: V Option[Address], valueType Option[Address]
+ok   member through a holder's Option: V String, valueType String
+ok   list holder: V ListProperty[Address], valueType ListProperty[Address]
+ok   list holder, element: V Address, valueType Address
+ok   set holder, element: V String, valueType String
+ok   read-only list holder, element: V String, valueType String
+ok   map holder: V MapProperty[String, Address], valueType MapProperty[String, Address]
+ok   map holder, key: V String, valueType String
+ok   map holder, value: V Address, valueType Address
+ok   closed table: java.util.List: V List[Address], valueType List[Address]
+ok   closed table: java.util.List, element: V Address, valueType Address
+ok   closed table: List, element: V String, valueType String
+ok   closed table: Map, key: V Int, valueType Int
+ok   closed table: Map, value: V Address, valueType Address
+ok   closed table, then Option: V Option[Address], valueType Option[Address]
+ok   holder held as a value: V Property[Int], valueType Property[Int]
+ok   holder held as a value, after .get: V Property[Int], valueType Property[Int]
+ok   union: V Property[String], valueType Property[String] | Null (equal: Scala without explicit nulls treats T | Null as T)
+ok   outside the closed table: V ArrayBuffer[Address], valueType ArrayBuffer[Address]
+ok   generic root, applied: V Address, valueType Address
+ok   generic root, list of T: V Address, valueType Address
+ok   generic root through a TypeToken in scope: V String, valueType String
+ok   bounded type parameter: V Long, valueType Long
+ok   inherited member: V Long, valueType Long
+ok   the root itself: V User, valueType User
+ok   wildcard scalar holder: V Animal, valueType Animal
+ok   wildcard scalar holder, member: V String, valueType String
+ok   wildcard list holder, element: V Animal, valueType Animal
+ok   wildcard map holder, value: V Animal, valueType Animal
+ok   wildcard Scala list, element: V Animal, valueType Animal
+ok   a covariant override with a holder: V String, valueType String
+ok   a class type parameter bound by the root: V Long, valueType Long
+ok   a type member bound by the root: V Long, valueType Long
+ok   bounded helper, an overridden member: V Any, an upper bound of valueType String
+ok   bounded helper, a class type parameter: V Any, an upper bound of valueType Long
+ok   bounded helper, a type member: V Any, an upper bound of valueType Long
+ok   a private holder of a class with PrivateAccess: V Int, valueType Int

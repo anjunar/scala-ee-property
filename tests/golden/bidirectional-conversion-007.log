@@ -1,0 +1,8 @@
+#1 ageText ("", "0") get="0"
+#2 ageText ("0", "007") get="007"
+#3 age (0, 7) get=7
+#4 ok ageText.get = "007"
+#5 age (7, 8) get=8
+#6 ageText ("007", "8") get="8"
+#7 ageText ("8", "08") get="08"
+#8 ok age.get = 8

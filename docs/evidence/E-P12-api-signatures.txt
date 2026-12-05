@@ -1,0 +1,8 @@
+--- JVM
+Compiling project (Scala 3.9.0, JVM (25))
+Compiled project (Scala 3.9.0, JVM (25))
+exit 0
+--- Scala.js
+Compiling project (Scala 3.9.0, Scala.js 1.22.0)
+Compiled project (Scala 3.9.0, Scala.js 1.22.0)
+exit 0

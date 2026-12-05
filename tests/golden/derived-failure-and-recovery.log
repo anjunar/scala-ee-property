@@ -1,0 +1,10 @@
+#1 d (10, 20)
+#2 d invalidated
+#3 d invalidated
+#4 a.set(-1) threw Boom(4)
+#5 d.get threw Boom(4)
+#6 d invalidated
+#7 a.set(-2) threw Boom(4)
+#8 d (20, 30)
+#9 d invalidated
+#10 the listener that last saw 20 received (20, 30)

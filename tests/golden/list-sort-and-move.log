@@ -1,0 +1,12 @@
+#1 w [Moved(0, 3)] -> ["b", "c", "d", "a"]
+#2 w [Moved(3, 0)] -> ["a", "b", "c", "d"]
+#3 w [Moved(1, 2)] -> ["a", "c", "b", "d"]
+#4 w [Moved(3, 1)] -> ["a", "d", "c", "b"]
+#5 words [Permuted(0, [1, 0, 5, 2, 3, 4])] -> ["fig", "pear", "kiwi", "plum", "date", "apple"]
+#6 stable by length: ["fig", "pear", "kiwi", "plum", "date", "apple"]
+#7 words [Permuted(0, [2, 4, 3, 5, 1, 0])] -> ["apple", "date", "fig", "kiwi", "pear", "plum"]
+#8 ok sortInPlace with a failing ordering threw Boom(1)
+#9 unchanged: ["apple", "date", "fig", "kiwi", "pear", "plum"]
+#10 w G2 ok: mirror ["a", "d", "c", "b"]
+#11 words G2 ok: mirror ["apple", "date", "fig", "kiwi", "pear", "plum"]
+#12 ok context empty at the end = true

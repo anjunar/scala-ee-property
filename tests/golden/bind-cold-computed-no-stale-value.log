@@ -1,0 +1,4 @@
+#1 ok c.get = 100
+#2 ok target.get after unbind = 2
+#3 ok c.get (no stale value) = 200
+#4 ok c.get after a write to the unbound target = 300

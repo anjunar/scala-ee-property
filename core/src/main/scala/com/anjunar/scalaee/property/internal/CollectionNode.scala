@@ -1,0 +1,254 @@
+package com.anjunar.scalaee.property.internal
+
+import java.util.ConcurrentModificationException
+
+import scala.collection.immutable.ArraySeq
+import scala.collection.mutable.ArrayBuffer
+
+import com.anjunar.scalaee.property.*
+
+/** The node of a list, set or map property (5.1, 5.9): always a source. It keeps a modification count for fail-fast
+  * iteration (7.2) and, while it has change listeners, a log of its effective operations from which every delivery
+  * folds each listener's change, starting at the listener's own baseline, a position in the log (5.6, 8.2).
+  *
+  * An operation first decides what it changes, running all user code (equality, `==` and `##`, predicates, orderings)
+  * before anything is stored; an operation that changes nothing returns without reaching the context, so that it is
+  * neither rejected inside a computed body nor delivered (5.4, 5.5). An operation that changes something follows 5.5:
+  * the write check and the implicit batch if the node is observed, the store and the log, version, marking, queueing,
+  * and the drain when the operation is outermost.
+  */
+abstract class CollectionNode extends Node:
+  /** Effective element changes; iterators and adapters compare it (7.2). */
+  var modCount: Int = 0
+
+  /** The log: `entries(i)` is the entry at absolute position `offset + i`. Null while the node has no change listener
+    * (5.9); the position stays where it was, so that baselines remain comparable.
+    */
+  private var entries: ArrayBuffer[AnyRef] = null
+  private var offset: Long                 = 0L
+
+  final def derivedMode: Boolean = false
+
+  /** A collection is a source: always valid (5.3). */
+  final def validate(): Unit = ()
+
+  /** Not used: collections compare elements in their operations and their folds. */
+  final def equalValues(a: Any, b: Any): Boolean = a == b
+
+  /** The position after the last log entry: the end position of a delivery that starts now (5.6). */
+  final def logEnd: Long = if entries == null then offset else offset + entries.length
+
+  /** Whether effective operations are logged now: only while change listeners exist (5.9). */
+  final def logging: Boolean = changeListeners > 0
+
+  final def log(entry: AnyRef): Unit =
+    if entries == null then entries = ArrayBuffer.empty
+    entries += entry
+
+  final def entry(position: Long): AnyRef = entries((position - offset).toInt)
+
+  /** Makes room for `n` more log entries. An operation calls it, and builds its entries, before it stores anything, so
+    * that nothing allocates between a store and the append of its entry: an `OutOfMemoryError` cannot leave a stored
+    * change without its entry (8.7).
+    */
+  final def reserve(n: Int): Unit =
+    if entries == null then entries = ArrayBuffer.empty
+    entries.sizeHint(entries.length + n)
+
+  /** The entry or step `make` builds, with its log entry reserved, if the node logs; else null. Called before the store
+    * (see `reserve`).
+    */
+  protected inline def prepared[A <: AnyRef](inline make: A): A =
+    if logging then
+      val a = make
+      reserve(1)
+      a
+    else null.asInstanceOf[A]
+
+  /** An immutable sequence of one element: an exact-size array, without a builder (B-P6, B-P11). */
+  final def one[A](x: A): IndexedSeq[A] =
+    val a = new Array[Any](1)
+    a(0) = x
+    ArraySeq.unsafeWrapArray(a).asInstanceOf[IndexedSeq[A]]
+
+  /** The first `n` elements of `a` as an immutable sequence; `a` itself if it is full (no copy). */
+  final def exact[A](a: Array[Any], n: Int): IndexedSeq[A] =
+    if n == 0 then Vector.empty
+    else
+      var b = a
+      if n != a.length then
+        b = new Array[Any](n)
+        System.arraycopy(a, 0, b, 0, n)
+      ArraySeq.unsafeWrapArray(b).asInstanceOf[IndexedSeq[A]]
+
+  /** The number of retained log entries; -1 if the node has no log (white-box tests of 5.9). */
+  final def retainedLog: Int = if entries == null then -1 else entries.length
+
+  override def resetChangeBaseline(r: Record): Unit = r.baseVersion = logEnd
+
+  override protected def lastChangeListenerClosed(): Unit =
+    offset = logEnd
+    entries = null
+
+  /** Records one effective element change, for iterators (7.2) and for the commit of the running operation. */
+  final def touched(): Unit = modCount += 1
+
+  /** An operation that changes something (5.5 steps 3 to 8). `apply` stores, logs while `logging`, and calls `touched()`
+    * for each element it changes. What `apply` stored before a failure is a change too: it is committed and delivered,
+    * nothing is undone (8.7, 11.6). The commit runs inside the `try`, as a scalar write's store and marking do, so that
+    * every throwable, also one from marking (a stack overflow on a deep chain), reaches `failedInBatch` and a fatal one
+    * resets the context; a commit that was entered is not repeated.
+    */
+  protected inline def mutation(inline apply: Unit): Unit =
+    var ctx: Context = null
+    var outermost    = false
+    if records != null || dependentCount > 0 then
+      ctx = Context.current
+      ctx.checkWritable(this)
+      outermost = ctx.enterBatch()
+    val before    = modCount
+    var committed = false
+    try
+      apply
+      if modCount != before then
+        committed = true
+        commit(ctx)
+    catch
+      case t: Throwable =>
+        var thrown = t
+        if !committed && modCount != before then
+          committed = true
+          try commit(ctx)
+          catch
+            case u: Throwable =>
+              if Fatal(u) && !Fatal(t) then
+                u.addSuppressed(t)
+                thrown = u
+              else if !(u eq t) then t.addSuppressed(u)
+        if ctx == null then throw thrown else ctx.failedInBatch(outermost, thrown)
+    if ctx != null then ctx.exitBatch(outermost)
+
+  /** 5.5 steps 4 to 6 for one operation: version and invalidation count, queueing, marking. */
+  final def commit(ctx: Context): Unit =
+    version += 1
+    invalidations += 1
+    if ctx != null then
+      if records != null then
+        hasRecord = true
+        ctx.enqueueSource(this)
+      Node.mark(this, ctx)
+
+  /** The change from log position `from` to `until` (exclusive), or null if it is empty (7.3, 7.5, 7.6). */
+  protected def fold(from: Long, until: Long, ctx: Context): AnyRef
+
+  /** 5.6 for a collection: each change listener receives the change folded from its own baseline to the delivery's end
+    * position, the log position when the delivery began; consecutive listeners with the same baseline share one folded
+    * change (5.9). A listener's baseline moves to the end position when its callback was entered or its change is empty.
+    * A fold that fails (an element's `==` or `##` that throws) is collected (8.7) and moves nothing: the listener keeps
+    * its baseline and the node its record, so that the next change that reaches the node delivers from there (G1).
+    * Afterwards the log entries below the smallest baseline of the open change listeners are dropped.
+    */
+  override final def deliver(ctx: Context): Unit =
+    inQueue = false
+    hasRecord = false
+    val rs = records
+    if rs != null then
+      val endInvalidations    = invalidations
+      val endPosition         = logEnd
+      var sharedFrom          = -1L
+      var shared: AnyRef      = null
+      var retained            = false
+      var i                   = 0
+      while i < rs.length do
+        val r = rs(i)
+        if !r.closed then
+          if r.kind == Record.Invalidate then
+            if endInvalidations > r.baseVersion then
+              try r.listener.asInstanceOf[() => Unit]()
+              catch case t: Throwable => ctx.collectListenerFailure(t)
+              finally if r.baseVersion < endInvalidations then r.baseVersion = endInvalidations
+          else if endPosition > r.baseVersion then
+            val from           = r.baseVersion
+            var change: AnyRef = null
+            var folded         = true
+            if from == sharedFrom then change = shared
+            else
+              try
+                change = fold(from, endPosition, ctx)
+                sharedFrom = from
+                shared = change
+              catch
+                case t: Throwable =>
+                  folded = false
+                  ctx.collectListenerFailure(t) // a fatal error is rethrown by collect, with the baseline kept
+            if folded then
+              try if change != null then r.listener.asInstanceOf[Any => Unit](change)
+              catch case t: Throwable => ctx.collectListenerFailure(t)
+              finally if r.baseVersion < endPosition then r.baseVersion = endPosition
+            else retained = true
+        i += 1
+      if retained then hasRecord = true
+      trim()
+
+  /** Drops the log entries no open change listener needs any more (5.6). */
+  private def trim(): Unit =
+    if entries != null then
+      var min = logEnd
+      val rs  = records
+      if rs != null then
+        var i = 0
+        while i < rs.length do
+          val r = rs(i)
+          if !r.closed && r.kind != Record.Invalidate && r.baseVersion < min then min = r.baseVersion
+          i += 1
+      val drop = (min - offset).toInt
+      if drop > 0 then
+        if drop == entries.length then entries.clear() else entries.remove(0, drop)
+        offset = min
+
+  final def concurrentModification(): Nothing =
+    throw ConcurrentModificationException(s"$describe changed while it was iterated or while user code inspected it (7.2)")
+
+/** An iterator that fails fast when its collection changes (7.2). It has no mutation method. */
+final class FailFastIterator[A](node: CollectionNode, underlying: Iterator[A]) extends collection.AbstractIterator[A]:
+  private val expected = node.modCount
+
+  def hasNext: Boolean =
+    if node.modCount != expected then node.concurrentModification()
+    underlying.hasNext
+
+  def next(): A =
+    if node.modCount != expected then node.concurrentModification()
+    underlying.next()
+
+/** Sorting helper: a stable merge sort of positions by an ordering of the elements (7.3, `sortInPlace`). */
+object StableOrder:
+  /** The old positions in sorted order: `result(j)` is the position before the sort of the element at `j` after it. */
+  def apply(elements: ArrayBuffer[Any], ord: Ordering[Any]): Array[Int] =
+    val n     = elements.length
+    var src   = Array.tabulate(n)(identity)
+    var dst   = new Array[Int](n)
+    var width = 1
+    while width < n do
+      var lo = 0
+      while lo < n do
+        val mid = math.min(lo + width, n)
+        val hi  = math.min(lo + 2 * width, n)
+        var i   = lo
+        var j   = mid
+        var k   = lo
+        while k < hi do
+          // Stable: take from the left run while its element is not greater.
+          if i < mid && (j >= hi || ord.compare(elements(src(i)), elements(src(j))) <= 0) then
+            dst(k) = src(i)
+            i += 1
+          else
+            dst(k) = src(j)
+            j += 1
+          k += 1
+        lo += 2 * width
+      val t = src
+      src = dst
+      dst = t
+      width *= 2
+    src

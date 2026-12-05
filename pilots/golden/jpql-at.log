@@ -1,0 +1,7 @@
+Commission.buyer.id -> c.buyer.id
+Commission.buyer.manager.name -> c.buyer.manager.name
+Commission.tags[*].label -> t0.label  (join c.tags t0)
+Commission.attributes{key} -> key(a0)  (join c.attributes a0)
+Commission.attributes{value} -> value(a0)  (join c.attributes a0)
+Commission.bids[*].bidder.name -> b0.bidder.name  (join c.bids b0)
+Commission.status -> c.status

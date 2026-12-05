@@ -1,0 +1,21 @@
+AbstractEntity.created: read admin, write -
+AbstractEntity.id: read everyone, write -
+AbstractEntity.version: read everyone, write -
+Address.city: read everyone, write -
+Address.street: read owner, write -
+User.addresses: read everyone, write -
+User.email: read owner, write owner
+User.info: read everyone, write -
+User.manager: read everyone, write -
+User.nickName: read everyone, write owner
+User.password: read -, write owner
+User.roles: read admin, write -
+User.score: read everyone, write -
+UserInfo.birthDate: read owner, write owner
+UserInfo.firstName: read everyone, write -
+UserInfo.lastName: read everyone, write -
+owner of User: id
+User.id: declared in AbstractEntity, rule from AbstractEntity
+UserInfo.version: rule from AbstractEntity
+ok   the generic helper's paths for User are the selector's
+ok   the base rules' paths are AbstractEntity's, unequal to User's

@@ -1,0 +1,54 @@
+Invalidation, skipPending, at top level:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: written []
+  flush: none
+Invalidation, skipPending, inside a batch:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: written []
+  flush: none
+Invalidation, skipPending, from a listener:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: written []
+  flush: none
+Invalidation, flag, at top level:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: written []
+  flush: none
+Invalidation, flag, inside a batch:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: written [name, email, nick]
+  flush: none
+Invalidation, flag, from a listener:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: written [name, email, nick]
+  flush: none
+Change, skipPending, at top level:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: first old []
+  flush: none
+Change, skipPending, inside a batch:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: first old []
+  flush: none
+Change, skipPending, from a listener:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: first old []
+  flush: none
+Change, flag, at top level:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: first old []
+  flush: none
+Change, flag, inside a batch:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: first old [name='Ann', email='ann@example.org', nick='annie']
+  flush: 
+    UPDATE customer#1 SET name='Anna' WHERE name='Ann'
+    UPDATE customer#1 SET email='anna@example.org' WHERE email='ann@example.org'
+    UPDATE customer#1 SET nick='ann' WHERE nick='annie'
+Change, flag, from a listener:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: first old [name='Ann', email='ann@example.org', nick='annie']
+  flush: 
+    UPDATE customer#1 SET name='Anna' WHERE name='Ann'
+    UPDATE customer#1 SET email='anna@example.org' WHERE email='ann@example.org'
+    UPDATE customer#1 SET nick='ann' WHERE nick='annie'

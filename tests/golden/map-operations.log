@@ -1,0 +1,23 @@
+#1 w {Added("c", 3)}
+#2 put(c, 3) returned None
+#3 put(a, 1) returned Some(1)
+#4 w {Replaced("a", 1, 10)}
+#5 put(a, 10) returned Some(1)
+#6 w {Replaced("b", 2, 20)}
+#7 w {Removed("b", 20)}
+#8 remove(b) returned Some(20)
+#9 remove(q) returned None
+#10 w {Added("b", 2)}
+#11 order Map("a" -> 10, "c" -> 3, "b" -> 2)
+#12 w {Added("d", 5), Replaced("a", 10, 11)}
+#13 w {Removed("a", 11)}
+#14 removeIf(value > 10) returned 1
+#15 w {Removed("d", 5), Added("e", 6), Replaced("b", 2, 22)}
+#16 after setAll Map("c" -> 3, "b" -> 22, "e" -> 6)
+#17 ok get(e) = Some(6)
+#18 ok get(q) = None
+#19 ok contains(c) = true
+#20 ok apply(q) threw NoSuchElementException
+#21 w {Removed("c", 3), Removed("b", 22), Removed("e", 6)}
+#22 w G2 ok
+#23 ok context empty at the end = true

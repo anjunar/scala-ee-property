@@ -1,0 +1,5 @@
+select t0 from User t0 where exists (select t1 from Order t1 where t1.customer.id = t0.id) []
+ok   the subquery has a scope of its own
+ok   both roots have slot 0
+ok   the correlated path belongs to the outer scope
+ok   the subquery's path belongs to its scope

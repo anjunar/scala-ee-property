@@ -1,0 +1,4 @@
+#1 ok ps(0).set(1) threw PropagationLimitException; names the drain limit: true
+#2 ok listener calls (1,100 first deliveries and 100,000 repeats) = 101100
+#3 the drain stopped before delivering ps(1000) again
+#4 ok listener calls after the next write to the stopped property = 101101

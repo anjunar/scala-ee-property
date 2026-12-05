@@ -1,0 +1,93 @@
+E-P36: phase 3 (the resolution engine) on Scala 3.10.1, the Next axis, 2026-12-04.
+Command (PowerShell): $env:SCALA_EE_SCALA_VERSION='3.10.1'; $env:SBT_LOCAL_CACHE="$PWD/target/sbt-local-cache-next"; sbt --client "scalaEePropertyResolutionTests/testFull; scalaEePropertyResolutionTestsJS/testFull; resolutionForbiddenApiCheck; resolutionCheck" (after sbt --client shutdown)
+
+== Tests (JVM, then Node.js)
+com.anjunar.scalaee.property.resolution.ConcurrentResolutionSuite:
+  + threads resolving one class at once get the same model (12.4, caching and threads)
+com.anjunar.scalaee.property.resolution.PropertyResolverSuite:
+  + addresses is list, writable, stable (12.3, 12.4)
+  + age is scalar, writable, stable (12.3, 12.4)
+  + alias is scalar, writable, stable (12.3, 12.4)
+  + display is plain, read-only, unstable (12.3, 12.4)
+  + fullName is scalar, read-only, stable (12.3, 12.4)
+  + home is scalar, writable, stable (12.3, 12.4)
+  + label is scalar, read-only, unstable (12.3, 12.4)
+  + many is plain, read-only, stable (12.3, 12.4)
+  + maybe is scalar, writable, stable (12.3, 12.4)
+  + modifiedBy is scalar, writable, stable (12.3, 12.4)
+  + name is scalar, writable, stable (12.3, 12.4)
+  + nested is scalar, writable, stable (12.3, 12.4)
+  + nick is scalar, writable, stable (12.3, 12.4)
+  + optional is plain, read-only, stable (12.3, 12.4)
+  + plain is plain, writable, stable (12.3, 12.4)
+  + revision is scalar, read-only, stable (12.3, 12.4)
+  + roles is set, writable, stable (12.3, 12.4)
+  + scores is map, writable, stable (12.3, 12.4)
+  + shout is scalar, read-only, stable (12.3, 12.4)
+  + tags is list, read-only, stable (12.3, 12.4)
+  + total is scalar, read-only, stable (12.3, 12.4)
+  + orNull (a union with Null) is plain and never guessed (12.3)
+  + a member Reflection cannot read (a context function type, Refl. R112) is plain, never a holder (12.4)
+  + a private holder is not described; its read-only view is the logical property (12.3)
+  + writability follows the declared type, not the member: a val holder is writable, a var is never assigned (12.4)
+  + a generic member is reported as Reflection gives it: a type parameter on Box, Int on IntBox (12.3)
+  + Scalar.set rejects a value of a wrong, checkable class and stores nothing (12.4)
+  + describe prints a header and one line per member (phase 3, criterion 2)
+[info] passed: total 2, failed 0, errors 0, passed 2, cached 0
+[info] passed: total 2, failed 0, errors 0, passed 2, cached 0
+com.anjunar.scalaee.property.resolution.PropertyResolverSuite:
+  + addresses is list, writable, stable (12.3, 12.4)
+  + age is scalar, writable, stable (12.3, 12.4)
+  + alias is scalar, writable, stable (12.3, 12.4)
+  + display is plain, read-only, unstable (12.3, 12.4)
+  + fullName is scalar, read-only, stable (12.3, 12.4)
+  + home is scalar, writable, stable (12.3, 12.4)
+  + label is scalar, read-only, unstable (12.3, 12.4)
+  + many is plain, read-only, stable (12.3, 12.4)
+  + maybe is scalar, writable, stable (12.3, 12.4)
+  + modifiedBy is scalar, writable, stable (12.3, 12.4)
+  + name is scalar, writable, stable (12.3, 12.4)
+  + nested is scalar, writable, stable (12.3, 12.4)
+  + nick is scalar, writable, stable (12.3, 12.4)
+  + optional is plain, read-only, stable (12.3, 12.4)
+  + plain is plain, writable, stable (12.3, 12.4)
+  + revision is scalar, read-only, stable (12.3, 12.4)
+  + roles is set, writable, stable (12.3, 12.4)
+  + scores is map, writable, stable (12.3, 12.4)
+  + shout is scalar, read-only, stable (12.3, 12.4)
+  + tags is list, read-only, stable (12.3, 12.4)
+  + total is scalar, read-only, stable (12.3, 12.4)
+  + orNull (a union with Null) is plain and never guessed (12.3)
+  + a member Reflection cannot read (a context function type, Refl. R112) is plain, never a holder (12.4)
+  + a private holder is not described; its read-only view is the logical property (12.3)
+  + writability follows the declared type, not the member: a val holder is writable, a var is never assigned (12.4)
+  + a generic member is reported as Reflection gives it: a type parameter on Box, Int on IntBox (12.3)
+  + Scalar.set rejects a value of a wrong, checkable class and stores nothing (12.4)
+  + describe prints a header and one line per member (phase 3, criterion 2)
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+
+== Reflection's generator warnings
+[warn] [reflection] warning R112 resolution-tests/src/main/scala/com/anjunar/scalaee/property/resolution/model/Model.scala:55:7: property com/anjunar/scalaee/property/resolution/model/Person#deferred. is not readable: its type ContextFunction1[Tracking, Int] is a context function type
+[info] reflectionGenerate[com_anjunar_scala_ee_property_resolution_tests]: declared the output archive (9954 bytes) in 9 ms; body 1478 ms
+[info] [scalaEePropertyResolutionTests] compiling 9 Scala sources to C:\Users\Patrick\IdeaProjects\scala-ee-property\target\out\jvm\scala-3.10.1\scala-ee-property-resolution-tests\reflect-classes ...
+--
+[info] [reflection] info R122 com/anjunar/scalaee/property/resolution/ConcurrentResolutionSuite.tasty: 2 classes are outside the selection and not described (reflectionInclude, reflectionExclude, @unreflected): com.anjunar.scalaee.property.resolution.ConcurrentResolutionSuite, com.anjunar.scalaee.property.resolution.PropertyResolverSuite
+[info] reflectionGenerate[com_anjunar_scala_ee_property_resolution_tests_test]: declared the output archive (413 bytes) in 6 ms; body 326 ms
+
+== Forbidden-API scan of the resolution engine
+Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the resolution engine's class files (JVM row)
+exempt for these class files: com/anjunar/scalaee/reflection/
+directory: classes; 17 class files, 744 references checked, 53 invokedynamic constants
+packages referenced outside the core: com/anjunar/scalaee/reflection, java/io, java/lang, java/lang/invoke, java/util, java/util/concurrent, scala, scala/collection, scala/collection/immutable, scala/deriving, scala/reflect, scala/runtime, scala/runtime/java8
+result: PASS (0 violations)
+
+== Resolution conformance check
+Resolution conformance check (docs/ARCHITECTURE.md 12, 21 phase 3): one program, its log per scenario compared with resolution-tests/golden/
+java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+jvm: 8 scenarios (0 with per-platform golden files), 94 lines, identical to the golden files
+js-fastLinkJS: 8 scenarios (0 with per-platform golden files), 94 lines, identical to the golden files
+js-fullLinkJS: 8 scenarios (0 with per-platform golden files), 94 lines, identical to the golden files
+native-image: 8 scenarios (0 with per-platform golden files), 94 lines, identical to the golden files
+raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS, native-image (the [per-platform] scenarios differ by design)
+result: PASS

@@ -1,0 +1,6 @@
+#1 A closes L (c becomes cold) and registers L2 (c becomes hot again)
+#2 s.set(1) returned (stale entry skipped; L2's baseline is 10)
+#3 L2 (10, 20)
+#4 A closes L2 (c becomes cold and stays cold)
+#5 s.set(3) returned
+#6 ok c.get (cold) = 30

@@ -1,0 +1,46 @@
+//# Remaining probes (items 1 to 3). One case = one compilation.
+=== M01 a member of a list property, built from steps
+val p = PropertyPath.fromSteps(summon[TypeToken[User]], PathStep.Member("addresses"), PathStep.Member("size"))
+scala.util.Try(resolver.resolve(p).describe).fold(_.getMessage, identity)
+=== M02 roots: an enum, an opaque type with a bound, a subclass with an inherited member
+List(check(PropertyPath[Dog](_.name)), check(PropertyPath[Types.Pet](_.name))).mkString("\n")
+=== M03 root: an intersection
+check(PropertyPath[User & Serializable](_.name))
+=== M04 root: a union with Null
+check(PropertyPath[User | Null](_.name))
+=== M05 root: a singleton type
+val u = User()
+check(PropertyPath[u.type](_.name))
+=== M06 a Scala method with an empty parameter list
+class Legacy { def title(): String = "" }
+---
+PropertyPath[Legacy](_.title())
+=== M07 a member named like a marker and like get
+final class Schedule:
+  val each = Property(1)
+  val get  = Property("g")
+---
+List(PropertyPath[Schedule](_.each), PropertyPath[Schedule](_.get)).map(p => p.render + " " + p.steps).mkString("; ")
+=== M08 lint: a selector and a query under -Wunused:all and friends
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+val p = PropertyPath[User](_.addresses.each.city)
+val q = query[User] { u => select(u).where(u.name === "x") }
+val f = queryFirst[User] { u => select(u).where(u.name === "x") }
+val r = policy[User] { u => readable(u.id); readable(u.nick) }
+s"${p.render} ${Show.query(q)} ${Show.query(f)} ${r.size}"
+=== M09 a path hash, second run
+List(PropertyPath[User](_.name), PropertyPath[User](_.addresses.each.city), PropertyPath[Crate[Int]](_.value), PropertyPath.root[User]).map(p => p.render + " " + p.hashCode).mkString("; ")
+=== N01 explicit nulls: a Java getter, a Scala union with Null, a plain member
+List(check(PropertyPath[JBase](_.getName)), check(PropertyPath[Zoo](_.orNull)), check(PropertyPath[Zoo](_.plainAnimal.age)), check(PropertyPath[JWild](_.getOne.getName))).mkString("\n")
+=== N02 explicit nulls: capture on a Java-typed and a Scala member
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[Account] { a => select(a).where((a.name === "n") && (a.price gt 1L)) })
+=== N03 explicit nulls: capture on a Java bean getter
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[JBase] { b => select(b).where(b.getName === "n") })

@@ -1,0 +1,12 @@
+# E-P19: linked size of the core on Scala.js (Q-P20), phase 1 (2026-12-03)
+# scala-cli --power package -S 3.9.0 benchmarks/plain/size/Empty.scala --js --js-version 1.23.0 --js-mode release -o target/size-empty.js -f
+# scala-cli --power package -S 3.9.0 core/src/main/scala benchmarks/plain/size/WithCore.scala --js --js-version 1.23.0 --js-mode release -o target/size-core.js -f
+# gzip sizes with Node.js zlib.gzipSync(level 9)
+
+size-empty.js (a program that prints one line): 6,744 bytes, gzip 2,571 bytes
+size-core.js (the same program using every public operation of the phase-1 core once): 76,575 bytes, gzip 22,820 bytes
+the difference, the core with the parts of the standard library it pulls in: 69,831 bytes, gzip 20,249 bytes
+
+For comparison, the conformance program of the sbt build (fastLinkJS, fullLinkJS), which contains the 55 scenarios:
+  target/out/sjs1/scala-3.9.0/scala-ee-property-tests/scala-ee-property-tests-fastopt/main.js: 1195681 bytes
+  target/out/sjs1/scala-3.9.0/scala-ee-property-tests/scala-ee-property-tests-opt/main.js: 687046 bytes

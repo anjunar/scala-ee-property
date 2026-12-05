@@ -1,0 +1,53 @@
+Invalidation:
+  learned customer#1: written [tags, roles]
+  learned order#100: written [lines, tags, attributes]
+  flush: 
+    ADD Admin TO customer#1.roles
+    SET customer#1.tags = ['a', 'b']
+    DELETE orderline#1001 FROM order#100.lines (orphan)
+    INSERT orderline#1003 (product='Cap', quantity=4, cents=50) INTO order#100.lines AT 2
+    MOVE orderline#1002 IN order#100.lines TO 0
+    MOVE orderline#1000 IN order#100.lines TO 1
+    REMOVE 'gift' FROM order#100.tags
+    ADD 'rush' TO order#100.tags
+    PUT order#100.attributes['color'] = 'red'
+    REMOVE order#100.attributes['size']
+    PUT order#100.attributes['note'] = 'fragile'
+  managed after the flush: 5 (1003 managed, 1001 detached)
+  an inserted line edited after the flush: 
+    UPDATE orderline#1003 SET quantity=6 WHERE quantity=4
+Change:
+  learned customer#1: first old [], steps on [tags, roles]
+  learned order#100: first old [], steps on [lines, tags, attributes]
+  flush: 
+    ADD Admin TO customer#1.roles
+    SET customer#1.tags = ['a', 'b']
+    DELETE orderline#1001 FROM order#100.lines (orphan)
+    INSERT orderline#1003 (product='Cap', quantity=4, cents=50) INTO order#100.lines AT 2
+    MOVE orderline#1002 IN order#100.lines TO 0
+    MOVE orderline#1000 IN order#100.lines TO 1
+    REMOVE 'gift' FROM order#100.tags
+    ADD 'rush' TO order#100.tags
+    PUT order#100.attributes['color'] = 'red'
+    REMOVE order#100.attributes['size']
+    PUT order#100.attributes['note'] = 'fragile'
+  managed after the flush: 5 (1003 managed, 1001 detached)
+  an inserted line edited after the flush: 
+    UPDATE orderline#1003 SET quantity=6 WHERE quantity=4
+Snapshot:
+  flush: 
+    ADD Admin TO customer#1.roles
+    SET customer#1.tags = ['a', 'b']
+    DELETE orderline#1001 FROM order#100.lines (orphan)
+    INSERT orderline#1003 (product='Cap', quantity=4, cents=50) INTO order#100.lines AT 2
+    MOVE orderline#1002 IN order#100.lines TO 0
+    MOVE orderline#1000 IN order#100.lines TO 1
+    REMOVE 'gift' FROM order#100.tags
+    ADD 'rush' TO order#100.tags
+    PUT order#100.attributes['color'] = 'red'
+    REMOVE order#100.attributes['size']
+    PUT order#100.attributes['note'] = 'fragile'
+  managed after the flush: 5 (1003 managed, 1001 detached)
+  an inserted line edited after the flush: 
+    UPDATE orderline#1003 SET quantity=6 WHERE quantity=4
+ok   the strategies flush the same statements; the change strategy's come from the steps (14.4)

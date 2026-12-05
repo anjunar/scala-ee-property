@@ -1,0 +1,10 @@
+#1 country ("DE", "FR") get="FR"
+#2 city ("Berlin", "") get=""
+#3 label ("Berlin, DE", ", FR") get=", FR"
+#4 country G2 ok: last event carried "FR"
+#5 city G2 ok: last event carried ""
+#6 label G2 ok: last event carried ", FR"
+#7 ok label events (delivered once, after both sources: G3) = 1
+#8 city ("", "Paris") get="Paris"
+#9 label (", FR", "Paris, FR") get="Paris, FR"
+#10 label G2 ok: last event carried "Paris, FR"

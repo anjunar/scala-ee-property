@@ -1,0 +1,22 @@
+=== O4r O4 with the test DSL's new name (queryTransparent, formerly queryFirst)
+import com.anjunar.scalaee.property.resolution.model.capture as t
+import com.anjunar.scalaee.property.resolution.model.paths as m
+import probe.Order.rootKind
+---
+var seen = ""
+t.queryTransparent[m.User] { u => seen = rootKind(u.name); t.select(u) }
+seen
+=== O5r O5 with the test DSL's new name (query2Transparent, formerly query2First)
+import com.anjunar.scalaee.property.resolution.model.capture as t
+import com.anjunar.scalaee.property.resolution.model.paths as m
+import probe.Order.rootKind
+---
+var seen = ""
+t.query2Transparent[m.User, m.User] { (u, v) => seen = rootKind(u.name) + " / " + rootKind(v.name); t.select(u) }
+seen
+=== O6r O6 with the order probe's new names (viaTransparent: a consumer's transparent entry point; transparentMacro, formerly transparent)
+import com.anjunar.scalaee.property.resolution.model.capture as t
+import com.anjunar.scalaee.property.resolution.model.capture.holders.*
+import com.anjunar.scalaee.property.resolution.model.paths as m
+---
+List(t.OrderProbe.plain[m.User] { u => u.name === "x" }, t.OrderProbe.viaTransparent[m.User] { u => u.name === "x" }, t.OrderProbe.transparentMacro[m.User] { u => u.name === "x" }).mkString("\n")

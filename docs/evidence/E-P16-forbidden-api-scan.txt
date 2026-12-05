@@ -1,0 +1,17 @@
+# E-P16: forbidden-API scan, phase 1 (2026-12-03)
+# sbt --server -batch forbiddenApiCheck; target/phase1/forbidden-api-scan.txt (the core), then forbidden-api-scan-selftest.txt (the scanner's self-test)
+
+Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the core's class files (JVM row)
+directory: classes; 38 class files, 892 references checked, 32 invokedynamic constants
+  package com/anjunar/scalaee/property: 21 class files
+  package com/anjunar/scalaee/property/internal: 17 class files
+packages referenced outside the core: java/io, java/lang, java/lang/invoke, scala, scala/collection, scala/collection/mutable, scala/runtime, scala/runtime/function, scala/runtime/java8
+result: PASS (0 violations)
+
+Forbidden-API scanner self-test: the conformance program's class files, which must contain violations
+directory: classes; 28 class files, 1398 references checked, 342 invokedynamic constants
+  package com/anjunar/scalaee/property/conformance: 28 class files
+packages referenced outside the core: java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/math, scala/reflect, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util
+VIOLATION: com/anjunar/scalaee/property/conformance/Platform$ -> java/lang/Thread.start: threads and blocking (16.1)
+VIOLATION: com/anjunar/scalaee/property/conformance/Platform$ -> java/lang/Thread.join: threads and blocking (16.1)
+result: PASS (2 violations; at least one expected)

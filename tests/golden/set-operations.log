@@ -1,0 +1,19 @@
+#1 w {added ["c"], removed []}
+#2 add(c) returned true
+#3 add(a) returned false
+#4 w {added [], removed ["b"]}
+#5 remove(b) returned true
+#6 remove(q) returned false
+#7 w {added ["d", "e"], removed []}
+#8 w {added [], removed ["a", "e"]}
+#9 w {added ["a"], removed []}
+#10 insertion order: ["c", "d", "a"]
+#11 w {added [], removed ["c", "a"]}
+#12 removeIf(_ < "d") returned 2
+#13 w {added ["x", "y"], removed []}
+#14 after setAll: ["d", "x", "y"]
+#15 setAll of the same elements in another order: no event
+#16 w {added [], removed ["d", "x", "y"]}
+#17 ok toSet = Set()
+#18 w G2 ok
+#19 ok context empty at the end = true

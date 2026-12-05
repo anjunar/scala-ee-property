@@ -1,0 +1,23 @@
+E-P69: the owner's decision to place the JavaFX bridge in this repository, 2026-12-05. A record, not an experiment.
+
+Where it was decided. Not in a session of this repository: in the session that writes the architecture of JCommander
+(C:\Users\Patrick\IdeaProjects\jcommander, ARCHITECTURE.md), a file manager in Scala 3 on JavaFX, built with scala-jfx,
+Scala EE CDI, Scala EE Reflection and this framework. The owner's words, verbatim, in German, in that order:
+
+1. On the architecture's first draft, which had built view models on javafx-base:
+   "View-Models direkt auf Scala EE Property aufbauen. JavaFX-Properties würde ich ausschließlich über das
+   Brückenmodul anbinden das es noch nicht gibt, was wir aber erstellen."
+   (Build view models directly on Scala EE Property. JavaFX properties are to be connected exclusively through the
+   bridge module, which does not exist yet and which we will create.)
+
+2. On the second draft, which had placed that bridge in scala-jfx, as a module scala-jfx-property:
+   "das Brückenmodul bitte in scala-ee-property rein"
+   (put the bridge module into scala-ee-property, please)
+
+3. Asked "Soll ich in scala-ee-property den Abschnitt mit ADR für die Brücke schreiben?" (shall I write the section
+   with an ADR for the bridge in scala-ee-property?), the owner chose the answer "Ja, ADR schreiben" (yes, write the ADR).
+
+What is decided: a module of its own for the bridge, in this repository (Q-P63). What is not decided, and is
+proposed in section 24 with questions for the owner: the module's dependencies and platforms (Q-P64), the owner,
+thread and error contract FxScope (Q-P65), and when it ships (Q-P66). The JCommander architecture records the same
+split: its section 15.1 refers to section 24 of this document.

@@ -1,0 +1,21 @@
+#1 list [Inserted(2, [20])]
+#2 ok list(0) = 7, with an equality that adds to the list threw ConcurrentModificationException
+#3 list [Inserted(3, [30])]
+#4 ok list.indexOf(7) threw ConcurrentModificationException
+#5 list [Inserted(4, [40])]
+#6 ok list.setAll([7, 2, 20]) threw ConcurrentModificationException
+#7 list [1, 2, 20, 30, 40]: only the equality's own adds happened
+#8 map {Added("x1", 1)}
+#9 ok map.put(k, 7), with a value equality that puts another key threw ConcurrentModificationException
+#10 map {Added("x2", 2)}
+#11 ok map.setAll([j -> 7]) threw ConcurrentModificationException
+#12 map Map("k" -> 1, "j" -> 2, "x1" -> 1, "x2" -> 2)
+#13 set {added ["m1"], removed []}
+#14 ok set.add(Meddler) threw ConcurrentModificationException
+#15 set {added ["m2"], removed []}
+#16 set {added ["m3"], removed []}
+#17 ok set.addAll([c, Meddler]) threw ConcurrentModificationException
+#18 set {added ["z"], removed []}
+#19 ok set.removeIf(adds to the set) threw ConcurrentModificationException
+#20 set ["a", "m1", "m2", "m3", "z"]: c was not added
+#21 ok context empty at the end = true

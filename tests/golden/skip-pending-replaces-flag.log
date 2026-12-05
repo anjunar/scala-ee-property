@@ -1,0 +1,7 @@
+#1 other ("", "a") get="a"
+#2 other ("a", "b") get="b"
+#3 a foreign change in the same batch was dropped for the own listener too (10.4)
+#4 own listener: external change c
+#5 other ("b", "c") get="c"
+#6 other ("c", "from a listener") get="from a listener"
+#7 other G2 ok: last event carried "from a listener"

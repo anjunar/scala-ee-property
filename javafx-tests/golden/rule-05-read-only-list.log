@@ -1,0 +1,23 @@
+#1 add: UnsupportedOperationException
+#2 add at: UnsupportedOperationException
+#3 addAll: UnsupportedOperationException
+#4 addAll varargs: UnsupportedOperationException
+#5 addAll at: UnsupportedOperationException
+#6 set: UnsupportedOperationException
+#7 remove at: UnsupportedOperationException
+#8 remove element: UnsupportedOperationException
+#9 remove range: UnsupportedOperationException
+#10 removeAll: UnsupportedOperationException
+#11 removeAll none: UnsupportedOperationException
+#12 retainAll: UnsupportedOperationException
+#13 removeIf: UnsupportedOperationException
+#14 replaceAll: UnsupportedOperationException
+#15 sort: UnsupportedOperationException
+#16 FXCollections.sort: UnsupportedOperationException
+#17 setAll: UnsupportedOperationException
+#18 setAll varargs: UnsupportedOperationException
+#19 clear: UnsupportedOperationException
+#20 iterator remove: UnsupportedOperationException
+#21 subList clear: UnsupportedOperationException
+#22 mirror ["c", "a", "b"], model ["c", "a", "b"]
+#23 ok: nothing changed

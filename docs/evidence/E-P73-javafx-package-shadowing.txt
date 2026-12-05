@@ -1,0 +1,50 @@
+E-P73: the bridge's package name `javafx` shadows JavaFX's root package after a wildcard import of the core's package;
+the owner's decision to keep it (Q-P67). An experiment and a record, 2026-12-05.
+
+1. How it showed. Phase 7's first test suite, in package com.anjunar.scalaee.property.javafx with
+`import com.anjunar.scalaee.property.*`, failed to compile at `javafx.util.Subscription`:
+  [error] -- [E008] Not Found Error: ...javafx-tests\src\test\scala\com\anjunar\scalaee\property\javafx\BridgeSuite.scala:19:35
+  [error] 19 |      def own(subscription: javafx.util.Subscription): Unit = throw IllegalStateException("refused")
+  [error]    |                            ^^^^^^^^^^^
+  [error]    |       value util is not a member of com.anjunar.scalaee.property.javafx
+The wildcard import brings every member of com.anjunar.scalaee.property into scope, the sub-package `javafx` included,
+and an imported name takes precedence over a root package. The same holds in any application file: after
+`import com.anjunar.scalaee.property.*`, `import javafx.scene.control.TextField` and every qualified `javafx.…` fail.
+
+2. The experiment: spikes/javafx-package-shadowing/, three scala-cli programs on Scala 3.9.0 with javafx-base
+25.0.5.1 (classifier win). Each has a library package lib.property.<name> and an application in package `app`.
+  javafx-name  the library package is lib.property.javafx; App.scala: `import lib.property.*` then
+               `import javafx.beans.property.SimpleStringProperty`
+  fx-name      the same with lib.property.fx
+  workarounds  lib.property.javafx; First.scala imports JavaFX before the wildcard import, Root.scala writes
+               `_root_.javafx` after it, App.scala imports only `lib.property.javafx.*`
+Commands (PowerShell, in spikes/javafx-package-shadowing):
+  scala-cli run javafx-name --server=false
+  scala-cli run fx-name --server=false
+  scala-cli run workarounds --server=false
+Output (scala-cli's [hint] lines about newer JavaFX versions omitted):
+  == javafx-name
+  -- [E008] Not Found Error: ...\spikes\javafx-package-shadowing\javafx-name\App.scala:4:14
+  4 |import javafx.beans.property.SimpleStringProperty
+    |       ^^^^^^^^^^^^
+    |       value beans is not a member of lib.property.javafx
+  1 error found
+  Compilation failed
+  == fx-name
+  javafx resolved
+  == workarounds
+  imports of javafx before the wildcard import
+  _root_.javafx after the wildcard import
+  the bridge's own wildcard import shadows nothing: bridge
+
+3. The owner's decision. Asked in a question dialog (verbatim, in German):
+  "Abschnitt 24.2 legt für die JavaFX-Bridge das Paket com.anjunar.scalaee.property.javafx fest. Beim Bauen zeigte
+  sich: Wer `import com.anjunar.scalaee.property.*` schreibt, bekommt das Unterpaket `javafx` in den Scope, und es
+  verdeckt das Wurzelpaket `javafx` – danach scheitert z. B. `import javafx.scene.control.TextField` (reproduziert mit
+  scala-cli; mit Paketname `fx` kompiliert es). Wie soll das Paket heißen? Das Artefakt bliebe
+  scala-ee-property-javafx."
+  Options: "property.fx (Empfohlen)", "property.javafx behalten", "property.jfx".
+  Chosen: "property.javafx behalten": "Wie entschieden. Die Falle wird dokumentiert: JavaFX-Imports vor den
+  Wildcard-Import stellen, die Property-Typen einzeln importieren oder `_root_.javafx` schreiben."
+Recorded as Q-P67 in 19.4. The package stays com.anjunar.scalaee.property.javafx; the trap and its workarounds are in
+24.2, the user guide and CLAUDE.md.

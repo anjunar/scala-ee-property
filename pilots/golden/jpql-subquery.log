@@ -1,0 +1,4 @@
+select c0 from Commission c0 where exists (select b1 from Bid b1 where b1.commission = c0 and b1.amount > :p1 and b1.bidder.name = :p2)
+  parameters [100, Bob]
+ok   the subquery has a scope of its own
+ok   both roots are slot 0

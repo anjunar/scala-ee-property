@@ -1,0 +1,5 @@
+#1 ok evaluations after registration = 1
+#2 d 4 -> 7
+#3 ok evaluations after a.set(2) = 2
+#4 d 7 -> 13
+#5 ok evaluations after a batch of two writes = 3

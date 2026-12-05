@@ -1,0 +1,15 @@
+#1 observe p 1
+#2 observe p 2
+#3 first call writes q := 5
+#4 q (0, 5) get=5
+#5 observe q 5
+#6 q.observe returned
+#7 r observer 0
+#8 still in the batch
+#9 r (0, 1) get=1
+#10 r observer 1
+#11 f (1, 2) get=2
+#12 f.observe(failing first call) threw Boom(5)
+#13 f (2, 3) get=3
+#14 f.set(3) returned (the failed observer was closed)
+#15 bad.observe threw Boom(6)

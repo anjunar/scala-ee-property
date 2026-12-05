@@ -1,0 +1,4 @@
+plain: set through the member: person.plain = 7, get = 7
+display: get = Ann
+display.set(p, "x") threw UnsupportedOperationException: display is read-only (12.4)
+optional (contains a holder): a plain value: true

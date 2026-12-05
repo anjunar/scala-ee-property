@@ -1,0 +1,10 @@
+Flag:
+  loaded: items [x, y, z], controls [x, y, z]
+  item 1 replaced in the list: items [x, Y, z], controls [x, Y, z]
+  control 2 edited: items [x, Y, Z], controls [x, Y, Z]
+  item 0 written twice in a batch: items [X2, Y, Z], controls [X2, Y, Z]; effective list changes 4
+Replaced:
+  loaded: items [x, y, z], controls [x, y, z]
+  item 1 replaced in the list: items [x, Y, z], controls [x, Y, z]
+  control 2 edited: items [x, Y, Z], controls [x, Y, Z]
+  item 0 written twice in a batch: items [X2, Y, Z], controls [X2, Y, Z]; effective list changes 4

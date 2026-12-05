@@ -1,0 +1,14 @@
+#1 target ("t", "x") get="x"
+#2 ok target.isBound = true
+#3 ok target.set("y") threw BoundPropertyException: Property(x) is bound; unbind it first (9.1)
+#4 target ("x", "y") get="y"
+#5 ok target.isBound after closing = false
+#6 source.set("z") returned (target unbound: no event)
+#7 target ("y", "own") get="own"
+#8 target ("own", "z") get="z"
+#9 ok still bound after closing the old subscription = true
+#10 ok unbound after closing the current one = false
+#11 target G2 ok: last event carried "z"
+#12 square (0, 4) get=4
+#13 square (4, 9) get=9
+#14 ok square.modify(_ + 1) threw BoundPropertyException: Property(9) is bound; unbind it first (9.1)

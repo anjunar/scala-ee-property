@@ -1,0 +1,3 @@
+#1 ok the drain started by observe fails threw Boom(41)
+#2 ok observe calls before its drain ends = [0, 1]
+#3 ok observe calls after a later write = [0, 1]

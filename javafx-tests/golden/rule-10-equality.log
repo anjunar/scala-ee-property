@@ -1,0 +1,7 @@
+#1 set an equal value, Equality.never
+#2 never invalidated
+#3 set b
+#4 never invalidated
+#5 never changed "a" -> "b"
+#6 set an equal string, Equality.reference
+#7 reference invalidated

@@ -1,0 +1,9 @@
+#1 ok evaluations after a write to an unread source = 1
+#2 shown ("John", "John Doe") get="John Doe"
+#3 shown ("John Doe", "John Roe") get="John Roe"
+#4 ok evaluations = 3
+#5 shown ("John Roe", "John") get="John"
+#6 ok evaluations after the source is no longer read = 4
+#7 ok cold.get = "John"
+#8 ok cold.get after a write to an unread source = "John"
+#9 ok cold evaluations = 1

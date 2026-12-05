@@ -1,0 +1,28 @@
+User.addresses[*].city: String
+    list addresses (writable) in User -> ListProperty[Address]
+    element in ListProperty[Address] -> Address
+    scalar city (writable) in Address -> String
+ok   the walked path equals the selector's path
+ok   its steps equal the cached resolution's steps
+ok   child is not cached: another instance on every call
+User.quotas{key}: String
+    map quotas (writable) in User -> MapProperty[String, Address]
+    key in MapProperty[String, Address] -> String
+User.quotas{value}.street: String
+    map quotas (writable) in User -> MapProperty[String, Address]
+    value in MapProperty[String, Address] -> Address
+    scalar street (writable) in Address -> String
+User.billing.city: String
+    plain billing in User -> Option[Address]
+    scalar city (writable) in Address -> String
+User.byCode{key}: Int
+    plain byCode in User -> Map[Int, Address]
+    key in Map[Int, Address] -> Int
+User.byCode{value}: Address
+    plain byCode in User -> Map[Int, Address]
+    value in Map[Int, Address] -> Address
+child with a property of another class threw PathResolutionException: [scala-ee-property] User.city, step 1 (city): User has no logical property city: the one given belongs to another class's model (23.3)
+child with a property of another resolver threw PathResolutionException: [scala-ee-property] User.name, step 1 (name): the logical property name given belongs to another model (a base class's, or another resolver's); pass the one of User's model in this resolver (23.3)
+elements of a scalar threw PathResolutionException: [scala-ee-property] User.name[*], step 2 (each): String is no list or set property and no collection of the closed table (23.3)
+keys of a list threw PathResolutionException: [scala-ee-property] User.addresses{key}, step 2 (eachKey): ListProperty[Address] is a list property: a path walks into it with each (23.3)
+elements of a holder held as a value threw PathResolutionException: [scala-ee-property] User.pp[*], step 2 (each): Property[Int] is a property held as a value, which the engine does not unwrap (23.3)

@@ -1,0 +1,14 @@
+Flag:
+  validate at top level: errors [required], external [], validator [required]; taken as external 0x
+  validate in a batch: errors [required], external [required], validator []; taken as external 1x
+  after a reset (not dirty) and validate: errors [required], external [required], validator []
+  validate from a listener: errors [required], external [required], validator []; taken as external 1x
+  a server's message written directly: errors [name taken], external [name taken], validator []; taken as external 1x
+  after an edit: errors [], external [], validator []; taken as external 2x
+Replaced:
+  validate at top level: errors [required], external [], validator [required]; taken as external 0x
+  validate in a batch: errors [required], external [], validator [required]; taken as external 0x
+  after a reset (not dirty) and validate: errors [], external [], validator []
+  validate from a listener: errors [required], external [], validator [required]; taken as external 0x
+  a server's message written directly: errors [name taken], external [name taken], validator []; taken as external 1x
+  after an edit: errors [], external [], validator []; taken as external 1x

@@ -1,0 +1,53 @@
+# E-P19: plain timing harness, phase 1 (2026-12-03). Information, not budget evidence (17.4): no forking, no blackhole,
+# one shared loop and lambda call per row; median of nine rounds of 2,000,000 calls after five warm-up rounds.
+# Commands (PowerShell, repository root; scala-cli 1.16.0, -S 3.9.0):
+#   scala-cli run -S 3.9.0 core/src/main/scala benchmarks/plain/PlainHarness.scala
+#   scala-cli run -S 3.9.0 core/src/main/scala benchmarks/plain/PlainHarness.scala --js --js-version 1.23.0 --js-mode release
+#   scala-cli --power package -S 3.9.0 core/src/main/scala benchmarks/plain/PlainHarness.scala --assembly -o target/plain.jar -f
+#   native-image --exact-reachability-metadata -jar target/plain.jar -o target/plain; target/plain.exe   (GraalVM 25.3.4.1, default -O2, no PGO)
+
+== JVM
+platform: Java HotSpot(TM) 64-Bit Server VM
+baseline field read: median 0.39 ns/op (min 0.38, max 0.44)
+B-P1 get on a source: median 0.74 ns/op (min 0.73, max 0.79)
+baseline field write: median 0.92 ns/op (min 0.91, max 0.96)
+B-P2 set, unobserved, effective: median 3.52 ns/op (min 3.5, max 3.56)
+B-P2 set, unobserved, suppressed: median 0.55 ns/op (min 0.55, max 0.55)
+B-P3 set with one change listener: median 18.35 ns/op (min 18.17, max 18.44)
+B-P4 set in a batch of 1,000 observed (per write): median 13.48 ns/op (min 13.39, max 13.69)
+B-P5 write re-evaluating a hot computed: median 29.38 ns/op (min 29.09, max 29.9)
+B-P9 get on a cold computed, unchanged: median 4.23 ns/op (min 4.22, max 4.24)
+B-P12 write to a bidirectionally bound property: median 15.05 ns/op (min 14.82, max 15.33)
+B-P13 get on a cold bound property: median 3.11 ns/op (min 3.11, max 3.12)
+(sink 8343998998)
+
+== Node.js
+platform: Scala.js
+baseline field read: median 2.2 ns/op (min 2.19, max 4.08)
+B-P1 get on a source: median 2.03 ns/op (min 2.01, max 4.66)
+baseline field write: median 0.21 ns/op (min 0.2, max 10.88)
+B-P2 set, unobserved, effective: median 6.56 ns/op (min 6.48, max 7.46)
+B-P2 set, unobserved, suppressed: median 3.58 ns/op (min 3.54, max 4.73)
+B-P3 set with one change listener: median 29.65 ns/op (min 29.49, max 30.49)
+B-P4 set in a batch of 1,000 observed (per write): median 29.59 ns/op (min 29.42, max 29.84)
+B-P5 write re-evaluating a hot computed: median 141.67 ns/op (min 79.79, max 179.5)
+B-P9 get on a cold computed, unchanged: median 17.18 ns/op (min 15.09, max 18.48)
+B-P12 write to a bidirectionally bound property: median 66.19 ns/op (min 35.15, max 93.38)
+B-P13 get on a cold bound property: median 7.4 ns/op (min 5.43, max 16.34)
+(sink 8343998998)
+
+== native image
+platform: Substrate VM
+baseline field read: median 1.1 ns/op (min 1.09, max 1.12)
+B-P1 get on a source: median 1.35 ns/op (min 1.35, max 1.39)
+baseline field write: median 1.29 ns/op (min 1.28, max 1.33)
+B-P2 set, unobserved, effective: median 5.38 ns/op (min 5.3, max 5.51)
+B-P2 set, unobserved, suppressed: median 1.1 ns/op (min 1.04, max 1.1)
+B-P3 set with one change listener: median 29.41 ns/op (min 29.31, max 30.39)
+B-P4 set in a batch of 1,000 observed (per write): median 21.49 ns/op (min 21.39, max 21.68)
+B-P5 write re-evaluating a hot computed: median 59.68 ns/op (min 58.94, max 105.72)
+B-P9 get on a cold computed, unchanged: median 12.62 ns/op (min 12.38, max 17.6)
+B-P12 write to a bidirectionally bound property: median 39.43 ns/op (min 38.54, max 42.47)
+B-P13 get on a cold bound property: median 7.29 ns/op (min 7.2, max 7.71)
+(sink 8343998998)
+

@@ -1,0 +1,8 @@
+#1 second [Inserted(1, [2])]
+#2 ok list.add(2) threw Boom(1) suppressed=[Boom(2)]
+#3 list [1, 2]
+#4 ok set.add(2) threw Boom(3)
+#5 ok set contains 2 = true
+#6 ok map.put(k, 2) with a failing value equality threw Boom(4)
+#7 ok map(k) = 1
+#8 ok context empty at the end = true

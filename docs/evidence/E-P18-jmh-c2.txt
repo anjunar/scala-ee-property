@@ -1,0 +1,44 @@
+# E-P18: JMH on HotSpot C2, phase 1
+
+JMH 1.37; JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22; -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+Mode avgt; 2 forks x 5 iterations of 1 s, warm-up 5 x 1 s
+
+| Benchmark | Params | Median | Mean ± error | Unit | Allocated per op |
+|---|---|---:|---:|---|---:|
+| Batch.baseline1000WritesAndDirectListenerCalls |  | 1.40 | 1.40 ± 0.01 | ns/op | 0.000 B/op |
+| Batch.bp4BatchOf1000ObservedWrites |  | 14.83 | 14.82 ± 0.39 | ns/op | 0.000 B/op |
+| Bidirectional.baselineSetWithOneListener |  | 16.76 | 16.76 ± 0.04 | ns/op | 0.000 B/op |
+| Bidirectional.baselineTwoUnobservedSets |  | 5.07 | 5.21 ± 0.63 | ns/op | 0.000 B/op |
+| Bidirectional.bp12BidirectionalWrite |  | 9.81 | 10.84 ± 3.23 | ns/op | 0.000 B/op |
+| Bidirectional.bp12BidirectionalWriteWithConversion |  | 12.95 | 13.10 ± 4.90 | ns/op | 0.000 B/op |
+| Bidirectional.bp12BidirectionalWriteWithListeners |  | 30.54 | 34.58 ± 13.50 | ns/op | 0.000 B/op |
+| Derived.baselineBodyAlone |  | 1.10 | 1.10 ± 0.01 | ns/op | 0.000 B/op |
+| Derived.baselineBoundSourceGet |  | 0.54 | 0.55 ± 0.06 | ns/op | 0.000 B/op |
+| Derived.baselineComputedGet |  | 3.59 | 3.58 ± 0.03 | ns/op | 0.000 B/op |
+| Derived.baselineIntSetWithOneListener |  | 15.14 | 15.27 ± 0.61 | ns/op | 0.000 B/op |
+| Derived.baselineSourceGet |  | 0.64 | 0.65 ± 0.03 | ns/op | 0.000 B/op |
+| Derived.bp13ColdBoundGet |  | 1.72 | 1.72 ± 0.01 | ns/op | 0.000 B/op |
+| Derived.bp13ColdBoundToComputedGet |  | 4.72 | 4.73 ± 0.02 | ns/op | 0.000 B/op |
+| Derived.bp5ColdReevaluation |  | 14.98 | 15.04 ± 4.55 | ns/op | 0.000 B/op |
+| Derived.bp5HotReevaluation |  | 26.07 | 26.00 ± 0.36 | ns/op | 0.000 B/op |
+| Derived.bp9ColdGetUnchanged |  | 3.57 | 3.57 ± 0.02 | ns/op | 0.000 B/op |
+| Derived.bp9ColdGetUnchangedChain10 |  | 30.62 | 30.77 ± 0.63 | ns/op | 0.000 B/op |
+| DiamondGraph.diamondGraphWriteOneSource |  | 174.19 | 179.39 ± 19.26 | us/op | 31.820 B/op |
+| Marking.bp10ChainAlreadyInvalid | k=10 | 5.38 | 5.47 ± 0.28 | ns/op | 0.000 B/op |
+| Marking.bp10ChainAlreadyInvalid | k=100 | 5.37 | 5.42 ± 0.14 | ns/op | 0.000 B/op |
+| Marking.bp10ChainAlreadyInvalid | k=1000 | 5.42 | 5.45 ± 0.14 | ns/op | 0.000 B/op |
+| Marking.bp10FanOutOfValidDependents | k=10 | 164.13 | 164.46 ± 1.04 | ns/op | 0.001 B/op |
+| Marking.bp10FanOutOfValidDependents | k=100 | 1718.45 | 1693.72 ± 61.84 | ns/op | 0.012 B/op |
+| Marking.bp10FanOutOfValidDependents | k=1000 | 18349.93 | 18359.78 ± 106.28 | ns/op | 0.127 B/op |
+| Scalar.baselineFieldRead |  | 0.31 | 0.31 ± 0.02 | ns/op | 0.000 B/op |
+| Scalar.baselineFieldWrite |  | 0.83 | 0.83 ± 0.01 | ns/op | 0.000 B/op |
+| Scalar.baselineWriteAndDirectListenerCall |  | 1.35 | 1.35 ± 0.08 | ns/op | 0.000 B/op |
+| Scalar.bp1GetSource |  | 0.53 | 0.54 ± 0.02 | ns/op | 0.000 B/op |
+| Scalar.bp2SetUnobservedEffective |  | 3.69 | 3.69 ± 0.02 | ns/op | 0.000 B/op |
+| Scalar.bp2SetUnobservedSuppressed |  | 0.67 | 0.67 ± 0.02 | ns/op | 0.000 B/op |
+| Scalar.bp3SetWithOneListener |  | 17.49 | 17.66 ± 0.43 | ns/op | 0.000 B/op |
+
+## DiamondGraph evaluations per write (console)
+
+    [DiamondGraph] evaluations per write: 4906,0 (53375 writes)
+    [DiamondGraph] evaluations per write: 4906,0 (59560 writes)

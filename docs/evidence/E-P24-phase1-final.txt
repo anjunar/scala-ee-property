@@ -1,0 +1,81 @@
+# Phase 1 reviewed snapshot (2026-12-03)
+
+Windows 11; sbt 2.1.2; Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1);
+Node.js 26.4.0; Scala Native 0.5.13 and LLVM 23.1.6.
+
+SHA-256 of the sorted per-file manifest:
+000129c9dbcd52af84a6b8e490f2fe432691e905c8243f196abda8e0e164e32a
+The manifest contains 102 files: build.sbt and the non-ignored files under
+core/src/main, project, tests/src, tests/golden and benchmarks/src/main.
+Each line is the lowercase SHA-256, two spaces, and the relative path with
+forward slashes. The verification runner saves the manifest as UTF-8 without
+a BOM and compares the inputs before and after the runs.
+
+| Scala | JVM tests | Scala.js tests (Node.js) | Core forbidden-API violations |
+|---|---:|---:|---:|
+| 3.9.0 | 36 passed | 30 passed | 0 |
+| 3.10.1 | 34 passed | 28 passed | 0 |
+
+Both Scala versions: 64/64 scenarios match on all five targets. HotSpot and
+both Node.js link modes print 535 lines each. GraalVM native image and Scala
+Native print 534 lines each. One scenario has four platform-specific golden
+files. The scanner self-test detects the two expected thread API references.
+The Scala 3.9 negative compile suite covers Observable and ReadOnlyProperty.
+A direct compiler invocation with an external Observable implementation on
+both versions rejected it with E231 for the missing package-private node.
+
+## Dependency scalability probe
+
+With 10,000 shared derived nodes, closing the aggregate observer took 19.03 ms.
+The remaining listener kept the chain hot, and closing it released the chain.
+For 10,000 distinct inputs, initial observation took 6.12 ms and reversing the
+read order took 11.36 ms. The probe checked the aggregate result and released
+all input subscriptions. These are single-run probe timings.
+
+## Deep chain setup
+
+In the first post-review JMH run, both Marking cases at k=1000 overflowed
+the default JVM stack while constructing their cold computed chain. Splitting
+index maintenance from recursive validation removed that setup failure on the
+same JVM and stack size. A targeted two-iteration recheck passed both variants.
+
+The final manifest comparison found no changed inputs. All 32 JMH rows ran.
+## Final snapshot JMH recheck
+
+JMH 1.37; JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22; -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+Mode avgt; one fork, three 1 s warm-up iterations and three 1 s measurement iterations.
+
+| Benchmark | Params | Median | Mean ± error | Unit | Allocated per op |
+|---|---|---:|---:|---|---:|
+| Batch.baseline1000WritesAndDirectListenerCalls |  | 1.36 | 1.36 ± 0.38 | ns/op | 0.000 B/op |
+| Batch.bp4BatchOf1000ObservedWrites |  | 27.65 | 27.67 ± 1.11 | ns/op | 0.000 B/op |
+| Bidirectional.baselineSetWithOneListener |  | 29.70 | 29.35 ± 18.55 | ns/op | 0.000 B/op |
+| Bidirectional.baselineTwoUnobservedSets |  | 11.87 | 11.90 ± 1.32 | ns/op | 0.000 B/op |
+| Bidirectional.bp12BidirectionalWrite |  | 22.27 | 22.74 ± 18.76 | ns/op | 0.000 B/op |
+| Bidirectional.bp12BidirectionalWriteWithConversion |  | 21.52 | 21.19 ± 23.45 | ns/op | 0.000 B/op |
+| Bidirectional.bp12BidirectionalWriteWithListeners |  | 60.49 | 61.20 ± 52.71 | ns/op | 0.000 B/op |
+| Derived.baselineBodyAlone |  | 2.38 | 2.38 ± 1.25 | ns/op | 0.000 B/op |
+| Derived.baselineBoundSourceGet |  | 1.06 | 1.08 ± 0.90 | ns/op | 0.000 B/op |
+| Derived.baselineComputedGet |  | 6.87 | 6.86 ± 2.61 | ns/op | 0.000 B/op |
+| Derived.baselineIntSetWithOneListener |  | 26.24 | 26.14 ± 8.43 | ns/op | 0.000 B/op |
+| Derived.baselineSourceGet |  | 1.40 | 1.39 ± 1.25 | ns/op | 0.000 B/op |
+| Derived.bp13ColdBoundGet |  | 2.96 | 2.94 ± 1.05 | ns/op | 0.000 B/op |
+| Derived.bp13ColdBoundToComputedGet |  | 8.54 | 8.67 ± 4.54 | ns/op | 0.000 B/op |
+| Derived.bp5ColdReevaluation |  | 20.17 | 21.05 ± 38.12 | ns/op | 0.000 B/op |
+| Derived.bp5HotReevaluation |  | 41.06 | 41.97 ± 44.90 | ns/op | 0.000 B/op |
+| Derived.bp9ColdGetUnchanged |  | 7.48 | 7.56 ± 5.29 | ns/op | 0.000 B/op |
+| Derived.bp9ColdGetUnchangedChain10 |  | 79.47 | 79.21 ± 494.75 | ns/op | 0.001 B/op |
+| DiamondGraph.diamondGraphWriteOneSource |  | 316.46 | 346.64 ± 1163.03 | us/op | 121.413 B/op |
+| Marking.bp10ChainAlreadyInvalid | k=10 | 14.72 | 14.94 ± 10.10 | ns/op | 0.000 B/op |
+| Marking.bp10ChainAlreadyInvalid | k=100 | 13.22 | 13.70 ± 22.50 | ns/op | 0.000 B/op |
+| Marking.bp10ChainAlreadyInvalid | k=1000 | 14.36 | 14.28 ± 2.39 | ns/op | 0.000 B/op |
+| Marking.bp10FanOutOfValidDependents | k=10 | 308.98 | 317.54 ± 272.41 | ns/op | 0.002 B/op |
+| Marking.bp10FanOutOfValidDependents | k=100 | 3162.33 | 3158.98 ± 1378.18 | ns/op | 0.022 B/op |
+| Marking.bp10FanOutOfValidDependents | k=1000 | 35419.75 | 35357.62 ± 13889.02 | ns/op | 0.244 B/op |
+| Scalar.baselineFieldRead |  | 0.67 | 0.69 ± 0.67 | ns/op | 0.000 B/op |
+| Scalar.baselineFieldWrite |  | 1.91 | 1.94 ± 0.77 | ns/op | 0.000 B/op |
+| Scalar.baselineWriteAndDirectListenerCall |  | 2.63 | 2.69 ± 3.93 | ns/op | 0.000 B/op |
+| Scalar.bp1GetSource |  | 1.02 | 1.02 ± 0.37 | ns/op | 0.000 B/op |
+| Scalar.bp2SetUnobservedEffective |  | 8.79 | 8.96 ± 7.30 | ns/op | 0.000 B/op |
+| Scalar.bp2SetUnobservedSuppressed |  | 1.34 | 1.34 ± 0.54 | ns/op | 0.000 B/op |
+| Scalar.bp3SetWithOneListener |  | 29.93 | 30.61 ± 23.57 | ns/op | 0.000 B/op |

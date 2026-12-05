@@ -1,0 +1,49 @@
+E-P75: a correction made while JavaFX's bindBidirectional propagates a value does not reach the property the value
+came from; rule 2 of 24.5 overstated what reaches a control (Q-P69). An experiment and a record, 2026-12-05.
+
+1. How it showed. The bridge's conformance program (javafx-tests, scenario rule-02-no-echo) binds a control, a
+SimpleStringProperty, with `control.bindBidirectional(fx)` to the property of `text.asFxProperty`, and gives the model
+a listener that trims (`text.onChange((_, n) => if n != n.trim then text.set(n.trim))`). Its first run on HotSpot
+(`sbt --server -batch "scalaEePropertyJavaFxTests/run"`, PowerShell) logged:
+  #6 control.set("  padded  ") with a model listener that trims
+  #7 model "typed" -> "  padded  "
+  #8 model "  padded  " -> "padded"
+  #9 bridge changed "  padded  " -> "padded"
+  #10 bridge changed "typed" -> "padded"
+  #11 control changed "typed" -> "  padded  "
+  #12 FAIL: the correction reached the control
+The model and the bridge's property hold "padded"; the control holds "  padded  ".
+
+2. The cause, in com/sun/javafx/binding/BidirectionalBinding.java of javafx-base-25.0.5.1-sources.jar,
+TypedGenericBidirectionalBinding.invalidated (lines 634-658; the typed bindings for boolean, double, float, int and
+long have the same shape): `if (!updating) { … updating = true; … property2.setValue(newValue); … } finally
+{ updating = false; }`. The binding ignores every invalidation while it writes. The path of #6 to #12: the control's
+write reaches the binding, which writes the bridge's property (`updating` set); the bridge's listener on that property
+writes the model in a batch (rule 2); when the batch ends the model's trimming listener runs and its write is delivered
+to the bridge, which writes "padded" into its property, still inside the binding's write; the binding ignores that
+change, and the control keeps "  padded  ". The bridge cannot see the binding, and has no point after it ends to write
+again (rule 11: it never defers to another thread or to Platform.runLater).
+
+3. JavaFX does the same without the bridge: spikes/javafx-bidirectional-correction/Correction.scala, a scala-cli
+program with javafx-base only (no toolkit). Command (PowerShell, repository root):
+  scala-cli run spikes/javafx-bidirectional-correction --server=false
+For OpenJFX 26 and 27 the same program ran from a copy whose `//> using dep` line names javafx-base 26.0.2 and
+27.0.1.1 (classifier win); nothing else differs. Output, identical on 25.0.5.1, 26.0.2 and 27.0.1.1 (scala-cli's
+[hint] lines about newer JavaFX versions omitted):
+  1 bindBidirectional, the bound property corrects: control "  typed  ", bound property "typed"
+  2 the property corrects itself: "typed"
+  3 a write of the bound property outside the propagation: control "later", bound property "later"
+Case 1 is the bridge's situation with two JavaFX properties: a listener of the bound property corrects it during the
+binding's write, and the correction stays on that side.
+
+4. The owner's decision. Asked in a question dialog (in German), with this evidence and two options: document the
+limit ("Grenze dokumentieren (Empfohlen)": rule 2 is corrected; the correction reaches the bridge's property, a control
+bound with bindBidirectional keeps the typed value, as with JavaFX itself; a normalisation the control must show belongs
+at the control, a TextFormatter; the API stays; a direct connection can be added if JCommander's spike, 7b, needs it),
+or a direct connection ("Direkter Anschluss": a new element such as `p.bindFx(control.textProperty())` with typed and
+`Option` variants, about six methods, which writes the correction into the control's property as a nested write; whether
+TextInputControl takes nested text changes while the user types cannot be checked here without the toolkit).
+  Chosen: "Grenze dokumentieren (Empfohlen)".
+Recorded as Q-P69 in 19.4. Rule 2 of 24.5 says what reaches the bridge's property and what a control bound with
+bindBidirectional keeps; the conformance scenario rule-02-no-echo checks that: the model and the bridge's property hold
+"padded", the control "  padded  ".

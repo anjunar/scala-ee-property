@@ -1,0 +1,7 @@
+[per-platform]
+#1 Some(NaN), Some(NaN): natural=false
+#2 List(NaN), List(NaN): natural=false
+#3 Map(a -> NaN), Map(a -> NaN): natural=false
+#4 (NaN, 1), (NaN, 1): natural=false
+#5 p (Some(NaN), Some(NaN)) get=Some(NaN)
+#6 set(Some(NaN)) over Some(NaN) returned

@@ -1,0 +1,13 @@
+#1 zoom 1.0 -> 2.5
+#2 zoom 2.5, bound true
+#3 zoom.set(3.0): BoundPropertyException
+#4 zoom 2.5 -> 4.0
+#5 count 7
+#6 count after null 0 (JavaFX's IntegerProperty.bind gives 0 too)
+#7 long 1099511627776
+#8 flag true
+#9 name "b"; follow again: PropertyException; name "b"
+#10 after close: zoom 4.0, bound false
+#11 slider 5.0 after close: zoom 4.0
+#12 zoom 4.0 -> 6.0
+#13 ok: unbound, last values kept, writable again

@@ -1,0 +1,42 @@
+E-P37: Scala EE Reflection's published sbt plugin on a Scala.js row (phase 3, finding R1), 2026-12-04.
+
+Setup: build.sbt's project scalaEePropertyResolutionTests (projectMatrix, JVM and Scala.js rows) with
+enablePlugins(ScalaEeReflectionPlugin), the plugin com.anjunar:sbt-scala-ee-reflection:0.1.0-SNAPSHOT from ~/.ivy2/local
+(read-only), the line `libraryDependencies += "com.anjunar" %% "scala-ee-reflection-runtime" % reflectionV` NOT yet in the
+Scala.js row's settings.
+
+1. sbt --client "show scalaEePropertyResolutionTestsJS/platform; show scalaEePropertyResolutionTestsJS/libraryDependencies"
+
+[info] sjs1
+[info] * org.scala-lang:scala3-tasty-inspector_3:3.9.0:reflect-tool
+[info] * com.anjunar:scala-ee-reflection-api:0.1.0-SNAPSHOT
+[info] * com.anjunar:scala-ee-reflection-runtime:0.1.0-SNAPSHOT:runtime
+[info] * com.anjunar:scala-ee-reflection-compiler_3:0.1.0-SNAPSHOT:reflect-tool
+[info] * org.scala-lang:scala3-library_sjs1_3:3.9.0
+[info] * org.scala-js:scalajs-library_2.13:1.23.0
+[info] * org.scala-js:scalajs-test-bridge_2.13:1.23.0:test
+[info] * org.scalameta:munit:1.2.0:test
+
+   The runtime is in the Runtime configuration on the Scala.js row too. The Scala.js linker reads Compile / fullClasspath,
+   which holds no Runtime dependency, so Reflection's RuntimeProvider (looked up on Scala.js by its fixed name through
+   scala.scalajs.reflect.Reflect, Discovery.scala of scala-ee-reflection-api_sjs1_3) is not linked.
+
+2. sbt --client "scalaEePropertyResolutionTestsJS/run" (the conformance program of resolution-tests):
+
+[info] reflectionModuleList[scalaEePropertyResolutionTestsJS/compile]: modules=1 written=0 problems=0 ids=com_anjunar_scala_ee_property_resolution_tests
+[info] Running com.anjunar.scalaee.property.resolution.model.Main.
+=== resolution-describe-person
+FAIL unexpected Throwable com.anjunar.scalaee.reflection.ReflectionException: No com.anjunar.scalaee.reflection.spi.ReflectionProvider found: scala-ee-reflection-runtime must be on the run-time classpath
+(the same line in each of the eight scenarios)
+
+3. Why: the published plugin predates Reflection's Scala.js plugin support.
+   ls ~/.ivy2/local/com.anjunar/sbt-scala-ee-reflection_sbt2_3/0.1.0-SNAPSHOT/jars/
+     sbt-scala-ee-reflection_sbt2_3.jar   2026-12-03 03:11
+   git log (read-only) in C:\Users\Patrick\IdeaProjects\scala-ee-reflection, ScalaEeReflectionPlugin.scala:
+     bf85d4b 2026-12-03 05:45:56 +0100 Scala.js core, milestone 2: the plugin for Scala.js projects
+   Its source now reads `if platform.value == Platform.jvm then runtime % Runtime else runtime`, which would put the runtime
+   on Compile for Scala.js; the published jar is older.
+
+4. Workaround in this build (no change to Reflection or ~/.ivy2/local): the Scala.js row of scalaEePropertyResolutionTests
+   adds `"com.anjunar" %% "scala-ee-reflection-runtime" % reflectionV` to Compile. With it, the same run prints all eight
+   scenarios identically to the JVM (E-P33). Remove the line once Reflection republishes its plugin.

@@ -1,0 +1,217 @@
+E-P58: the path artifact without the core (Q-P56; review findings F5, F6, F22 of section 23), 2026-12-05.
+
+Command (PowerShell, repository root): spikes/path-artifact/run.ps1
+Toolchain: scala-cli 1.16.0, Scala 3.9.0 and 3.10.1, JDK 25 (Oracle GraalVM 25.3.4.1).
+
+What it shows:
+* spikes/path-artifact/lib (package pathx) is compiled alone, with no dependency on scala-ee-property: the selector
+  macro, the markers each, eachKey and eachValue, PropertyPath and PathStep. It recognises the core's holders by the
+  fully qualified names of their type constructors, the closed table of 12.3, as the engine does, and the standard
+  collections by the closed table of 23.3. The root is a String in this spike; E-P52 showed the TypeToken root.
+* V and the element type of a marker are computed by transparent macros: every ascription in user/User.scala compiles,
+  a wrong one is rejected ("Found: pathx.PropertyPath[user.User, String]"). V is the type the resolver of 23.3 reaches:
+  a scalar's logical value type (_.name and _.name.get), otherwise the declared type (_.addresses is a
+  ListProperty[Address], _.billing an Option[Address], _.pp a Property[Int], _.maybe a Property[String] | Null), after
+  a marker the element, key or value type.
+* The macro follows the resolver step by step and rejects at compile time, with a message naming the cause: members of
+  holders, of Option and of collections (_.addresses.size, _.name.isBound, _.billing.isEmpty, _.tags.size), a trailing
+  .get on an Option, holders held as values (_.pp.get.get), standard library types other than Option (_.some.get.get,
+  _.name.get.length), unions (_.maybe.get), members of Any (_.##), markers on receivers without elements or entries
+  (_.buffer.each, _.name.each, _.quotas.each, _.addresses.eachKey), methods with arguments, other objects.
+* A marker whose expansion fails inside a transparent extension is reported by the type checker as "value each is not
+  a member of ...", which hides the cause (first run of this spike). The markers therefore expand to a
+  @compileTimeOnly marker of their own (PathMarker.noElements, noEntries), and the selector reports the cause.
+* Several selectors at once: a consumer's inline method with inline varargs forwards them to PropertyPath.all, which
+  expands each (review F20). A path over a type parameter with an upper bound, def idPath[E <: Base] =
+  PropertyPath[E](_.id), is classified by the bound and typed PropertyPath[E, Long] (review F11); the spike's String
+  root prints "E", where a TypeToken in scope gives the applied type.
+* An application without the core on its class path (plain/Plain.scala: plain members, Option, a Scala List, a
+  java.util.Set, a Scala Map) uses the same library.
+* A marker outside a path fails to compile: "each may only be used inside a property path" (outside/Outside.scala).
+  @compileTimeOnly is checked after the type checker, so scala.compiletime.testing.typeCheckErrors does not see it;
+  the negative test must be a compilation that fails.
+* Where the selector does not type (_.home.street), the type checker's error is the one that names the cause; the
+  macro still runs and adds a second line.
+Not shown here: the TypeToken root (E-P52), the capture protocol (E-P51), Scala.js and Scala Native, an IDE's view of
+the transparent result type (A-P13): an IDE that does not expand macros sees PropertyPath[User, ?].
+
+Output (ANSI colours and the repository path removed; the core's own warnings under 3.10.1 filtered):
+
+== Scala 3.9.0: the library alone (no core on its class path)
+   exit 0
+== Scala 3.9.0: the application against the core and the library's jar
+  user.User.name
+  user.User.name
+  user.User.home.street
+  user.User.home
+  user.User.addresses
+  user.User.addresses[*].city
+  user.User.addresses[*]
+  user.User.roles[*]
+  user.User.quotas{key}
+  user.User.quotas{value}.street
+  user.User.nick
+  user.User.legacy[*].city
+  user.User.tags
+  user.User.tags[*]
+  user.User.byCode{value}.city
+  user.User.billing
+  user.User.billing.city
+  user.User.shipping
+  user.User.shipping.street
+  user.User.pp
+  user.User.pp
+  user.User.maybe
+  user.User.some
+  user.User.stops[*].city
+  user.User.label
+several selectors through a consumer's inline varargs:
+  user.User.name
+  user.User.home.street
+  user.User.addresses[*].city
+a type parameter with an upper bound, and the subclass itself:
+  E.id   user.Admin.id
+rejected (every error the type checker reports, in order):
+  _.name: PropertyPath[User, Int]
+      Found:    pathx.PropertyPath[user.User, String]
+  _.addresses.size
+      `size` is a member of com.anjunar.scalaee.property.ListProperty[user.Address]: a path walks into its elements with .each
+  _.name.isBound
+      `isBound` is a member of the holder com.anjunar.scalaee.property.Property[java.lang.String], not of its value: a path names the value with .get
+  _.billing.isEmpty
+      `isEmpty` is a member of scala.Option[user.Address]: a path looks through an Option with .get
+  _.billing.get
+      a path cannot end with .get on an Option: end it at the Option, whose type the path then has
+  _.shipping.get.get
+      a path cannot end with .get on an Option: end it at the Option, whose type the path then has
+  _.pp.get.get
+      `get`: a path cannot step into com.anjunar.scalaee.property.Property[scala.Int], a holder held as a value, which the engine does not unwrap (12.3)
+  _.some.get.get.street
+      `get`: a path cannot step into scala.Some[user.Address], a standard library type, which Reflection does not describe (only Option is looked through)
+  _.maybe.get
+      `get`: a path cannot step into com.anjunar.scalaee.property.Property[scala.Predef.String] | scala.Null, a union, which the engine reports as plain
+  _.tags.size
+      `size` is a member of scala.collection.immutable.List[scala.Predef.String]: a path walks into its elements with .each
+  _.name.get.length
+      `length`: a path cannot step into java.lang.String, a standard library type, which Reflection does not describe (only Option is looked through)
+  _.##
+      `##` is a member of the standard library's scala.Any, not a property of user.User
+  _.buffer.each
+      each needs a list or set property or a collection of the closed table (23.3), not scala.collection.mutable.ArrayBuffer[user.Address]
+  _.name.each
+      each needs a list or set property or a collection of the closed table (23.3), not com.anjunar.scalaee.property.Property[java.lang.String]
+  _.quotas.each
+      each needs a list or set property or a collection of the closed table (23.3), not com.anjunar.scalaee.property.MapProperty[scala.Predef.String, user.A
+  _.addresses.eachKey
+      eachKey and eachValue need a map property or a map of the closed table (23.3), not com.anjunar.scalaee.property.ListProperty[user.Address]
+  _.home.street
+      the selector does not type; the type checker's error says why
+      value street is not a member of com.anjunar.scalaee.property.Property[user.Address]
+  _.home.get.street.get.length
+      `length`: a path cannot step into java.lang.String, a standard library type, which Reflection does not describe (only Option is looked through)
+  u => u.name.get.toUpperCase
+      `toUpperCase`: a path cannot step into java.lang.String, a standard library type, which Reflection does not describe (only Option is looked through)
+  u => User().name
+      expected a property path such as _.name or _.home.get.street, not new user.User
+   exit 0
+== Scala 3.9.0: an application without the core on its class path
+  plain.Customer.name
+  plain.Customer.home.city
+  plain.Customer.billing.street
+  plain.Customer.addresses[*].city
+  plain.Customer.legacy[*].street
+  plain.Customer.byCode{key}
+   exit 0
+== Scala 3.9.0: a marker outside a path (must fail)
+-- Error: /spikes/path-artifact/outside/Outside.scala:13:16 
+    |                each may only be used inside a property path
+   exit 1
+== Scala 3.10.1: the library alone (no core on its class path)
+   exit 0
+== Scala 3.10.1: the application against the core and the library's jar
+  user.User.name
+  user.User.name
+  user.User.home.street
+  user.User.home
+  user.User.addresses
+  user.User.addresses[*].city
+  user.User.addresses[*]
+  user.User.roles[*]
+  user.User.quotas{key}
+  user.User.quotas{value}.street
+  user.User.nick
+  user.User.legacy[*].city
+  user.User.tags
+  user.User.tags[*]
+  user.User.byCode{value}.city
+  user.User.billing
+  user.User.billing.city
+  user.User.shipping
+  user.User.shipping.street
+  user.User.pp
+  user.User.pp
+  user.User.maybe
+  user.User.some
+  user.User.stops[*].city
+  user.User.label
+several selectors through a consumer's inline varargs:
+  user.User.name
+  user.User.home.street
+  user.User.addresses[*].city
+a type parameter with an upper bound, and the subclass itself:
+  E.id   user.Admin.id
+rejected (every error the type checker reports, in order):
+  _.name: PropertyPath[User, Int]
+      Found:    pathx.PropertyPath[user.User, String]
+  _.addresses.size
+      `size` is a member of com.anjunar.scalaee.property.ListProperty[user.Address]: a path walks into its elements with .each
+  _.name.isBound
+      `isBound` is a member of the holder com.anjunar.scalaee.property.Property[java.lang.String], not of its value: a path names the value with .get
+  _.billing.isEmpty
+      `isEmpty` is a member of scala.Option[user.Address]: a path looks through an Option with .get
+  _.billing.get
+      a path cannot end with .get on an Option: end it at the Option, whose type the path then has
+  _.shipping.get.get
+      a path cannot end with .get on an Option: end it at the Option, whose type the path then has
+  _.pp.get.get
+      `get`: a path cannot step into com.anjunar.scalaee.property.Property[scala.Int], a holder held as a value, which the engine does not unwrap (12.3)
+  _.some.get.get.street
+      `get`: a path cannot step into scala.Some[user.Address], a standard library type, which Reflection does not describe (only Option is looked through)
+  _.maybe.get
+      `get`: a path cannot step into com.anjunar.scalaee.property.Property[scala.Predef.String] | scala.Null, a union, which the engine reports as plain
+  _.tags.size
+      `size` is a member of scala.collection.immutable.List[scala.Predef.String]: a path walks into its elements with .each
+  _.name.get.length
+      `length`: a path cannot step into java.lang.String, a standard library type, which Reflection does not describe (only Option is looked through)
+  _.##
+      `##` is a member of the standard library's scala.Any, not a property of user.User
+  _.buffer.each
+      each needs a list or set property or a collection of the closed table (23.3), not scala.collection.mutable.ArrayBuffer[user.Address]
+  _.name.each
+      each needs a list or set property or a collection of the closed table (23.3), not com.anjunar.scalaee.property.Property[java.lang.String]
+  _.quotas.each
+      each needs a list or set property or a collection of the closed table (23.3), not com.anjunar.scalaee.property.MapProperty[scala.Predef.String, user.A
+  _.addresses.eachKey
+      eachKey and eachValue need a map property or a map of the closed table (23.3), not com.anjunar.scalaee.property.ListProperty[user.Address]
+  _.home.street
+      the selector does not type; the type checker's error says why
+      value street is not a member of com.anjunar.scalaee.property.Property[user.Address]
+  _.home.get.street.get.length
+      `length`: a path cannot step into java.lang.String, a standard library type, which Reflection does not describe (only Option is looked through)
+  u => u.name.get.toUpperCase
+      `toUpperCase`: a path cannot step into java.lang.String, a standard library type, which Reflection does not describe (only Option is looked through)
+  u => User().name
+      expected a property path such as _.name or _.home.get.street, not new user.User
+   exit 0
+== Scala 3.10.1: an application without the core on its class path
+  plain.Customer.name
+  plain.Customer.home.city
+  plain.Customer.billing.street
+  plain.Customer.addresses[*].city
+  plain.Customer.legacy[*].street
+  plain.Customer.byCode{key}
+   exit 0
+== Scala 3.10.1: a marker outside a path (must fail)
+-- Error: /spikes/path-artifact/outside/Outside.scala:13:16 
+    |                each may only be used inside a property path
+   exit 1

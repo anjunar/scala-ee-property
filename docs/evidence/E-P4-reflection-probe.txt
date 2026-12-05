@@ -1,0 +1,43 @@
+=== run 1 (app, reflectionScope All)
+P1 described: Address Counter Label Logical Person Probe Role Unrelated
+P2 properties of Person (declared type, kind, isWritable, annotations, classification):
+  name       Property[String]                                               Val  writable=false [Label@Field]  -> scalar value=String logicalWritable=true
+  age        Property[Int]                                                  Val  writable=false []             -> scalar value=Int logicalWritable=true
+  nick       Property[String]                                               Var  writable=true  []             -> scalar value=String logicalWritable=true
+  alias      Property[String]                                               Val  writable=false []             -> scalar value=String logicalWritable=true
+  maybe      Property[Option[String]]                                       Val  writable=false []             -> scalar value=Option[String] logicalWritable=true
+  home       Property[Address]                                              Val  writable=false []             -> scalar value=Address logicalWritable=true
+  fullName   ReadOnlyProperty[String]                                       Val  writable=false []             -> scalar value=String logicalWritable=false
+  counter    Counter                                                        Val  writable=false []             -> scalar value=Int logicalWritable=false
+  addresses  ListProperty[Address]                                          Val  writable=false []             -> list [Address] logicalWritable=true
+  roles      SetProperty[Role]                                              Val  writable=false []             -> set [Role] logicalWritable=true
+  scores     MapProperty[String, Int]                                       Val  writable=false []             -> map [String,Int] logicalWritable=true
+  plain      Int                                                            Var  writable=true  []             -> plain Int
+  display    String                                                         Def  writable=false []             -> plain String
+P3 instance access: get returns the person's own Property: true
+P3 write through the instance, identity kept: person.name.get = Alice
+P4 runtime class of the member: com.anjunar.scalaee.property.Property; of the value type: not offered by Reflection
+P5 typed annotation on a property-holding val: Some(Name)
+P6 typed[...] on the member: typed[Property[String]] = true, typed[String] = false
+=== run 2 (scoped, reflectionScope Annotated)
+P1 described: Address Counter Label Person Role
+P2 properties of Person (declared type, kind, isWritable, annotations, classification):
+  name       Property[String]                                               Val  writable=false [Label@Field]  -> scalar value=String logicalWritable=true
+  age        Property[Int]                                                  Val  writable=false []             -> scalar value=Int logicalWritable=true
+  nick       Property[String]                                               Var  writable=true  []             -> scalar value=String logicalWritable=true
+  alias      Property[String]                                               Val  writable=false []             -> scalar value=String logicalWritable=true
+  maybe      Property[Option[String]]                                       Val  writable=false []             -> scalar value=Option[String] logicalWritable=true
+  home       Property[Address]                                              Val  writable=false []             -> scalar value=Address logicalWritable=true
+  fullName   ReadOnlyProperty[String]                                       Val  writable=false []             -> scalar value=String logicalWritable=false
+  counter    Counter                                                        Val  writable=false []             -> scalar value=Int logicalWritable=false
+  addresses  ListProperty[Address]                                          Val  writable=false []             -> list [Address] logicalWritable=true
+  roles      SetProperty[Role]                                              Val  writable=false []             -> set [Role] logicalWritable=true
+  scores     MapProperty[String, Int]                                       Val  writable=false []             -> map [String,Int] logicalWritable=true
+  plain      Int                                                            Var  writable=true  []             -> plain Int
+  display    String                                                         Def  writable=false []             -> plain String
+P3 instance access: get returns the person's own Property: true
+P3 write through the instance, identity kept: person.name.get = Alice
+P4 runtime class of the member: com.anjunar.scalaee.property.Property; of the value type: not offered by Reflection
+P5 typed annotation on a property-holding val: Some(Name)
+P6 typed[...] on the member: typed[Property[String]] = true, typed[String] = false
+[reflection] info R122 probe/app/Probe.tasty: 3 classes are outside the selection and not described (reflectionScope Annotated, reflectionInclude, reflectionExclude, @unreflected): probe.app.Probe, probe.app.Probe.Logical, probe.app.Unrelated

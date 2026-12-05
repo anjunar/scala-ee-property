@@ -1,0 +1,162 @@
+E-P60: phase 6, criterion (5) of docs/ARCHITECTURE.md 23.10: apiCheck covers the path artifact and the expansion
+targets of 23.4; the engine of 1.1 and the path artifact show only additions against a baseline.
+Date: 2026-12-05. Machine: Windows 11, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt 2.1.2, Scala 3.9.0.
+
+Commands (PowerShell, repository root):
+  robocopy . <scratch>\api-additions-copy /E /XD target .git .bsp .idea .scala-build .metals .bloop
+  spikes/api-additions/additions-test.ps1 -Repo . -Copy <scratch>\api-additions-copy
+The script works in the copy only and publishes its baseline to a file repository inside the copy (never to
+~/.ivy2/local). The repository has no history, so the baseline engine is this working tree's engine without phase 6's
+additions (without ResolvedPath.scala, resolve(path), the path cache and the dependency on the path artifact); the
+baseline path artifact is this working tree's with two extra private[property] members (HolderNames.probe,
+CaptureMarker.probe). Both published as 0.1.0-SNAPSHOT with Scala 3.9.0; then, with SCALA_EE_API_BASELINE and
+SCALA_EE_PATH_API_BASELINE set to it:
+  A. the working tree: must pass (additions only; two private[property] members removed);
+  B. the engine's resolve(descriptor) given a defaulted second parameter: must fail (negative control);
+  C. the path artifact with a public method added (PropertyPath.isEmpty): must pass;
+  D. the path artifact without PropertyPath./ (composition): must fail.
+Result: A PASS, B FAIL (1 binary and 1 TASTy problem, as expected), C PASS, D FAIL (1 and 1, as expected).
+Each section below is the summary apiCheck wrote (target/phase6/api-additions-*.txt).
+
+=== A-working-tree
+API check (docs/ARCHITECTURE.md 21, phase 5): MiMa (mima-core 1.2.1) and TASTy-MiMa (1.4.1 with tasty-query 1.10.0)
+baseline: the published release 0.1.0-SNAPSHOT (SCALA_EE_API_BASELINE)
+baseline of the path artifact: the published release 0.1.0-SNAPSHOT (SCALA_EE_PATH_API_BASELINE)
+not API (api-check/exclusions.txt): --private-package=com.anjunar.scalaee.property --private-package=com.anjunar.scalaee.property.resolution --exclude=com\.anjunar\.scalaee\.property\.internal\..* --api=com\.anjunar\.scalaee\.property\.internal\.Context\$?(\.(current|enterBatch|exitBatch|failedInBatch|MODULE\$))?
+
+Self-test (at least one problem from each tool expected):
+mima fixture: 3 problem(s), 0 excluded
+  DirectMissingMethodProblem: probe.Api.removed: method removed()Int in class probe.Api does not have a correspondent in new version
+  IncompatibleResultTypeProblem: probe.Api.widened: method widened(Int)Int in class probe.Api has a different result type in new version, where it is Long rather than Int
+  ReversedMissingMethodProblem: probe.Sealed.b: abstract method b()Int in trait probe.Sealed is present only in new version
+tasty-mima fixture: 3 problem(s), 0 excluded
+  MissingTermMember: probe.Api.removed: The member probe.Api.removed with signature ():scala.Int does not have a correspondant in current version
+  MissingTermMember: probe.Api.widened: The member probe.Api.widened with signature (scala.Int):scala.Int does not have a correspondant in current version
+  NewAbstractMember: probe.Sealed.b: The member probe.Sealed.b with signature ():scala.Int was concrete or did not exist but is abstract in current version
+
+The API against itself (none expected):
+mima core-itself: 0 problem(s), 0 excluded
+tasty-mima core-itself: 0 problem(s), 0 excluded
+mima resolution-itself: 0 problem(s), 0 excluded
+tasty-mima resolution-itself: 0 problem(s), 0 excluded
+mima path-itself: 0 problem(s), 0 excluded
+tasty-mima path-itself: 0 problem(s), 0 excluded
+
+The API against the baseline (none allowed):
+mima core-release: 0 problem(s), 0 excluded
+tasty-mima core-release: 0 problem(s), 0 excluded
+mima resolution-release: 0 problem(s), 0 excluded
+tasty-mima resolution-release: 0 problem(s), 0 excluded
+mima path-release: 0 problem(s), 0 excluded
+tasty-mima path-release: 0 problem(s), 0 excluded
+
+result: PASS
+
+=== B-engine-break
+API check (docs/ARCHITECTURE.md 21, phase 5): MiMa (mima-core 1.2.1) and TASTy-MiMa (1.4.1 with tasty-query 1.10.0)
+baseline: the published release 0.1.0-SNAPSHOT (SCALA_EE_API_BASELINE)
+baseline of the path artifact: the published release 0.1.0-SNAPSHOT (SCALA_EE_PATH_API_BASELINE)
+not API (api-check/exclusions.txt): --private-package=com.anjunar.scalaee.property --private-package=com.anjunar.scalaee.property.resolution --exclude=com\.anjunar\.scalaee\.property\.internal\..* --api=com\.anjunar\.scalaee\.property\.internal\.Context\$?(\.(current|enterBatch|exitBatch|failedInBatch|MODULE\$))?
+
+Self-test (at least one problem from each tool expected):
+mima fixture: 3 problem(s), 0 excluded
+  DirectMissingMethodProblem: probe.Api.removed: method removed()Int in class probe.Api does not have a correspondent in new version
+  IncompatibleResultTypeProblem: probe.Api.widened: method widened(Int)Int in class probe.Api has a different result type in new version, where it is Long rather than Int
+  ReversedMissingMethodProblem: probe.Sealed.b: abstract method b()Int in trait probe.Sealed is present only in new version
+tasty-mima fixture: 3 problem(s), 0 excluded
+  MissingTermMember: probe.Api.removed: The member probe.Api.removed with signature ():scala.Int does not have a correspondant in current version
+  MissingTermMember: probe.Api.widened: The member probe.Api.widened with signature (scala.Int):scala.Int does not have a correspondant in current version
+  NewAbstractMember: probe.Sealed.b: The member probe.Sealed.b with signature ():scala.Int was concrete or did not exist but is abstract in current version
+
+The API against itself (none expected):
+mima core-itself: 0 problem(s), 0 excluded
+tasty-mima core-itself: 0 problem(s), 0 excluded
+mima resolution-itself: 0 problem(s), 0 excluded
+tasty-mima resolution-itself: 0 problem(s), 0 excluded
+mima path-itself: 0 problem(s), 0 excluded
+tasty-mima path-itself: 0 problem(s), 0 excluded
+
+The API against the baseline (none allowed):
+mima core-release: 0 problem(s), 0 excluded
+tasty-mima core-release: 0 problem(s), 0 excluded
+mima resolution-release: 1 problem(s), 0 excluded
+  IncompatibleMethTypeProblem: com.anjunar.scalaee.property.resolution.PropertyResolver.resolve: method resolve(com.anjunar.scalaee.reflection.ClassDescriptor)com.anjunar.scalaee.property.resolution.PropertyModel in class com.anjunar.scalaee.property.resolution.PropertyResolver in new version does not have a correspondent with same parameter signature among (com.anjunar.scalaee.reflection.TypeToken)com.anjunar.scalaee.property.resolution.PropertyModel, (com.anjunar.scalaee.property.path.PropertyPath)com.anjunar.scalaee.property.resolution.ResolvedPath
+tasty-mima resolution-release: 1 problem(s), 0 excluded
+  MissingTermMember: com.anjunar.scalaee.property.resolution.PropertyResolver.resolve: The member com.anjunar.scalaee.property.resolution.PropertyResolver.resolve with signature (1,com.anjunar.scalaee.reflection.ClassDescriptor):com.anjunar.scalaee.property.resolution.PropertyModel does not have a correspondant in current version
+mima path-release: 0 problem(s), 0 excluded
+tasty-mima path-release: 0 problem(s), 0 excluded
+
+FAIL resolution-release: 1 binary and 1 TASTy problem(s)
+result: FAIL
+
+=== C-path-addition
+API check (docs/ARCHITECTURE.md 21, phase 5): MiMa (mima-core 1.2.1) and TASTy-MiMa (1.4.1 with tasty-query 1.10.0)
+baseline: the published release 0.1.0-SNAPSHOT (SCALA_EE_API_BASELINE)
+baseline of the path artifact: the published release 0.1.0-SNAPSHOT (SCALA_EE_PATH_API_BASELINE)
+not API (api-check/exclusions.txt): --private-package=com.anjunar.scalaee.property --private-package=com.anjunar.scalaee.property.resolution --exclude=com\.anjunar\.scalaee\.property\.internal\..* --api=com\.anjunar\.scalaee\.property\.internal\.Context\$?(\.(current|enterBatch|exitBatch|failedInBatch|MODULE\$))?
+
+Self-test (at least one problem from each tool expected):
+mima fixture: 3 problem(s), 0 excluded
+  DirectMissingMethodProblem: probe.Api.removed: method removed()Int in class probe.Api does not have a correspondent in new version
+  IncompatibleResultTypeProblem: probe.Api.widened: method widened(Int)Int in class probe.Api has a different result type in new version, where it is Long rather than Int
+  ReversedMissingMethodProblem: probe.Sealed.b: abstract method b()Int in trait probe.Sealed is present only in new version
+tasty-mima fixture: 3 problem(s), 0 excluded
+  MissingTermMember: probe.Api.removed: The member probe.Api.removed with signature ():scala.Int does not have a correspondant in current version
+  MissingTermMember: probe.Api.widened: The member probe.Api.widened with signature (scala.Int):scala.Int does not have a correspondant in current version
+  NewAbstractMember: probe.Sealed.b: The member probe.Sealed.b with signature ():scala.Int was concrete or did not exist but is abstract in current version
+
+The API against itself (none expected):
+mima core-itself: 0 problem(s), 0 excluded
+tasty-mima core-itself: 0 problem(s), 0 excluded
+mima resolution-itself: 0 problem(s), 0 excluded
+tasty-mima resolution-itself: 0 problem(s), 0 excluded
+mima path-itself: 0 problem(s), 0 excluded
+tasty-mima path-itself: 0 problem(s), 0 excluded
+
+The API against the baseline (none allowed):
+mima core-release: 0 problem(s), 0 excluded
+tasty-mima core-release: 0 problem(s), 0 excluded
+mima resolution-release: 0 problem(s), 0 excluded
+tasty-mima resolution-release: 0 problem(s), 0 excluded
+mima path-release: 0 problem(s), 0 excluded
+tasty-mima path-release: 0 problem(s), 0 excluded
+
+result: PASS
+
+=== D-path-break
+API check (docs/ARCHITECTURE.md 21, phase 5): MiMa (mima-core 1.2.1) and TASTy-MiMa (1.4.1 with tasty-query 1.10.0)
+baseline: the published release 0.1.0-SNAPSHOT (SCALA_EE_API_BASELINE)
+baseline of the path artifact: the published release 0.1.0-SNAPSHOT (SCALA_EE_PATH_API_BASELINE)
+not API (api-check/exclusions.txt): --private-package=com.anjunar.scalaee.property --private-package=com.anjunar.scalaee.property.resolution --exclude=com\.anjunar\.scalaee\.property\.internal\..* --api=com\.anjunar\.scalaee\.property\.internal\.Context\$?(\.(current|enterBatch|exitBatch|failedInBatch|MODULE\$))?
+
+Self-test (at least one problem from each tool expected):
+mima fixture: 3 problem(s), 0 excluded
+  DirectMissingMethodProblem: probe.Api.removed: method removed()Int in class probe.Api does not have a correspondent in new version
+  IncompatibleResultTypeProblem: probe.Api.widened: method widened(Int)Int in class probe.Api has a different result type in new version, where it is Long rather than Int
+  ReversedMissingMethodProblem: probe.Sealed.b: abstract method b()Int in trait probe.Sealed is present only in new version
+tasty-mima fixture: 3 problem(s), 0 excluded
+  MissingTermMember: probe.Api.removed: The member probe.Api.removed with signature ():scala.Int does not have a correspondant in current version
+  MissingTermMember: probe.Api.widened: The member probe.Api.widened with signature (scala.Int):scala.Int does not have a correspondant in current version
+  NewAbstractMember: probe.Sealed.b: The member probe.Sealed.b with signature ():scala.Int was concrete or did not exist but is abstract in current version
+
+The API against itself (none expected):
+mima core-itself: 0 problem(s), 0 excluded
+tasty-mima core-itself: 0 problem(s), 0 excluded
+mima resolution-itself: 0 problem(s), 0 excluded
+tasty-mima resolution-itself: 0 problem(s), 0 excluded
+mima path-itself: 0 problem(s), 0 excluded
+tasty-mima path-itself: 0 problem(s), 0 excluded
+
+The API against the baseline (none allowed):
+mima core-release: 0 problem(s), 0 excluded
+tasty-mima core-release: 0 problem(s), 0 excluded
+mima resolution-release: 0 problem(s), 0 excluded
+tasty-mima resolution-release: 0 problem(s), 0 excluded
+mima path-release: 1 problem(s), 0 excluded
+  DirectMissingMethodProblem: com.anjunar.scalaee.property.path.PropertyPath./: method /(com.anjunar.scalaee.property.path.PropertyPath)com.anjunar.scalaee.property.path.PropertyPath in class com.anjunar.scalaee.property.path.PropertyPath does not have a correspondent in new version
+tasty-mima path-release: 1 problem(s), 0 excluded
+  MissingTermMember: com.anjunar.scalaee.property.path.PropertyPath./: The member com.anjunar.scalaee.property.path.PropertyPath./ with signature (1,com.anjunar.scalaee.property.path.PropertyPath):com.anjunar.scalaee.property.path.PropertyPath does not have a correspondant in current version
+
+FAIL path-release: 1 binary and 1 TASTy problem(s)
+result: FAIL
+

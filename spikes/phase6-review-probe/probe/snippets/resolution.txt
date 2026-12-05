@@ -1,0 +1,105 @@
+//# Resolution, equality, cache (item 3). One case = one compilation.
+=== R01 fromSteps keeps the caller's array: a path changes after it was built and cached
+val token = summon[TypeToken[User]]
+val arr   = Array[PathStep](PathStep.Member("name"))
+val p     = PropertyPath.fromSteps(token, arr*)
+val before = s"render ${p.render}, hash ${p.hashCode}, == _.name ${p == PropertyPath[User](_.name)}, resolves to ${resolver.resolve(p).valueType.show}"
+arr(0) = PathStep.Member("active")
+val after = s"render ${p.render}, hash ${p.hashCode} (hash of _.active: ${PropertyPath[User](_.active).hashCode}), == _.name ${p == PropertyPath[User](_.name)}, == _.active ${p == PropertyPath[User](_.active)}, resolves to ${resolver.resolve(p).valueType.show}, _.active resolves to ${resolver.resolve(PropertyPath[User](_.active)).valueType.show}"
+before + "\n" + after
+=== R02 equal paths built four ways: selector, composition, fromSteps with a Vector and a List, child
+val a = PropertyPath[User](_.home.get.city)
+val b = PropertyPath[User](_.home) / PropertyPath[Address](_.city)
+val c = PropertyPath.fromSteps(summon[TypeToken[User]], Vector(PathStep.Member("home"), PathStep.Member("city"))*)
+val d = PropertyPath.fromSteps(summon[TypeToken[User]], List(PathStep.Member("home"), PathStep.Member("city"))*)
+val root = resolver.resolve(PropertyPath.root[User])
+val home = root.child(resolver.resolve[User].property("home").get)
+val e = home.child(resolver.resolve[Address].property("city").get).path
+val all = List(a, b, c, d, e)
+s"step classes ${all.map(_.steps.getClass.getSimpleName)}; all equal ${all.forall(_ == a)}; hashes equal ${all.forall(_.hashCode == a.hashCode)}; one resolved object ${all.map(resolver.resolve(_)).forall(_ eq resolver.resolve(a))}; hash ${a.hashCode}"
+=== R03 child with the property of another model
+val userModel   = resolver.resolve[User]
+val entityModel = resolver.resolve[Entity]
+val root        = resolver.resolve(PropertyPath.root[User])
+List(
+  "own model:       " + scala.util.Try(root.child(userModel.property("id").get).describe).fold(_.getMessage, identity),
+  "base class:      " + scala.util.Try(root.child(entityModel.property("id").get).describe).fold(_.getMessage, identity),
+  "other resolver:  " + scala.util.Try(root.child(new PropertyResolver().resolve[User].property("id").get).describe).fold(_.getMessage, identity),
+  "same object in both models: " + (userModel.property("id").get eq entityModel.property("id").get)
+).mkString("\n")
+=== R04 child results are not cached; resolving their path gives another object
+val root = resolver.resolve(PropertyPath.root[User])
+val p    = resolver.resolve[User].property("name").get
+val c1   = root.child(p)
+val c2   = root.child(p)
+s"child twice: same object ${c1 eq c2}; resolve(child.path) same as child ${resolver.resolve(c1.path) eq c1}; resolve(child.path) same as resolve(selector) ${resolver.resolve(c1.path) eq resolver.resolve(PropertyPath[User](_.name))}"
+=== R05 alias roots and helper roots
+type U = User
+def named[T <: User: TypeToken] = PropertyPath[T](_.name)
+val a = PropertyPath[U](_.name)
+val b = PropertyPath[User](_.name)
+s"alias == class ${a == b}, hashes ${a.hashCode == b.hashCode}; helper == class ${named[User] == b}; render ${a.render}"
+=== R06 a member of a list property, built from steps
+scala.util.Try(resolver.resolve(PropertyPath.fromSteps(summon[TypeToken[User]], PathStep.Member("addresses"), PathStep.Member("size")))).fold(_.getMessage, _.describe)
+=== R07 composition through an Option-typed end
+PropertyPath[Zoo](_.opt) / PropertyPath[Animal](_.name)
+=== R08 composition after a list holder
+PropertyPath[User](_.addresses) / PropertyPath[Address](_.city)
+=== R09 composition after each
+check(PropertyPath[User](_.addresses.each) / PropertyPath[Address](_.city))
+=== R10 a root that is an Option, a list or a holder
+PropertyPath[Option[Animal]](_.get.name)
+=== R11 concurrent resolve(path): 8 threads, 3000 fresh resolvers, six paths
+import java.util.concurrent.{CountDownLatch, Executors, TimeUnit}
+---
+val paths = Vector[PropertyPath[?, ?]](
+  PropertyPath[User](_.name), PropertyPath[User](_.home.get.city), PropertyPath[User](_.addresses.each.city),
+  PropertyPath[User](_.manager.get.manager.get.name), PropertyPath[Crate[Int]](_.value), PropertyPath[Order](_.customer.get.id))
+val pool   = Executors.newFixedThreadPool(8)
+var bad    = 0
+var errors = List.empty[String]
+for round <- 1 to 3000 do
+  val r     = new PropertyResolver
+  val start = new CountDownLatch(1)
+  val tasks = (1 to 8).map { t =>
+    pool.submit(new java.util.concurrent.Callable[Vector[AnyRef]] {
+      def call(): Vector[AnyRef] = { start.await(); paths.map(p => r.resolve(p): AnyRef) }
+    })
+  }
+  start.countDown()
+  val results = tasks.map(f => scala.util.Try(f.get(30, TimeUnit.SECONDS)))
+  results.collect { case scala.util.Failure(e) => e.toString }.foreach(e => errors = e :: errors)
+  val ok = results.collect { case scala.util.Success(v) => v }
+  if ok.size == 8 && !paths.indices.forall(i => ok.forall(_(i) eq ok.head(i))) then bad += 1
+pool.shutdown()
+s"rounds with different objects for one path: $bad; failures: ${errors.size} ${errors.take(2)}"
+=== R12 a path's hash code, to compare between runs
+List(PropertyPath[User](_.name), PropertyPath[User](_.addresses.each.city), PropertyPath[Crate[Int]](_.value), PropertyPath.root[User]).map(p => p.render + " " + p.hashCode).mkString("; ") + s"; Element ${PathStep.Element.hashCode} Key ${PathStep.Key.hashCode} Value ${PathStep.Value.hashCode}"
+=== R13 one canonical path with two static V
+val wide: PropertyPath[Sub, Any]      = Elsewhere.titlePath[Sub]
+val exact: PropertyPath[Sub, String]  = PropertyPath[Sub](_.title)
+s"equal ${wide == exact}; one resolved object ${resolver.resolve(wide) eq resolver.resolve(exact)}; valueType ${resolver.resolve(wide).valueType.show}"
+=== R14 a path through a holder's wildcard as a cache key, and elements of a wildcard list
+val p = PropertyPath[Zoo](_.ws)
+val r = resolver.resolve(p)
+s"${r.describe} | elements: ${scala.util.Try(r.elements.describe).fold(_.getMessage, identity)}"
+=== F1 a fragment (23.9: inline method, inline parameter) whose path uses a marker
+import probe.dsl.*
+import probe.dsl.holders.*
+inline def inCity(inline u: User, c: String): Predicate = u.addresses.each.city === c
+---
+Show.query(query[User] { u => select(u).where(inCity(u, "x")) })
+=== F2 a selector with a marker inside an inline method
+inline def cityPath: PropertyPath[User, ?] = PropertyPath[User](_.addresses.each.city)
+---
+cityPath.render
+=== F3 a selector without a marker inside an inline method
+inline def namePath: PropertyPath[User, ?] = PropertyPath[User](_.home.get.city)
+---
+check(namePath)
+=== F4 a fragment without a marker, for comparison
+import probe.dsl.*
+import probe.dsl.holders.*
+inline def named(inline u: User, c: String): Predicate = u.home.get.city === c
+---
+Show.query(query[User] { u => select(u).where(named(u, "x")) })

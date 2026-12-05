@@ -1,0 +1,10 @@
+#1 natural(0) = an equal instance: no event; stored Item(1/first)
+#2 ok natural.indexOf(Item(1/second)) = 0
+#3 natural [Removed(0, [Item(1/first)])]
+#4 natural.remove(Item(1/other)) returned true
+#5 ok reference.contains(Item(1/second)) = false
+#6 ok reference.contains(Item(1/first)) = true
+#7 reference [Replaced(0, [Item(1/first)], [Item(1/second)])]
+#8 reference.remove(Item(1/first)) returned false
+#9 reference [Removed(0, [Item(1/second)])]
+#10 reference.remove(Item(1/second)) returned true

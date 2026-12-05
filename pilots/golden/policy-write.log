@@ -1,0 +1,8 @@
+ann sets her email -> Written
+bob sets ann's email -> Denied(email: rule owner denies bob)
+admin sets ann's email -> Written
+ann sets her id -> Denied(id has no write rule)
+ann sets her password -> Written
+ann sets her birth date, nested -> Written
+bob sets ann's birth date, nested -> Denied(birthDate: rule owner denies bob)
+ann's email ann@admin.example.org, password s3cret, birth date 1980-02-04

@@ -1,0 +1,28 @@
+E-P56: the owner's delegation of phase 6 (section 23.10), 2026-12-04. A record, not an experiment.
+
+After the findings of the phase 5 review were resolved (E-P55), the owner wrote "dann mal weiter". Phases 2 to 5 were
+done, and the delegation of E-P25 covers them only; what remained open were his decisions on section 23 (Q-P50 to
+Q-P54) and his part of phase 5 (the repository, the first CI run, publishing). He was asked in a question dialog and
+answered with two choices (the questions and the chosen options verbatim, in German):
+
+Question 1: "Phasen 2 bis 5 sind fertig, die Delegation E-P25 deckt nur sie ab. Offen sind deine Entscheidungen zu
+Abschnitt 23 (Q-P50 bis Q-P54) und dein Teil von Phase 5 (Repo, CI, Release). Was heißt „weiter“?"
+Chosen: "Phase 6 delegiert (Empfohlen)": "Abschnitt 23 zuerst unabhängig reviewen. Danach Q-P50 bis Q-P53 wie
+empfohlen entscheiden und Phase 6 (Pfade, Release 1.1, nur im Resolution-Modul) umsetzen. Q-P54, die Anfragen an die
+ORM- und Validation-Sessions, erst nach deinem Okay."
+Not chosen: "Nur Review Abschnitt 23" and "Pause".
+
+Question 2: "Mit welchem Modell soll das Review von Abschnitt 23 laufen, falls eines läuft?"
+Chosen: "Fable max": "Gründlicher und teurer. Lohnt sich, weil das Metamodell JSON-Mapper, ORM und Validation
+gemeinsam festlegt."
+Not chosen: "Opus xhigh (Empfohlen)".
+
+What follows from it:
+1. Section 23 is reviewed first, independently and adversarially, by Claude Fable at effort max in a nested session,
+   from the owner's request and the documents only. Its findings are checked here and the justified ones resolved.
+2. Then Q-P50 to Q-P53 are decided as recommended (or as the review's resolution changed the recommendation), under
+   this delegation, and recorded in 19.4 as E-P25's decisions were.
+3. Phase 6 is implemented in the resolution module (scala-ee-property-resolution) and ships as 1.1 after 1.0. The core
+   stays unchanged unless a decision says otherwise.
+4. Q-P54, the requests to the ORM's and validation's owner sessions, waits for the owner's own yes.
+5. Nothing is published, committed or pushed (CLAUDE.md).

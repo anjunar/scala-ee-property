@@ -1,0 +1,31 @@
+//# Extra probes, second set: type members, unusual names, a compiler limit told apart from the library.
+=== Y01 a type alias member in a holder's argument and as a plain member's type
+List(check(PropertyPath[Ticket](_.id)), check(PropertyPath[Ticket](_.number)), check(PropertyPath[Ticket](_.title))).mkString("\n")
+=== Y02 an abstract type member, through a bounded helper
+def identPath[E <: Identified: TypeToken] = PropertyPath[E](_.id)
+---
+check(identPath[Ticket])
+=== Y03 an abstract type member, abstract root
+checkPlain(PropertyPath[Identified](_.id))
+=== Y04 members whose names are keywords or contain a space
+List(check(PropertyPath[Keyworded](_.`type`)), check(PropertyPath[Keyworded](_.`first name`))).mkString("\n")
+=== Y05 the compiler alone: an ascribed prefix passed to an inline method with an inline parameter
+inline def same(inline x: Any): Any = x
+---
+val u = User()
+String.valueOf(same((u: Entity).id).getClass.getSimpleName)
+=== Y06 the compiler alone: an ascribed prefix passed to an inline method with a plain parameter
+inline def same2(x: Any): Any = x
+---
+val u = User()
+String.valueOf(same2((u: Entity).id).getClass.getSimpleName)
+=== Y07 capture with an ascribed parameter, plain operators
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[Account] { a => select(a).where((a: Account).name === "x") })
+=== Y08 capture: a path through a type alias member
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[Ticket] { t => select(t).where(t.id === 1L) })

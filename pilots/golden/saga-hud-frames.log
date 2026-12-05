@@ -1,0 +1,3 @@
+600 frames: the view was built 8 times (once when observed, then in frames 100, 160, 200, 230, 300, 400, 450)
+the last view: HudView(Springfield,Miller,2,false,Vector(Find the ring, Talk to the miller),Vector(arrow x20))
+ok   a view is built only in a frame in which an input changed

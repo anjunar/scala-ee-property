@@ -1,0 +1,9 @@
+#1 map [30, 10, 20] foldLeft 6 reverse [2, 1, 3]
+#2 zipWithIndex [(3,0), (1,1), (2,2)] slice(1, 3) [1, 2] sorted [1, 2, 3]
+#3 view.map [4, 2, 3] indexWhere(_ == 2) 2
+#4 after list(1) = 5: map [30, 50, 20]
+#5 ok iterator-based traversal adding to the list threw ConcurrentModificationException
+#6 asSet filter ["a"] map ["A", "B"]
+#7 asMap view.mapValues [("a",2), ("b",4)] keys ["a", "b"]
+#8 ok asMap foreach putting a new key threw ConcurrentModificationException
+#9 ok context empty at the end = true

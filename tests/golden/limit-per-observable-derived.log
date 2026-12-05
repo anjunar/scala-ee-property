@@ -1,0 +1,5 @@
+#1 ok p.set(1) threw PropagationLimitException: Propagation limit (8.6): delivered 100 times in one drain and set aside: computed(100)
+#2 ok listener calls = 100
+#3 ok p.get = 101
+#4 d (100, 200)
+#5 ok listener calls = 101

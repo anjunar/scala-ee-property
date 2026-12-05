@@ -1,0 +1,13 @@
+Readable t0.name [scope s1, slot 0, User.name]
+Readable t0.label [scope s1, slot 0, User.label]
+Readable t0.nick [scope s1, slot 0, User.nick]
+Writable t0.home.street [scope s1, slot 0, User.home.street]
+Readable t0.addresses[*].city [scope s1, slot 0, User.addresses[*].city]
+Readable t0.quotas{value}.city [scope s1, slot 0, User.quotas{value}.city]
+Writable t0.billing.city [scope s1, slot 0, User.billing.city]
+Readable t0.addresses [scope s1, slot 0, User.addresses]
+ok   every rule's path equals the selector's
+ok   every rule's path resolves to the selector's resolved path
+User.home.street: String
+    scalar home (writable) in User -> Address
+    scalar street (writable) in Address -> String

@@ -1,0 +1,12 @@
+#1 ok insert(3, x) threw IndexOutOfBoundsException
+#2 ok insert(-1, x) threw IndexOutOfBoundsException
+#3 ok insertAll(3, [x]) threw IndexOutOfBoundsException
+#4 ok update(2, x) threw IndexOutOfBoundsException
+#5 ok removeAt(2) threw IndexOutOfBoundsException
+#6 ok removeRange(1, 3) threw IndexOutOfBoundsException
+#7 ok removeRange(2, 1) threw IndexOutOfBoundsException
+#8 ok move(0, 2) threw IndexOutOfBoundsException
+#9 ok apply(5) threw IndexOutOfBoundsException
+#10 ok events = 0
+#11 list ["a", "b"]
+#12 ok context empty at the end = true

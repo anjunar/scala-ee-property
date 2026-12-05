@@ -1,0 +1,23 @@
+Invalidation:
+  learned customer#1: written [name, email, age, phone]
+  learned orderline#1000: written [quantity]
+  flush: 
+    UPDATE customer#1 SET age=42 WHERE age=41
+    UPDATE customer#1 SET phone='555-0100' WHERE phone=NULL
+    UPDATE orderline#1000 SET quantity=5 WHERE quantity=2
+  second flush: none
+Change:
+  learned customer#1: first old [name='Ann', age=41, phone=NULL]
+  learned orderline#1000: first old [quantity=2]
+  flush: 
+    UPDATE customer#1 SET age=42 WHERE age=41
+    UPDATE customer#1 SET phone='555-0100' WHERE phone=NULL
+    UPDATE orderline#1000 SET quantity=5 WHERE quantity=2
+  second flush: none
+Snapshot:
+  flush: 
+    UPDATE customer#1 SET age=42 WHERE age=41
+    UPDATE customer#1 SET phone='555-0100' WHERE phone=NULL
+    UPDATE orderline#1000 SET quantity=5 WHERE quantity=2
+  second flush: none
+ok   the three strategies flush the same statements (14.3)

@@ -1,0 +1,27 @@
+annotated: scalar; innerAnnotated: Int
+length.set(e, null) threw IllegalArgumentException: length: the value is not of the class Meter (12.4)
+length.set(e, 2.0) (the underlying Double) threw IllegalArgumentException: length: the value is not of the class Meter (12.4)
+length.set(e, Meter(2.0)) -> done
+ok   e.length holds Meter(2.0)
+role.set(e, Role.Admin) -> done
+role.set(e, "Admin") threw IllegalArgumentException: role: the value is not of the class Role (12.4)
+wild: writable = false, writable(e) = None
+wild.set(e, "x") threw UnsupportedOperationException: wild is read-only (12.4)
+e.wild.get: 1
+boxed.set(e, "x") threw IllegalArgumentException: boxed: the value is not of the class Integer (12.4)
+boxed.set(e, null) -> done
+boxed.set(e, 2) -> done
+e.boxed.get: 2
+holderValue.set(e, Property(1)) threw IllegalArgumentException: holderValue: the value is not of the class ListProperty (12.4)
+holderValue.set(e, ListProperty(2, 3)) -> done
+ok   e.holderValue holds the new list
+swap: stable = true, replaceable (member writable) = true
+  listener on the first holder: a -> b
+after the application replaced the holder: e.swap.get = d; the listener heard nothing of it
+empty.get(e) threw IllegalStateException: empty holds null instead of a property (12.4)
+empty.set(e, "x") threw IllegalStateException: empty holds null instead of a property (12.4)
+empty.isBound(e) threw IllegalStateException: empty holds null instead of a property (12.4)
+count.set(e, "x") (plain, a value of the wrong class) threw IllegalArgumentException: count: property com.anjunar.scalaee.property.resolution.model.Edges.count: value expects int, got java.lang.String (12.4)
+count.set(Person(), 1) (plain, a target of the wrong class) threw IllegalArgumentException: count: property com.anjunar.scalaee.property.resolution.model.Edges.count: target must be a com.anjunar.scalaee.property.resolution.model.Edges, got com.anjunar.scalaee.property.resolution.model.Person (12.4)
+name.set(Person(), "x") (scalar, a target of the wrong class) threw IllegalArgumentException: name: property com.anjunar.scalaee.property.resolution.model.Edges.name: target must be a com.anjunar.scalaee.property.resolution.model.Edges, got com.anjunar.scalaee.property.resolution.model.Person (12.4)
+flatName: inherited true, declared in Edges, annotations [Label@Field]

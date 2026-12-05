@@ -1,0 +1,26 @@
+platform vm=Java HotSpot(TM) 64-Bit Server VM imagecode=-
+1. equality of values of a generic type
+  NaN, NaN                   ==: false equals: true  eq: false
+  0.0, -0.0                  ==: true  equals: false eq: false
+  1 (Int), 1.0 (Double)      ==: true  equals: false eq: false
+  1 (Int), 1L (Long)         ==: true  equals: false eq: false
+  'a', 97                    ==: true  equals: false eq: false
+  BigDecimal(1), 1           ==: true  equals: true  eq: false
+  1000 (Int), 1000 (Int)     ==: true  equals: true  eq: false
+  "ab", "a"+"b"              ==: true  equals: true  eq: false
+  Array(1), Array(1)         ==: false equals: false eq: false
+  Vector(1), List(1)         ==: true  equals: true  eq: false
+  null, null                 ==: true  equals: true  eq: true
+2. java.lang.ThreadLocal
+  initial=initial after-set=set
+3. java.lang.ref.WeakReference: see weakref/WeakRef.scala (does not link on Scala.js)
+4. iteration order of ten objects with identity hash codes
+  HashSet       0 6 3 7 5 2 9 4 1 8
+  LinkedHashSet 0 1 2 3 4 5 6 7 8 9
+5. dependency tracking through a context function
+  value=John Smith reads=first,last
+  conditional value=Smith reads=first,last
+6. exceptions: addSuppressed, NonFatal
+  suppressed=second listener nonFatal=true
+7. identityHashCode is stable for one object
+  stable=true

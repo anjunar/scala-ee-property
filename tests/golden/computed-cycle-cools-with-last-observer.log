@@ -1,0 +1,7 @@
+#1 ok the remaining observer keeps the cycle hot = true
+#2 right invalidated
+#3 ok right recovers after breaking the cycle = 1
+#4 ok the source after both subscriptions close = 0
+#5 ok left.get with only one observer threw CycleException: Cycle (9.5): computed(0) reads itself
+#6 ok the cycle is cold after its last subscription closes = false
+#7 ok the source after the cycle cools = 0

@@ -1,0 +1,12 @@
+#1 reference (Box(1), Box(1)) get=Box(1)
+#2 reference: the same instance again returned
+#3 natural: an equal instance returned
+#4 never (0, 0) get=0
+#5 never invalidated
+#6 never: set(0) over 0 returned
+#7 never (0, 2) get=2
+#8 never invalidated
+#9 never: batch of two writes returned (one event: writes coalesce)
+#10 never (2, 2) get=2
+#11 never invalidated
+#12 never: batch 2 -> 5 -> 2 returned

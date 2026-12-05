@@ -1,0 +1,315 @@
+E-P39: phase 4, the consumer pilots' conformance program (pilots/src/main/scala/.../pilots/Main.scala, 19 scenarios: JSON,
+forms, ORM, Saga) on HotSpot, Node.js after fastLinkJS and fullLinkJS, and a native image built with
+--exact-reachability-metadata and no metadata file, each log compared with pilots/golden/, 2026-12-04.
+Command (PowerShell, repository root): sbt --client "pilotsCheck" (part of the full run of E-P40). Logs: target/phase4/pilots/.
+
+Pilot check (docs/ARCHITECTURE.md 20, 21 phase 4): one program, its log per scenario compared with pilots/golden/
+java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+jvm: 19 scenarios (0 with per-platform golden files), 281 lines, identical to the golden files
+js-fastLinkJS: 19 scenarios (0 with per-platform golden files), 281 lines, identical to the golden files
+js-fullLinkJS: 19 scenarios (0 with per-platform golden files), 281 lines, identical to the golden files
+native-image: 19 scenarios (0 with per-platform golden files), 281 lines, identical to the golden files
+raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS, native-image (the [per-platform] scenarios differ by design)
+result: PASS
+
+The golden files (pilots/golden/*.log), 281 lines:
+
+== forms-array.log
+Flag:
+  loaded: items [x, y, z], controls [x, y, z]
+  item 1 replaced in the list: items [x, Y, z], controls [x, Y, z]
+  control 2 edited: items [x, Y, Z], controls [x, Y, Z]
+  item 0 written twice in a batch: items [X2, Y, Z], controls [X2, Y, Z]; effective list changes 4
+Replaced:
+  loaded: items [x, y, z], controls [x, y, z]
+  item 1 replaced in the list: items [x, Y, z], controls [x, Y, z]
+  control 2 edited: items [x, Y, Z], controls [x, Y, Z]
+  item 0 written twice in a batch: items [X2, Y, Z], controls [X2, Y, Z]; effective list changes 4
+
+== forms-combo.log
+Flag:
+  single, a picked: selection [a], value Property(Some(a)), display a
+  single, value set to b by the model: selection [b], value Property(Some(b)), display b; validations 2
+  multiple, [c, d] loaded: selection [c], value Property(Some(c)), display c
+  multiple, e picked: selection [c, e], value Property(Some(c)), display c, e
+  multiple, c picked again (removed): selection [e], value Property(Some(e)), display e
+  multiple, value cleared by the model: selection [], value Property(None), display (none); validations 3
+Replaced:
+  single, a picked: selection [a], value Property(Some(a)), display a
+  single, value set to b by the model: selection [b], value Property(Some(b)), display b; validations 2
+  multiple, [c, d] loaded: selection [c, d], value Property(Some(c)), display c, d
+  multiple, e picked: selection [c, d, e], value Property(Some(c)), display c, d, e
+  multiple, c picked again (removed): selection [d, e], value Property(Some(d)), display d, e
+  multiple, value cleared by the model: selection [], value Property(None), display (none); validations 3
+
+== forms-control-errors.log
+Flag:
+  validate at top level: errors [required], external [], validator [required]; taken as external 0x
+  validate in a batch: errors [required], external [required], validator []; taken as external 1x
+  after a reset (not dirty) and validate: errors [required], external [required], validator []
+  validate from a listener: errors [required], external [required], validator []; taken as external 1x
+  a server's message written directly: errors [name taken], external [name taken], validator []; taken as external 1x
+  after an edit: errors [], external [], validator []; taken as external 2x
+Replaced:
+  validate at top level: errors [required], external [], validator [required]; taken as external 0x
+  validate in a batch: errors [required], external [], validator [required]; taken as external 0x
+  after a reset (not dirty) and validate: errors [], external [], validator []
+  validate from a listener: errors [required], external [], validator [required]; taken as external 0x
+  a server's message written directly: errors [name taken], external [name taken], validator []; taken as external 1x
+  after an edit: errors [], external [], validator []; taken as external 1x
+
+== forms-media.log
+Flag:
+  bound: media Media(logo.png), js Map(name -> logo.png)
+  media set: media Media(photo.jpg) (the same instance: false), js Map(name -> photo.jpg)
+  js set: media Media(scan.png), js Map(name -> scan.png)
+  media set in a batch: media Media(logo.svg) (the same instance: false), js Map(name -> logo.svg); conversions 9
+Replaced:
+  bound: media Media(logo.png), js Map(name -> logo.png)
+  media set: media Media(photo.jpg) (the same instance: true), js Map(name -> photo.jpg)
+  js set: media Media(scan.png), js Map(name -> scan.png)
+  media set in a batch: media Media(logo.svg) (the same instance: true), js Map(name -> logo.svg); conversions 4
+
+== json-merge-errors.log
+merge: rejected, 0 write actions
+  error $.age: expected an Int, found a string
+  error $.phone: expected a string, found a number
+  error $.email: null for a string, which is not optional
+  error $.addresses[0].street: expected a string, found a number
+  error $.addresses[1]: expected an object, found a number
+  error $.roles[1]: Boss is not a Role
+  error $.orders[0].lines[0].quantity: 99999999999 is not an Int
+  error $.scores.math: expected an Int, found a string
+  error $.tags: expected an array, found an object
+ok   nothing was written: name is still Ann and nobody was notified (13.3, phase 1)
+
+== json-merge-graph.log
+merge: ok, 30 write actions
+15 listener calls, after the whole graph was written:
+  name Ann -> Ann Smith
+  nick ann -> annie
+  form field ann -> annie
+  vip false -> true
+  home.street Main St 1 -> Main St 9
+  address 12 city Capital City -> Capital
+  addresses removed at 0 [Address#11], inserted at 1 [Address#13]
+  roles +Admin -
+  scores Replaced(math,90,95), Added(music,60)
+  order status new -> paid
+  line 1000 quantity 2 -> 3
+  order lines inserted at 2 [OrderLine#1002]
+  order attributes Replaced(color,blue,red)
+  label Ann <ann@example.org> -> Ann Smith <ann@example.org>
+  order total 600 -> 1250
+ok   the first listener saw the whole graph (one batch, 13.3)
+ok   home merged in place: the same Address (13.6)
+ok   address 12 matched by id and kept (13.5)
+ok   order 100 and lines 1000, 1001 kept
+ok   address 11 left the list and was not written
+state: {"id":1,"name":"Ann Smith","email":"ann@example.org","nick":"annie","age":41,"vip":true,"phone":null,"home":{"id":10,"street":"Main St 9","city":"Springfield"},"addresses":[{"id":12,"street":"Oak St 3","city":"Capital"},{"id":13,"street":"New St 4","city":"Ogdenville"}],"roles":["Editor","Admin"],"tags":["a","b"],"scores":{"math":95,"art":75,"music":60},"orders":[{"id":100,"status":"paid","lines":[{"id":1000,"product":"Pen","quantity":3,"cents":150},{"id":1001,"product":"Ink","quantity":1,"cents":300},{"id":1002,"product":"Pad","quantity":1,"cents":500}],"tags":["gift"],"attributes":{"color":"red"},"total":1250}],"label":"Ann Smith <ann@example.org>"}
+ok   the bidirectional binding still works both ways
+
+== json-merge-listeners.log
+merge: ok, 1 write actions
+email ann@example.org -> ANN@EXAMPLE.ORG; email ANN@EXAMPLE.ORG -> ann@example.org; email now ann@example.org
+merge threw IllegalStateException: a listener failed
+name Bob, age 50, other listener: age 41 -> 50
+
+== json-merge-nested.log
+merge: ok, 2 write actions
+same id, merged: home.city Springfield -> Springfield West; same Address true
+merge: ok, 4 write actions
+other id, replaced: home 10 -> 99; same Address false; new home Far Rd 1, Ogdenville; old home untouched Main St 1, Springfield West
+
+== json-merge-policies.log
+lenient (the recommended defaults of 13.4):
+merge: ok, 3 write actions
+  note  $.label: ignored, read-only
+  note  $.name: ignored, bound to another property; never unbound
+  note  $.tags: null clears the collection
+  note  $.shoeSize: ignored, no such property
+  name From the directory (bound true), nick bobby, form bobby, phone None, tags [], email ann@example.org (missing key)
+strict:
+merge: rejected, 0 write actions
+  error $.label: read-only
+  error $.name: bound to another property; never unbound
+  error $.tags: null for a collection
+  error $.shoeSize: no such property
+  name From the directory (bound true), nick ann, form ann, phone Some(555), tags [a, b], email ann@example.org (missing key)
+
+== json-merge-unchanged.log
+merge: ok, 34 write actions
+  note  $.orders[0].total: ignored, read-only
+  note  $.label: ignored, read-only
+listener calls: 0
+ok   merging an object's own JSON changes nothing and notifies nobody (13.3)
+
+== json-model.log
+com.anjunar.scalaee.property.pilots.model.Customer: 14 members (9 scalar, 3 list, 1 set, 1 map)
+  id: scalar Long, writable, stable, set checks Long; declared Property[Long] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  name: scalar String, writable, stable, set checks String; declared Property[String] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  email: scalar String, writable, stable, set checks String; declared Property[String] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  nick: scalar String, writable, stable, set checks String; declared Property[String] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  age: scalar Int, writable, stable, set checks Int; declared Property[Int] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  vip: scalar Boolean, writable, stable, set checks Boolean; declared Property[Boolean] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  phone: scalar Option[String], writable, stable, set checks unchecked; declared Property[Option[String]] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  home: scalar Address, writable, stable, set checks Address; declared Property[Address] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  addresses: list of Address, writable, stable; declared ListProperty[Address] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  roles: set of Role, writable, stable; declared SetProperty[Role] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  tags: list of String, writable, stable; declared ListProperty[String] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  scores: map String -> Int, writable, stable; declared MapProperty[String, Int] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  orders: list of Order, writable, stable; declared ListProperty[Order] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  label: scalar String, read-only, stable; declared ReadOnlyProperty[String] (Val); a read-only holder type: writability follows the declared type, never the instance's class (12.4 rule 3)
+com.anjunar.scalaee.property.pilots.model.Order: 6 members (3 scalar, 1 list, 1 set, 1 map)
+  id: scalar Long, writable, stable, set checks Long; declared Property[Long] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  status: scalar String, writable, stable, set checks String; declared Property[String] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  lines: list of OrderLine, writable, stable; declared ListProperty[OrderLine] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  tags: set of String, writable, stable; declared SetProperty[String] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  attributes: map String -> String, writable, stable; declared MapProperty[String, String] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+  total: scalar Long, read-only, stable; declared ReadOnlyProperty[Long] (Val); a read-only holder type: writability follows the declared type, never the instance's class (12.4 rule 3)
+
+== json-serialise.log
+{"id":1,"name":"Ann","email":"ann@example.org","nick":"ann","age":41,"vip":false,"phone":null,"home":{"id":10,"street":"Main St 1","city":"Springfield"},"addresses":[{"id":11,"street":"Elm St 2","city":"Shelbyville"},{"id":12,"street":"Oak St 3","city":"Capital City"}],"roles":["Editor"],"tags":["a","b"],"scores":{"math":90,"art":75},"orders":[{"id":100,"status":"new","lines":[{"id":1000,"product":"Pen","quantity":2,"cents":150},{"id":1001,"product":"Ink","quantity":1,"cents":300}],"tags":["gift"],"attributes":{"color":"blue"},"total":600}],"label":"Ann <ann@example.org>"}
+ok   parse(render(x)) == x
+
+== orm-bulk-detach.log
+a bulk update of 100 writes in a batch: the UI's listener ran 1 time(s); customer#1: first old [age=41]
+  flush: 
+    UPDATE customer#1 SET age=141 WHERE age=41
+  order detached, then written: none
+context closed: 0 managed; the UI's own listener still runs: true
+  flush: none
+
+== orm-collections.log
+Invalidation:
+  learned customer#1: written [tags, roles]
+  learned order#100: written [lines, tags, attributes]
+  flush: 
+    ADD Admin TO customer#1.roles
+    SET customer#1.tags = ['a', 'b']
+    DELETE orderline#1001 FROM order#100.lines (orphan)
+    INSERT orderline#1003 (product='Cap', quantity=4, cents=50) INTO order#100.lines AT 2
+    MOVE orderline#1002 IN order#100.lines TO 0
+    MOVE orderline#1000 IN order#100.lines TO 1
+    REMOVE 'gift' FROM order#100.tags
+    ADD 'rush' TO order#100.tags
+    PUT order#100.attributes['color'] = 'red'
+    REMOVE order#100.attributes['size']
+    PUT order#100.attributes['note'] = 'fragile'
+  managed after the flush: 5 (1003 managed, 1001 detached)
+  an inserted line edited after the flush: 
+    UPDATE orderline#1003 SET quantity=6 WHERE quantity=4
+Change:
+  learned customer#1: first old [], steps on [tags, roles]
+  learned order#100: first old [], steps on [lines, tags, attributes]
+  flush: 
+    ADD Admin TO customer#1.roles
+    SET customer#1.tags = ['a', 'b']
+    DELETE orderline#1001 FROM order#100.lines (orphan)
+    INSERT orderline#1003 (product='Cap', quantity=4, cents=50) INTO order#100.lines AT 2
+    MOVE orderline#1002 IN order#100.lines TO 0
+    MOVE orderline#1000 IN order#100.lines TO 1
+    REMOVE 'gift' FROM order#100.tags
+    ADD 'rush' TO order#100.tags
+    PUT order#100.attributes['color'] = 'red'
+    REMOVE order#100.attributes['size']
+    PUT order#100.attributes['note'] = 'fragile'
+  managed after the flush: 5 (1003 managed, 1001 detached)
+  an inserted line edited after the flush: 
+    UPDATE orderline#1003 SET quantity=6 WHERE quantity=4
+Snapshot:
+  flush: 
+    ADD Admin TO customer#1.roles
+    SET customer#1.tags = ['a', 'b']
+    DELETE orderline#1001 FROM order#100.lines (orphan)
+    INSERT orderline#1003 (product='Cap', quantity=4, cents=50) INTO order#100.lines AT 2
+    MOVE orderline#1002 IN order#100.lines TO 0
+    MOVE orderline#1000 IN order#100.lines TO 1
+    REMOVE 'gift' FROM order#100.tags
+    ADD 'rush' TO order#100.tags
+    PUT order#100.attributes['color'] = 'red'
+    REMOVE order#100.attributes['size']
+    PUT order#100.attributes['note'] = 'fragile'
+  managed after the flush: 5 (1003 managed, 1001 detached)
+  an inserted line edited after the flush: 
+    UPDATE orderline#1003 SET quantity=6 WHERE quantity=4
+ok   the strategies flush the same statements; the change strategy's come from the steps (14.4)
+
+== orm-hydrate.log
+Invalidation: 5 entities managed (customer, order, 3 lines); learned customer#1: written []; order#100: written []; orderline#1000: written []; orderline#1001: written []; orderline#1002: written []
+  flush after loading: none
+Change: 5 entities managed (customer, order, 3 lines); learned customer#1: first old []; order#100: first old []; orderline#1000: first old []; orderline#1001: first old []; orderline#1002: first old []
+  flush after loading: none
+Snapshot: 5 entities managed (customer, order, 3 lines); learned customer#1: nothing (no listeners); order#100: nothing (no listeners); orderline#1000: nothing (no listeners); orderline#1001: nothing (no listeners); orderline#1002: nothing (no listeners)
+  flush after loading: none
+
+== orm-refresh.log
+Invalidation, skipPending, at top level:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: written []
+  flush: none
+Invalidation, skipPending, inside a batch:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: written []
+  flush: none
+Invalidation, flag, at top level:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: written []
+  flush: none
+Invalidation, flag, inside a batch:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: written [name, email, nick]
+  flush: none
+Change, skipPending, at top level:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: first old []
+  flush: none
+Change, skipPending, inside a batch:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: first old []
+  flush: none
+Change, flag, at top level:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: first old []
+  flush: none
+Change, flag, inside a batch:
+  the UI saw name Anna; email anna@example.org
+  the tracker learned customer#1: first old [name='Ann', email='ann@example.org', nick='annie']
+  flush: 
+    UPDATE customer#1 SET name='Anna' WHERE name='Ann'
+    UPDATE customer#1 SET email='anna@example.org' WHERE email='ann@example.org'
+    UPDATE customer#1 SET nick='ann' WHERE nick='annie'
+
+== orm-scalars.log
+Invalidation:
+  learned customer#1: written [name, email, age, phone]
+  learned orderline#1000: written [quantity]
+  flush: 
+    UPDATE customer#1 SET age=42 WHERE age=41
+    UPDATE customer#1 SET phone='555-0100' WHERE phone=NULL
+    UPDATE orderline#1000 SET quantity=5 WHERE quantity=2
+  second flush: none
+Change:
+  learned customer#1: first old [name='Ann', age=41, phone=NULL]
+  learned orderline#1000: first old [quantity=2]
+  flush: 
+    UPDATE customer#1 SET age=42 WHERE age=41
+    UPDATE customer#1 SET phone='555-0100' WHERE phone=NULL
+    UPDATE orderline#1000 SET quantity=5 WHERE quantity=2
+  second flush: none
+Snapshot:
+  flush: 
+    UPDATE customer#1 SET age=42 WHERE age=41
+    UPDATE customer#1 SET phone='555-0100' WHERE phone=NULL
+    UPDATE orderline#1000 SET quantity=5 WHERE quantity=2
+  second flush: none
+ok   the three strategies flush the same statements (14.3)
+
+== saga-hud-frames.log
+600 frames: the view was built 8 times (once when observed, then in frames 100, 160, 200, 230, 300, 400, 450)
+the last view: HudView(Springfield,Miller,2,false,Vector(Find the ring, Talk to the miller),Vector(arrow x20))
+ok   a view is built only in a frame in which an input changed
+
+== saga-hud-life.log
+observed: rebuilds 2, title Well
+closed: rebuilds 2; a read of the cold view still sees Gate

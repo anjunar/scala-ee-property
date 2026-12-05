@@ -1,0 +1,49 @@
+E-P65: the owner's decisions around the independent review of phase 6, 2026-12-05. A record, not an experiment.
+
+1. The review. After phase 6 was done under the delegation (E-P56, E-P60 to E-P64), the owner was asked whether phase 6
+gets an independent review, as phases 1 to 5 did, and answered "Yes, review it". The review ran as a nested session,
+Claude Fable at effort max, given the brief, the documents and the code, not this session's conclusions. Its findings
+(target/phase6-review/findings.md; copied as a record to docs/phase6/review-findings.md): 0 blockers, 4 major (F1 to
+F4), 9 minor (F5 to F13), 7 informational (F14 to F20).
+
+2. Reflection 1.0 and a snapshot for validation. While the review ran, validation's owner session asked this session
+(a cross-session message, not an instruction of the owner) whether Property moves to Scala EE Reflection 1.0 and for
+Property's artifacts in ~/.ivy2/local for its phase V4. The owner was asked in a question dialog and answered (the
+questions and the chosen options verbatim, in German):
+
+Question 1: "Die Validation-Session fragt, ob Property auf Scala EE Reflection 1.0 umsteigt. Reflection hat heute
+v1.0.0 getaggt, aber noch nicht auf Maven Central veröffentlicht; Property baut auf 0.1.0-SNAPSHOT. Ohne gemeinsamen
+Umstieg liegen in Validations Formular-Modul zwei Reflection-ABIs. Umsteigen?"
+Chosen: "Nach der Review (Empfohlen)": "Wenn die Fable-Review von Phase 6 durch ist: auf Reflection 1.0 (bis Maven
+Central: 1.0.0-SNAPSHOT aus ~/.ivy2/local) umstellen und die ganze Verifikation neu fahren. Property 1.0 kann ohnehin
+nicht auf einem Reflection-Snapshot erscheinen."
+Not chosen: "Erst nach Central", "Vorerst nicht".
+
+Question 2: "Validation braucht Property-Artefakte (Core, Resolution, Path; JVM und sjs1) für Phase V4. CLAUDE.md
+verbietet bisher, nach ~/.ivy2/local zu veröffentlichen. Darf ich per publishLocal einen Snapshot dorthin legen?"
+Chosen: "Ja, nach Umstieg (Empfohlen)": "Einmal publishLocal eines Snapshots, gebaut gegen Reflection 1.0, nach dem
+Umstieg und der grünen Verifikation. Sonst baut Validation auf 0.1.0 und wirft das weg."
+Not chosen: "Ja, sofort", "Nein".
+
+Recorded as Q-P59 in 19.4. The permission covers one publishLocal of Property's own snapshot (core, path artifact,
+engine; JVM and Scala.js rows; the Scala Native rows are not published, `publish / skip`), after the switch and a green
+verification. It does not cover publishing anything of Reflection's, nor overwriting Reflection's artifacts in
+~/.ivy2/local; those stay Reflection's owner session's.
+
+3. When paths ship (review finding F4). The review found that Q-P53, "paths ship as 1.1 after 1.0", cannot be carried
+out from the only tree there is. The owner was asked in a question dialog and answered (verbatim, in German):
+
+Question: "Die Fable-Review von Phase 6 fand 0 Blocker, 4 Major, 9 Minor, 7 Info. Eine Major-Frage ist deine (F4):
+Der Plan „Pfade erst als 1.1 nach 1.0“ (Q-P53) lässt sich aus diesem Baum nicht ausführen. Die Engine hängt vom
+Pfad-Artefakt ab, und es gibt keinen Stand ohne Phase 6. Ein publish heute veröffentlicht die Pfade als 1.0 ohne ihren
+API-Check. Wie sollen die Pfade ausgeliefert werden?"
+Chosen: "Pfade in 1.0 (Empfohlen)": "Q-P53 wird revidiert: Core, Engine und Pfade erscheinen zusammen als 1.0, beide
+API-Baselines zeigen auf dieses Release. Vorher behebe ich die Befunde, die ändern, was kompiliert (F1–F3, F5, F7, F8).
+Der Snapshot für Validation enthält die Pfade ohnehin."
+Not chosen: "1.0 ohne Pfade", "Core 1.0, Rest 1.1".
+
+Recorded as Q-P60 in 19.4, which revises Q-P53. As built, one variable, SCALA_EE_API_BASELINE, names the release for
+all three artifacts (project/ApiCheck.scala, build.sbt); SCALA_EE_PATH_API_BASELINE is gone, so "both baselines point to
+this release" holds by construction. Of the findings named in the option, F7 was kept as a documented limit (numeric
+literals of another width stay rejected, 23.9), since accepting them would weaken the exact type check of 23.3; Q-P61
+records it.

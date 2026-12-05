@@ -1,0 +1,18 @@
+# E-P48: phase 5, the paired repeat for B-P2 and B-P12 on HotSpot C2 (-XX:-UseJVMCICompiler), -prof gc, 2026-12-04
+
+Five forks of 10 warm-up and 10 measured iterations of 1 s, the baselines in the same run as the operations they
+bound (17.3: B-P2 <= 5 ns; B-P12 <= twice a plain set, against Bidirectional.baselineTwoUnobservedSets).
+Command: see docs/evidence/README.md (E-P48). The forks ran with high priority on the performance cores, as in E-P18.
+
+JMH 1.37; JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22; -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+Mode avgt; 5 forks x 10 iterations of 1 s, warm-up 10 x 1 s
+
+| Benchmark | Params | Median | Mean ± error | Unit | Allocated per op |
+|---|---|---:|---:|---|---:|
+| Bidirectional.baselineTwoUnobservedSets |  | 4.95 | 4.98 ± 0.07 | ns/op | 0.000 B/op |
+| Bidirectional.bp12BidirectionalWrite |  | 9.52 | 9.60 ± 0.11 | ns/op | 0.000 B/op |
+| Bidirectional.bp12BidirectionalWriteWithConversion |  | 10.03 | 10.11 ± 0.27 | ns/op | 0.000 B/op |
+| Bidirectional.bp12BidirectionalWriteWithListeners |  | 27.10 | 27.24 ± 0.18 | ns/op | 0.000 B/op |
+| Scalar.baselineFieldWrite |  | 0.83 | 0.83 ± 0.01 | ns/op | 0.000 B/op |
+| Scalar.bp2SetUnobservedEffective |  | 3.80 | 3.89 ± 0.19 | ns/op | 0.000 B/op |
+| Scalar.bp2SetUnobservedSuppressed |  | 0.68 | 0.71 ± 0.04 | ns/op | 0.000 B/op |

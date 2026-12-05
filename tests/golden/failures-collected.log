@@ -1,0 +1,5 @@
+#1 L1 (1) throws Boom(1)
+#2 L2 (1) throws Boom(2)
+#3 L3 (1)
+#4 p.set(1) threw Boom(1) suppressed=[Boom(2)]
+#5 ok p.get (stored, nothing undone) = 1

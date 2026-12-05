@@ -1,0 +1,6 @@
+#1 ok p.set(1) threw PropagationLimitException: Propagation limit (8.6): delivered 100 times in one drain and set aside: Property(101)
+#2 ok listener calls = 100
+#3 ok p.get = 101
+#4 p (100, 200)
+#5 the kept change (101) was delivered with the next write, from the listener's baseline 100
+#6 ok listener calls = 101

@@ -1,0 +1,73 @@
+E-P52: canonical property paths resolved step by step through the real resolution engine (resolution/, unchanged) on
+Scala EE Reflection's generated metadata (docs/ARCHITECTURE.md, section 23.3). Spike: spikes/path-resolution.
+
+Machine: Windows 11, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt launcher 2.1.2, Scala 3.9.0, Scala EE Reflection
+0.1.0-SNAPSHOT from the local Ivy repository (the snapshot of E-P45, master 0edbb13). Date: 2026-12-04.
+Command (PowerShell):
+  Set-Location spikes/path-resolution; $env:SBT_LOCAL_CACHE = "$PWD/target/sbt-local-cache"
+  sbt --client "app/run"      (ANSI codes and sbt's loading lines removed; then: sbt --client shutdown)
+What it does: the project `engine` compiles the repository's core and resolution sources (without the Reflection
+plugin, as the published modules are) with the spike's path type, selector macro and PathResolver; the project `app`
+is compiled with the plugin (app.Secret excluded from Reflection's scope) and resolves 17 paths, prints each step,
+checks the cache and the identity of the logical properties, resolves a path into the excluded class, counts entity
+constructions and measures (crude, no JMH) building a path of three steps and resolving a cached one.
+
+[info] running (fork) app.Main 
+User.name: String
+    scalar name (writable) in User -> String
+User.home.street: String
+    scalar home (writable) in User -> Address
+    scalar street (writable) in Address -> String
+User.home.country.code: String
+    scalar home (writable) in User -> Address
+    scalar country (writable) in Address -> Option[Country]
+    scalar code (writable) in Country -> String
+User.billing.city: String
+    scalar billing (writable) in User -> Option[Address]
+    scalar city (writable) in Address -> String
+User.manager.manager.name: String
+    scalar manager (writable) in User -> User
+    scalar manager (writable) in User -> User
+    scalar name (writable) in User -> String
+User.addresses[*].city: String
+    list addresses (writable) in User -> ListProperty[Address]
+    element in ListProperty[Address] -> Address
+    scalar city (writable) in Address -> String
+User.roles[*]: String
+    set roles (writable) in User -> SetProperty[String]
+    element in SetProperty[String] -> String
+User.quotas{key}: String
+    map quotas (writable) in User -> MapProperty[String, Address]
+    key in MapProperty[String, Address] -> String
+User.quotas{value}.street: String
+    map quotas (writable) in User -> MapProperty[String, Address]
+    value in MapProperty[String, Address] -> Address
+    scalar street (writable) in Address -> String
+User.nick: String
+    plain nick (writable) in User -> String
+User.legacy[*].street: String
+    plain legacy (writable) in User -> Set[Address]
+    element in Set[Address] -> Address
+    scalar street (writable) in Address -> String
+User.tags[*]: String
+    plain tags in User -> List[String]
+    element in List[String] -> String
+User.label: String
+    scalar label in User -> String
+Box[Int].value: Int
+    scalar value (writable) in Box[Int] -> Int
+Box[Address].items[*].street: String
+    list items (writable) in Box[Address] -> ListProperty[Address]
+    element in ListProperty[Address] -> Address
+    scalar street (writable) in Address -> String
+Box[String].value: String
+    scalar value (writable) in Box[String] -> String
+Box[Address].value.city: String
+    scalar value (writable) in Box[Address] -> Address
+    scalar city (writable) in Address -> String
+cache     equal paths resolve to the same ResolvedPath: true
+identity  the step's logical property is the engine's own: false (another resolver: a model of its own); with the same engine: true
+error     User.secret.pin, step 2: Secret is not described by Reflection (Secret (app/Secret#) is not registered; modules: com_anjunar_spike_app. The module that declares it must be built with the sbt plugin sbt-scala-ee-reflection (enablePlugins(ScalaEeReflectionPlugin)), and its settings must include it: reflectionScope (Annotated describes only classes that carry @reflect or an annotation marked @reflect, and the types their signatures reach), reflectionInclude, reflectionExclude, @unreflected. Only public classes, traits, objects and enums, top-level or nested in objects, are described, not inner classes of class instances, local or anonymous classes, nor the wrappers of top-level definitions (7.4).)
+effects   entities constructed: 0
+cost      building a path of 3 steps: 98,3 ns; resolving it, cached: 23,1 ns (crude, 1000000 iterations, sink 6000000)
+[success] elapsed time: 3 s

@@ -1,0 +1,12 @@
+#1 stale.get 1
+#2 count (1, 2) get=2
+#3 stale.get after lines.add: 1 (untracked read, R-P5)
+#4 tags.add(1) changes nothing: no evaluation, no event
+#5 tags size (1, 2) get=2
+#6 scores.put(b, 2): evaluated again (runs 2), same value, no event
+#7 scores(a) (Some(1), Some(5)) get=Some(5)
+#8 lines invalidated
+#9 count 2 after a batch that added and removed c
+#10 cold joined a+b
+#11 lines invalidated
+#12 cold joined after lines(0) = z: z+b

@@ -1,0 +1,72 @@
+//# Extra probes: selector leftovers, robustness of resolve, equality of roots. One case = one compilation.
+=== X01 selector: a local value
+check(PropertyPath[User](u => { val n = u.name; n }))
+=== X02 all with no selector
+PropertyPath.all[User]().toString
+=== X03 all: one of three selectors is wrong
+PropertyPath.all[User](_.name, _.name.isBound, _.home.get.city).toString
+=== X04 resolve: roots and steps built by hand with fromSteps
+import com.anjunar.scalaee.reflection.Type
+---
+def attempt(label: String)(body: => Any): String = try s"$label -> $body" catch case t: Throwable => s"$label threw ${t.getClass.getName}: ${String.valueOf(t.getMessage).take(190)}"
+val user = summon[TypeToken[User]]
+val crateInt = summon[TypeToken[Crate[Int]]].tpe
+val (ctor, arg) = crateInt match { case Type.Applied(c, args) => (c, args.head); case other => (other, other) }
+def token(t: Type): TypeToken[Any] = new TypeToken[Any](t)
+List(
+  attempt("Crate applied to no argument, member value")(resolver.resolve(PropertyPath.fromSteps(token(Type.Applied(ctor, Nil)), PathStep.Member("value"))).describe),
+  attempt("Crate applied to two arguments, member value")(resolver.resolve(PropertyPath.fromSteps(token(Type.Applied(ctor, List(arg, arg))), PathStep.Member("value"))).describe),
+  attempt("User applied to an argument, member name")(resolver.resolve(PropertyPath.fromSteps(token(Type.Applied(user.tpe, List(arg))), PathStep.Member("name"))).describe),
+  attempt("unapplied Crate, root only")(resolver.resolve(PropertyPath.fromSteps(token(ctor))).describe),
+  attempt("unapplied Crate, member value")(resolver.resolve(PropertyPath.fromSteps(token(ctor), PathStep.Member("value"))).describe),
+  attempt("unapplied Crate, items each")(resolver.resolve(PropertyPath.fromSteps(token(ctor), PathStep.Member("items"), PathStep.Element)).describe),
+  attempt("root a wildcard")(resolver.resolve(PropertyPath.fromSteps(token(Type.Wildcard(arg, arg)), PathStep.Member("x"))).describe),
+  attempt("root Unsupported")(resolver.resolve(PropertyPath.fromSteps(token(Type.Unsupported("x")))).describe),
+  attempt("a null step")(resolver.resolve(PropertyPath.fromSteps(user, null.asInstanceOf[PathStep])).describe),
+  attempt("Member(null)")(resolver.resolve(PropertyPath.fromSteps(user, PathStep.Member(null))).describe),
+  attempt("Member(empty)")(resolver.resolve(PropertyPath.fromSteps(user, PathStep.Member(""))).describe),
+  attempt("root String, no step")(resolver.resolve(PropertyPath.root[String]).describe),
+  attempt("root Int, no step")(resolver.resolve(PropertyPath.root[Int]).describe),
+  attempt("root Option[User], member name")(resolver.resolve(PropertyPath.fromSteps(summon[TypeToken[Option[User]]], PathStep.Member("name"))).describe),
+  attempt("root List[User], each, name")(resolver.resolve(PropertyPath.fromSteps(summon[TypeToken[List[User]]], PathStep.Element, PathStep.Member("name"))).describe),
+  attempt("root ListProperty[User], each, name")(resolver.resolve(PropertyPath.fromSteps(summon[TypeToken[ListProperty[User]]], PathStep.Element, PathStep.Member("name"))).describe),
+  attempt("root Property[User], member name")(resolver.resolve(PropertyPath.fromSteps(summon[TypeToken[Property[User]]], PathStep.Member("name"))).describe),
+  attempt("null path")(resolver.resolve(null.asInstanceOf[PropertyPath[User, String]]).describe)
+).mkString("\n")
+=== X05 roots that Scala treats as one type: union and intersection arguments in either order
+val a = PropertyPath[Crate[Int | String]](_.value)
+val b = PropertyPath[Crate[String | Int]](_.value)
+val a2: PropertyPath[Crate[String | Int], Int | String] = a
+s"union: equal ${(a: Any) == b}, hashes equal ${a.hashCode == b.hashCode}, roots ${a.render} / ${b.render}; one resolved object ${(resolver.resolve(a): AnyRef) eq resolver.resolve(b)}; a2 == b ${(a2: Any) == b}"
+=== X06 the same for an intersection argument
+val c = PropertyPath[Crate[Animal & java.io.Serializable]](_.value)
+val d = PropertyPath[Crate[java.io.Serializable & Animal]](_.value)
+s"intersection: equal ${(c: Any) == d}, hashes equal ${c.hashCode == d.hashCode}, roots ${c.render} / ${d.render}"
+=== X07 an extension method on the entity in a selector
+extension (u: User) def displayName: String = u.name.get
+---
+scala.compiletime.testing.typeCheckErrors("PropertyPath[User](_.displayName)").map(_.message.linesIterator.next()).mkString("; ")
+=== X08 an implicit conversion of the entity in a selector
+import scala.language.implicitConversions
+given Conversion[User, Address] = _.home.get
+---
+check(PropertyPath[User](_.city))
+=== X09 a downcast in a selector
+check(PropertyPath[Zoo](z => z.plainAnimal.asInstanceOf[Dog].name))
+=== X10 an ascription to the same type and to a supertype in a selector
+List(check(PropertyPath[Zoo](z => (z.plainAnimal: Animal).name)), check(PropertyPath[User](u => (u: Entity).id))).mkString("\n")
+=== X11 capture: the path's root taken from an ascription
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+val q = query[User] { u => select(u).where((u: Entity).id === 1L) }
+Show.query(q)
+=== X12 a selector on a class nested in an object and on a local class
+object Outer { final class Inner { val x = Property(1) } }
+---
+check(PropertyPath[Outer.Inner](_.x))
+=== X13 composition whose right side starts at another class of the same static type parameter
+val left  = PropertyPath[Order](_.customer)
+val right = PropertyPath.fromSteps(summon[TypeToken[Address]], PathStep.Member("city")).asInstanceOf[PropertyPath[User, String]]
+val both  = left / right
+s"${both.render}: " + (try resolver.resolve(both).describe catch case t: Throwable => t.getMessage)

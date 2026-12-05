@@ -1,0 +1,5 @@
+#1 p.set(5) returned (parity unchanged: no event)
+#2 parity (1, 0) get=0
+#3 ok evaluations = 3
+#4 parity (0, 1) get=1
+#5 label ("even", "odd") get="odd"

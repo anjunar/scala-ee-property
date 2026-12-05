@@ -1,0 +1,3 @@
+select t0.* from tbl_order t0 join tbl_customer t1 on t1.id = t0.customer_id join tbl_order_line t2 on t2.order_id = t0.id join tbl_product t3 on t3.id = t2.product_id where t0.status = ? and t1.name like ? order by t3.name asc, t0.id desc
+  parameters [Open, A%]
+paths: Order.status, Order.customer.get.name

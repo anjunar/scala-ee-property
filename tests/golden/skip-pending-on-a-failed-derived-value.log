@@ -1,0 +1,7 @@
+#1 ok last good value before delivery = 20
+#2 skipPending returned after failed validation
+#3 ok the batch drain reports the validation failure threw Boom(40)
+#4 ok skipping listener events before recovery = 0
+#5 unskipped (10, 30) get=30
+#6 ok skipping listener events after recovery = [(20,30)]
+#7 unskipped G2 ok: last event carried 30

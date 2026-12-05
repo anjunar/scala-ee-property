@@ -1,0 +1,4 @@
+#1 unbound inside the batch, target.get=1
+#2 target (0, 1) get=1
+#3 ok target.isBound = false
+#4 source.set(2) returned (no event for the unbound target)

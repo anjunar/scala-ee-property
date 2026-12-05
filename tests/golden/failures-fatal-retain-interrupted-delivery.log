@@ -1,0 +1,19 @@
+#1 ok fatal error in a batch body threw OutOfMemoryError
+#2 ok context empty after the fatal batch body = true
+#3 ok output events after the fatal batch = 0
+#4 output (1, 5) get=5
+#5 ok output events after a new write through its invalid dependency = 1
+#6 output G2 ok: last event carried 5
+#7 ok fatal error in derived validation threw OutOfMemoryError
+#8 ok context empty after the fatal validation = true
+#9 ok leaf events after the fatal validation = 0
+#10 leaf (0, 2) get=2
+#11 ok leaf events after recovery = 1
+#12 leaf G2 ok: last event carried 2
+#13 ok fatal error in the first listener threw OutOfMemoryError
+#14 ok context empty after the fatal listener = true
+#15 ok second listener events after the fatal callback = 0
+#16 second (0, 2) get=2
+#17 ok the first listener starts from the event it received = [(0,1), (1,2)]
+#18 ok second listener events after recovery = 1
+#19 second G2 ok: last event carried 2

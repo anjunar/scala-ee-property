@@ -1,0 +1,6 @@
+a bulk update of 100 writes in a batch: the UI's listener ran 1 time(s); customer#1: first old [age=41]
+  flush: 
+    UPDATE customer#1 SET age=141 WHERE age=41
+  order detached, then written: none
+context closed: 0 managed; the UI's own listener still runs: true
+  flush: none

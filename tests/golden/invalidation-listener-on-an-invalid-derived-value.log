@@ -1,0 +1,9 @@
+#1 I1
+#2 a.set(2) returned (d still invalid: not invalidated again until read)
+#3 I2 registered (validates d)
+#4 I1
+#5 I2
+#6 ok d.get = 4
+#7 I1
+#8 I2
+#9 s invalidated

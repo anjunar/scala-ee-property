@@ -1,0 +1,5 @@
+ok   the same model on every call
+ok   the same model through the descriptor
+ok   another resolver: another, equal model
+property("nope"): None
+model: PropertyModel(com.anjunar.scalaee.property.resolution.model.Person), 23 members

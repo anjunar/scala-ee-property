@@ -1,0 +1,4 @@
+#1 ok writer.get threw PropertyException: A write to ListProperty(size 1) inside the body of a computed value is not supported (5.4)
+#2 list [1]
+#3 ok noop.get = 1
+#4 ok context empty at the end = true

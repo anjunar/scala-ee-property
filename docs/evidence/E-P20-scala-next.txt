@@ -1,0 +1,128 @@
+# E-P20: phase 1 on Scala 3.10.1, the Next axis (2026-12-03)
+# SCALA_EE_SCALA_VERSION=3.10.1 SBT_LOCAL_CACHE=target/sbt-local-cache-next LLVM_BIN="C:/Program Files/LLVM/bin" \
+#   sbt --server -batch "scalaEePropertyTests/testFull; scalaEePropertyTestsJS/testFull; forbiddenApiCheck; conformanceCheck; nativeLinkCheck"
+# Colour codes removed. The log has no [error] line; the summary lines of forbiddenApiCheck and conformanceCheck end in
+# "1 error" and "3 errors", which no line of the log explains (sbt 2.1.2's task statistics; both checks print PASS).
+# The ReadOnlyProperty negative compile test (tests/src/test/scala-lts) is compiled on 3.9 only: see the end.
+
+## Tests on the JVM
+example.NegativeCompileSuite:
+  + an untracked read p() outside computed does not compile (5.4) 0.024s
+  + Tracking cannot be implemented outside the core (5.4) 0.002s
+  + Property is final and its constructor private (ADR-P02) 0.008s
+  + a tracked read through a Tracking outside a body compiles only with an explicit Tracking (5.4) 0.003s
+com.anjunar.scalaee.property.CoreSuite:
+  + the version moves on effective writes only (5.1, 6.3) 0.016s
+  + a write nobody observes starts no drain (6.3, B-P2) 0.004s
+  + a cold derived value holds no subscription; registering makes the chain hot, closing cold (L-P2, 5.3) 0.006s
+  + an unobserved bound property is cold: the source holds no reference to it (9.1) 0.002s
+  + marking stops at a dependent that is already invalid (B-P10, 5.5) 0.002s
+  + a cold derived value is not re-evaluated when no dependency changed (B-P9, R-P10) 0.001s
+  + cut-off: a dependent is not re-evaluated when its dependency's value did not change (5.3) 0.002s
+  + dependencies are deduplicated and follow the last evaluation (5.4) 0.004s
+  + the node queue is first in, first out and skips stale entries (5.2, 5.6) 0.004s
+  + a listener failure leaves the context empty and the value stored (8.7) 0.002s
+  + the carrier is the first throwable that accepts suppressed ones (8.7) 0.002s
+  + Equality.natural: == with NaN equal to NaN (6.2, ADR-P04) 0.007s
+  + Subscriptions drops members closed on their own when it grows (L-P5) 0.003s
+  + a closed listener is removed from the record array at once (8.8, L-P3) 0.001s
+  + skipPending moves the baseline to the current state (10.4) 0.001s
+com.anjunar.scalaee.property.LeakSuite:
+  + a cold computed value is unreachable once the program drops it (L-P2, 21.3) 0.031s
+  + an unobserved bound property is unreachable once the program drops it, without unbind (9.1, 21.3) 0.018s
+  + a chain that was hot and became cold is unreachable once dropped (5.3, L-P2) 0.023s
+  + a closed listener is unreachable from its property (L-P3, 8.8) 0.021s
+  + a partner of a closed bidirectional binding is unreachable once dropped (9.2) 0.023s
+  + the propagation context holds nothing between operations (L-P1) 0.003s
+com.anjunar.scalaee.property.PropagationPropertySuite:
+  + G1, G2, no closed listener called, derived values equal the oracle, no glitches 0.171s
+[info] passed: total 3, failed 0, errors 0, passed 3, cached 0
+[info] passed: total 3, failed 0, errors 0, passed 3, cached 0
+
+## Tests on Node.js
+com.anjunar.scalaee.property.PropagationPropertySuite:
+example.NegativeCompileSuite:
+  + an untracked read p() outside computed does not compile (5.4) 0.001s
+  + Tracking cannot be implemented outside the core (5.4) 0.000s
+  + Property is final and its constructor private (ADR-P02) 0.000s
+  + a tracked read through a Tracking outside a body compiles only with an explicit Tracking (5.4) 0.000s
+  + G1, G2, no closed listener called, derived values equal the oracle, no glitches 0.151s
+com.anjunar.scalaee.property.CoreSuite:
+  + the version moves on effective writes only (5.1, 6.3) 0.001s
+  + a write nobody observes starts no drain (6.3, B-P2) 0.000s
+  + a cold derived value holds no subscription; registering makes the chain hot, closing cold (L-P2, 5.3) 0.000s
+  + an unobserved bound property is cold: the source holds no reference to it (9.1) 0.000s
+  + marking stops at a dependent that is already invalid (B-P10, 5.5) 0.000s
+  + a cold derived value is not re-evaluated when no dependency changed (B-P9, R-P10) 0.000s
+  + cut-off: a dependent is not re-evaluated when its dependency's value did not change (5.3) 0.000s
+  + dependencies are deduplicated and follow the last evaluation (5.4) 0.000s
+  + the node queue is first in, first out and skips stale entries (5.2, 5.6) 0.001s
+  + a listener failure leaves the context empty and the value stored (8.7) 0.000s
+  + the carrier is the first throwable that accepts suppressed ones (8.7) 0.000s
+  + Equality.natural: == with NaN equal to NaN (6.2, ADR-P04) 0.000s
+  + Subscriptions drops members closed on their own when it grows (L-P5) 0.000s
+  + a closed listener is removed from the record array at once (8.8, L-P3) 0.000s
+  + skipPending moves the baseline to the current state (10.4) 0.000s
+[info] passed: total 3, failed 0, errors 0, passed 3, cached 0
+[info] passed: total 3, failed 0, errors 0, passed 3, cached 0
+
+## Compiler warnings (every one of the run, per file)
+  18 [E235] Potential Issue Warning: core\src\main\scala\com\anjunar\scalaee\property\internal\ScalarNode.scala
+  10 [E235] Potential Issue Warning: core\src\main\scala\com\anjunar\scalaee\property\internal\Node.scala
+   6 [E235] Potential Issue Warning: core\src\main\scala\com\anjunar\scalaee\property\internal\DerivedNode.scala
+   6 [E235] Potential Issue Warning: tests\src\main\scala\com\anjunar\scalaee\property\conformance\Support.scala
+   4 [E235] Potential Issue Warning: core\src\main\scala\com\anjunar\scalaee\property\internal\Context.scala
+   2 [E235] Potential Issue Warning: tests\src\test\scala\com\anjunar\scalaee\property\CoreSuite.scala
+   2 [E235] Potential Issue Warning: core\src\main\scala\com\anjunar\scalaee\property\Observable.scala
+   2 [E235] Potential Issue Warning: core\src\main\scala\com\anjunar\scalaee\property\Property.scala
+   2 [E235] Potential Issue Warning: tests\src\main\scala\com\anjunar\scalaee\property\conformance\BindingScenarios.scala
+   1 [E235] Potential Issue Warning: tests\src\main\scalanative\com\anjunar\scalaee\property\conformance\Platform.scala
+E235 is new in 3.10: 'Catching Throwable can lead to unexpected behavior'. The counts include every platform row that
+compiled the file. Each catch is deliberate: 8.7 collects every throwable and rethrows the fatal ones at once.
+
+## Forbidden-API scan
+Forbidden-API scanner self-test: the conformance program's class files, which must contain violations
+directory: classes; 28 class files, 1390 references checked, 342 invokedynamic constants
+VIOLATION: com/anjunar/scalaee/property/conformance/Platform$ -> java/lang/Thread.start: threads and blocking (16.1)
+VIOLATION: com/anjunar/scalaee/property/conformance/Platform$ -> java/lang/Thread.join: threads and blocking (16.1)
+result: PASS (2 violations; at least one expected)
+directory: classes; 38 class files, 892 references checked, 32 invokedynamic constants
+result: PASS (0 violations)
+
+## Conformance
+Conformance check (docs/ARCHITECTURE.md 22.2): one program, its log per scenario compared with tests/golden/
+java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+jvm: 55 scenarios (1 with per-platform golden files), 446 lines, identical to the golden files
+js-fastLinkJS: 55 scenarios (1 with per-platform golden files), 446 lines, identical to the golden files
+js-fullLinkJS: 55 scenarios (1 with per-platform golden files), 446 lines, identical to the golden files
+native-image: 55 scenarios (1 with per-platform golden files), 445 lines, identical to the golden files
+raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS (the [per-platform] scenarios differ by design)
+result: PASS
+
+Scala Native link check (Q-P14): scala-ee-property-tests.exe linked with nativeLink and run
+scala-native: 55 scenarios (1 with per-platform golden files), 445 lines, identical to the golden files
+result: PASS
+
+## The compiler crash of 3.10.1 in compileErrors (spikes/scala-next-typecheckerrors/ReproCore.scala)
+== scala-cli run -S 3.9.0 core/src/main/scala spikes/scala-next-typecheckerrors/ReproCore.scala
+Tracking: Cannot extend sealed trait Tracking in a different source file
+ReadOnlyProperty, braces: object creation impossible, since private[property] def node: com.anjunar.scalaee.property.internal.Node in trait ReadOnlyProperty in package com.anjunar.scalaee.property is not defined
+ReadOnlyProperty, indented: object creation impossible, since private[property] def node: com.anjunar.scalaee.property.internal.Node in trait ReadOnlyProperty in package com.anjunar.scalaee.property is not defined
+== scala-cli run -S 3.10.1 core/src/main/scala spikes/scala-next-typecheckerrors/ReproCore.scala
+  exception occurred while typechecking spikes\scala-next-typecheckerrors\ReproCore.scala
+  An unhandled exception was thrown in the compiler.
+  For non-enriched exceptions, compile with -Xno-enrich-error-messages.
+     while compiling: spikes\scala-next-typecheckerrors\ReproCore.scala
+        during phase: typer
+Error: Unexpected error when compiling scala_fbc3b3f8d3-d7e9ae7a31: java.lang.StringIndexOutOfBoundsException: Range [0, 1763) out of bounds for length 75
+	at dotty.tools.dotc.typer.RefChecks$.addMissingMethodsActionPatch(RefChecks.scala:1387)
+	at dotty.tools.dotc.typer.RefChecks$.createAddMissingMethodsAction(RefChecks.scala:1348)
+	at dotty.tools.dotc.typer.RefChecks$.actions$lzyINIT1$1(RefChecks.scala:772)
+	at dotty.tools.dotc.typer.RefChecks$.actions$1(RefChecks.scala:773)
+	at dotty.tools.dotc.typer.RefChecks$.undefined$1(RefChecks.scala:786)
+	at dotty.tools.dotc.typer.RefChecks$.checkNoAbstractMembers$1$$anonfun$1(RefChecks.scala:852)
+
+== scala-cli compile -S 3.10.1 core/src/main/scala spikes/scala-next-typecheckerrors/Outside.scala (must fail, without a crash)
+[error] spikes\scala-next-typecheckerrors\Outside.scala:7:11
+[error] object creation impossible, since private[property] def node: com.anjunar.scalaee.property.internal.Node in trait ReadOnlyProperty in package com.anjunar.scalaee.property is not defined
+Error compiling project (Scala 3.10.1, JVM (25))

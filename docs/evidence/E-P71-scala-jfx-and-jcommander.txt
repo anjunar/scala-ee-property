@@ -1,0 +1,36 @@
+E-P71: what the first consumer of the JavaFX bridge needs, read from scala-jfx and the JCommander architecture.
+A reading of source code and of a document (src, doc), 2026-12-05. Both are working trees without commits; the line
+numbers are those of that day.
+
+scala-jfx (C:\Users\Patrick\IdeaProjects\scala-jfx, scala/scala-jfx-core/src/main/scala-3/com/anjunar/scala/jfx/core/):
+
+1. Its DSL takes read-only sources through type classes, among them JavaFX ObservableValue of Scala's Boolean, Double
+   and Int and of String, and ObservableValue[T] for every T with a TextValue:
+   fx/FxObservables.scala: FxBooleanSource[-S] (line 38) with given instances for ObservableValue[JBoolean] (12),
+   ObservableBooleanValue (44) and ObservableValue[Boolean] (50); FxDoubleSource for ObservableNumberValue (63) and
+   ObservableValue[Double] (69); FxIntSource for ObservableNumberValue (82) and ObservableValue[Int] (88).
+   text/TextValue.scala: TextValue[-T] (32), given instances for String (58), ObservableValue[String] (63) and
+   ObservableValue[T] given a TextValue[T] (19).
+   So an ObservableValue[T] from the bridge is accepted where the DSL reads (when, label, ...) without any instance
+   for the core's types.
+
+2. Its components own javafx.util.Subscription handles and end them with the component:
+   component/AbstractComponent.scala: import javafx.util.Subscription (4); def addSubscription(subscription:
+   Subscription): Subscription (71), and the free function addSubscription(subscription)(using component) (150).
+
+3. Its thread check uses javafx-graphics: fx/FxThreadGuard.scala, requireFxThread(operation: String) (19) and
+   checkNodeMutation (12), both through Platform.isFxApplicationThread().
+
+4. Its error route: fx/UiErrorHandler.scala, trait UiErrorHandler { def handle(error: Throwable, context: String) }
+   (3 to 5), a Default that logs and calls the uncaught-exception handler (10 to 18), and a given default (20).
+
+5. Its DSL inputs that take JavaFX types only: tableView(items: ObservableList[A]), listView, foreach,
+   bindText(prop: javafx.beans.property.Property[String]), bindSelected(BooleanProperty), bindValue(Property[T]),
+   bindSelectedItem; scala-jfx has no dependency on this framework.
+
+JCommander (C:\Users\Patrick\IdeaProjects\jcommander\ARCHITECTURE.md, the architecture draft of 2026-12-05):
+section 3.1 (two worlds, one bridge: view models on this framework, JavaFX properties at controls only, connected
+only through the bridge), section 7.7 (a view model with ListProperty rows of 100,000 entries and a renderer that
+connects them), section 15.1 (the bridge's requirements: model wins at the start, no echo, one batch one update, list
+steps translated, read-only lists for controls, no null, no leaks, errors stay in the UI), section 17 (the decisions
+of E-P69).

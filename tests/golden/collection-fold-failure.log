@@ -1,0 +1,10 @@
+#1 ok batch { add(T2); add(T3) }, folded while ## throws threw Boom(2)
+#2 set [T1, T2, T3]; w has received nothing; retained log 2
+#3 ok context empty after the failed fold = true
+#4 w {added [T2, T3, T4], removed []}
+#5 w G2 ok
+#6 retained log 0
+#7 ok batch { put(T2, b); put(T1, c) }, folded while ## throws threw Boom(2)
+#8 map {Replaced(T1, "a", "c")}
+#9 map Map(T1 -> "c")
+#10 ok context empty at the end = true

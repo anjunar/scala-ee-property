@@ -1,0 +1,5 @@
+#1 invalidation invalidated
+#2 batch A -> B -> A returned
+#3 change ("A", "C") get="C"
+#4 invalidation invalidated
+#5 batch A -> B -> C returned

@@ -1,0 +1,6 @@
+Invalidation: 5 entities managed (customer, order, 3 lines); learned customer#1: written []; order#100: written []; orderline#1000: written []; orderline#1001: written []; orderline#1002: written []
+  flush after loading: none
+Change: 5 entities managed (customer, order, 3 lines); learned customer#1: first old []; order#100: first old []; orderline#1000: first old []; orderline#1001: first old []; orderline#1002: first old []
+  flush after loading: none
+Snapshot: 5 entities managed (customer, order, 3 lines); learned customer#1: nothing (no listeners); order#100: nothing (no listeners); orderline#1000: nothing (no listeners); orderline#1001: nothing (no listeners); orderline#1002: nothing (no listeners)
+  flush after loading: none

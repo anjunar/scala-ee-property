@@ -1,0 +1,29 @@
+E-P25 (rec): the owner's delegation for phases 2 to 5 and the rule for the models of further sessions
+
+Source: the Scala EE Property session that continued after phase 1 (Claude Code, desktop app), the owner's messages,
+quoted verbatim (German), with their timestamps (UTC).
+
+2026-12-03T15:45:55Z
+  "Arbeite das Projekt komplett durch, nimm bei jeder Entscheidung deine eigene Empfehlung und frag nicht nach. Wenn
+  du Fable brauchst dann starte Fable auf xHigh. Jede Session bitte als verschachtelte Session"
+
+  Meaning: carry out the remaining phases of section 20; for every decision that the architecture document reserves
+  to the owner (a new Q-Pn, a change to a [D] statement, the confirmation of a budget), take the recommendation of
+  the working session and do not ask. Every further agent is a nested session.
+
+2026-12-03 (after a pause the owner asked for: "halte erstmal an bitte wir machen später weiter")
+  "Bitte Fable nur für Reviews sparend einsetzen, sonst Opus xhigh, noch nicht weitermachen"
+  "Genau, Fable nur bei heiklen Dingen einsetzen so ist noch besser schön sparsam, wir wollen den Marathon auch
+  gewinnen :-D"
+
+  Meaning: Claude Fable (effort xHigh) only for delicate reviews or design questions, sparingly; every other nested
+  session runs Claude Opus at effort xhigh.
+
+2026-12-04T13:38:45Z
+  "dann mal weiter"
+
+How this record is used. A decision taken under this delegation is entered in 19.4 of docs/ARCHITECTURE.md as a
+question with its recommendation and the entry "As recommended, under the owner's delegation, <date> [D] (E-P25)";
+the phase report names it, so that the owner can revisit it. The delegation does not extend to the rules of
+CLAUDE.md that are not decisions of the design: no repository, remote, commit or push; no change to a neighbouring
+repository; nothing written to ~/.ivy2/local.

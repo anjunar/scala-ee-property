@@ -1,0 +1,4 @@
+#1 p (1)
+#2 ok boundary result without a failing listener = 5
+#3 q (1) throws Boom(9)
+#4 boundary { batch { q.set(1); break(6) } } threw Boom(9) suppressed=[Break]

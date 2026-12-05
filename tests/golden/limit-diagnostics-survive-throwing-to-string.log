@@ -1,0 +1,11 @@
+#1 ok per-observable limit names the property without its value = true
+#2 ok per-observable limit retains both failures = ["Boom(1)", "Boom(2)"]
+#3 ok context empty after the per-observable limit = true
+#4 ok per-observable delivery resumes = 200
+#5 ok per-drain limit names the queued computed value = true
+#6 ok per-drain limit retains the description failure = ["Boom(2)"]
+#7 ok context empty after the per-drain limit = true
+#8 ok the queued computed delivery resumes = -1
+#9 ok a fatal description failure propagates threw OutOfMemoryError
+#10 ok context empty after the fatal description failure = true
+#11 ok delivery resumes after the fatal description failure = 200

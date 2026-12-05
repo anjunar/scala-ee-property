@@ -1,0 +1,7 @@
+#1 a (0, 1) get=1
+#2 c (0, 1) get=1
+#3 c (1, 2) get=2
+#4 a (1, 2) get=2
+#5 ok b.get = 2
+#6 after binding the ring: x=3 y=4 z=5
+#7 after x.set(10): x=7 y=8 z=9

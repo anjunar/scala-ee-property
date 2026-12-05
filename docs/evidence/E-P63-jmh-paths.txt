@@ -1,0 +1,138 @@
+E-P63: phase 6c, criterion (10) of docs/ARCHITECTURE.md 23.10: B-P14 and B-P15 measured with JMH.
+Date: 2026-12-05. Machine: Windows 11, Intel i7-14700KF, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1) with HotSpot C2
+(-XX:-UseJVMCICompiler), sbt 2.1.2, Scala 3.9.0, JMH 1.37 (sbt-jmh). Benchmarks: benchmarks-paths/ (a project that is
+not aggregated; Reflection's plugin describes its model).
+
+Command (Git Bash, repository root), with the watcher below running in PowerShell beside it:
+  MSYS_NO_PATHCONV=1 sbt --server -batch "benchmarksPaths/Jmh/run -prof gc -rf json -rff <abs>/target/phase6/jmh-paths.json -jvmArgsAppend -XX:-UseJVMCICompiler"
+  node benchmarks/summarize-jmh.mjs target/phase6/jmh-paths.json "<title>"
+The JSON is E-P63-jmh-paths.json. As in phases 1 and 5 (E-P18, E-P47), every fork was given high priority and the
+performance cores (logical processors 0 to 15) by a watcher outside the repository, which changes neither the JVM nor
+its options; its log shows all 22 forks (11 benchmark and parameter combinations, 2 forks each) pinned. A first run
+without the watcher gave about twice the times (the HashMap baseline 9.7 ns instead of 3.5 ns) and is discarded.
+
+The watcher (PowerShell):
+  param([int]$Minutes = 20)
+  $end = (Get-Date).AddMinutes($Minutes); $seen = @{}
+  while ((Get-Date) -lt $end) {
+    Get-CimInstance Win32_Process -Filter "Name='java.exe'" | Where-Object { $_.CommandLine -match 'jmh\.runner\.ForkedMain' } | ForEach-Object {
+      if (-not $seen.ContainsKey($_.ProcessId)) {
+        $p = Get-Process -Id $_.ProcessId; $p.PriorityClass = 'High'; $p.ProcessorAffinity = [IntPtr]0xFFFF
+        $seen[$_.ProcessId] = $true; "$(Get-Date -Format HH:mm:ss) fork $($_.ProcessId): priority High, affinity 0xFFFF" } } }
+    Start-Sleep -Milliseconds 100 }
+
+What is measured (benchmarks-paths/src/main/scala/com/anjunar/scalaee/property/bench/paths/PathBenchmarks.scala):
+  PathResolve (@Param cachedPaths 3 and 1000: the resolver caches that many distinct paths before measuring, the three
+    measured ones and paths Node.name, Node.next.name, ... of up to 997 steps; each benchmark resolves an equal path
+    built separately, so that the cache's equality check is measured)
+    baselineHashMapGet  a java.util.HashMap get with an equal String key, as many entries as cachedPaths: the floor
+    bp14ResolveUser     resolve(PropertyPath[User](_.manager.get.home.get.city)), cached: B-P14, a class root
+    bp14ResolveBoxInt   resolve of a path from Box[Int], cached: B-P14, a class applied to classes
+    resolveDeepRoot     resolve of a path from Box[Map[String, List[Folder]]], cached: reported, not budgeted
+  PathBuild
+    bp15BuildThreeSteps          PropertyPath[User](_.manager.get.home.get.city): B-P15
+    buildThreeStepsWithElement   a selector of three steps with an Element step
+    captureThreePaths            a capture DSL evaluation that captures three paths (one PathScope)
+
+Result against the budgets of 23.8:
+  B-P14 (<= 50 ns, 0 B): met. User 9.24 ns (3 cached) and 13.18 ns (1000 cached); Box[Int] 17.53 ns and 35.31 ns;
+    0 B allocated in every case. The deep root, not budgeted: 48.73 ns and 88.46 ns, 0 B.
+  B-P15 (<= 200 ns, O(steps) allocation): met. 15.23 ns, 160 B (the path, its step vector and the steps).
+  Not explained: with 1000 cached paths the resolves are slower than with 3 (the baseline HashMap is not); candidates are type-profile
+  pollution at the equality check by the long setup paths and a larger table in the memory caches; not examined.
+
+--- watcher log
+04:20:23 fork 16752: priority High, affinity 0xFFFF
+04:20:33 fork 30376: priority High, affinity 0xFFFF
+04:20:43 fork 57668: priority High, affinity 0xFFFF
+04:20:54 fork 62600: priority High, affinity 0xFFFF
+04:21:04 fork 63728: priority High, affinity 0xFFFF
+04:21:14 fork 63024: priority High, affinity 0xFFFF
+04:21:25 fork 9940: priority High, affinity 0xFFFF
+04:21:35 fork 25468: priority High, affinity 0xFFFF
+04:21:45 fork 10356: priority High, affinity 0xFFFF
+04:21:56 fork 632: priority High, affinity 0xFFFF
+04:22:06 fork 56344: priority High, affinity 0xFFFF
+04:22:17 fork 21704: priority High, affinity 0xFFFF
+04:22:27 fork 10480: priority High, affinity 0xFFFF
+04:22:38 fork 37600: priority High, affinity 0xFFFF
+04:22:48 fork 6884: priority High, affinity 0xFFFF
+04:22:59 fork 33832: priority High, affinity 0xFFFF
+04:23:10 fork 36716: priority High, affinity 0xFFFF
+04:23:20 fork 63716: priority High, affinity 0xFFFF
+04:23:30 fork 32836: priority High, affinity 0xFFFF
+04:23:41 fork 65668: priority High, affinity 0xFFFF
+04:23:51 fork 43068: priority High, affinity 0xFFFF
+04:24:01 fork 44760: priority High, affinity 0xFFFF
+
+--- summary (node benchmarks/summarize-jmh.mjs)
+# E-P63: JMH, paths (phase 6c, B-P14 and B-P15), HotSpot C2, forks pinned to the performance cores with high priority
+
+JMH 1.37; JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22; -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+Mode avgt; 2 forks x 5 iterations of 1 s, warm-up 5 x 1 s
+
+| Benchmark | Params | Median | Mean ± error | Unit | Allocated per op |
+|---|---|---:|---:|---|---:|
+| paths.PathBuild.bp15BuildThreeSteps |  | 15.23 | 15.32 ± 0.72 | ns/op | 160.000 B/op |
+| paths.PathBuild.buildThreeStepsWithElement |  | 14.42 | 14.42 ± 0.06 | ns/op | 144.000 B/op |
+| paths.PathBuild.captureThreePaths |  | 55.00 | 54.96 ± 5.39 | ns/op | 560.000 B/op |
+| paths.PathResolve.baselineHashMapGet | cachedPaths=3 | 3.56 | 3.58 ± 0.16 | ns/op | 0.000 B/op |
+| paths.PathResolve.baselineHashMapGet | cachedPaths=1000 | 3.50 | 3.50 ± 0.01 | ns/op | 0.000 B/op |
+| paths.PathResolve.bp14ResolveBoxInt | cachedPaths=3 | 17.53 | 17.55 ± 0.09 | ns/op | 0.000 B/op |
+| paths.PathResolve.bp14ResolveBoxInt | cachedPaths=1000 | 35.31 | 35.69 ± 1.08 | ns/op | 0.000 B/op |
+| paths.PathResolve.bp14ResolveUser | cachedPaths=3 | 9.24 | 9.23 ± 0.05 | ns/op | 0.000 B/op |
+| paths.PathResolve.bp14ResolveUser | cachedPaths=1000 | 13.18 | 13.15 ± 0.36 | ns/op | 0.000 B/op |
+| paths.PathResolve.resolveDeepRoot | cachedPaths=3 | 48.73 | 48.59 ± 1.09 | ns/op | 0.000 B/op |
+| paths.PathResolve.resolveDeepRoot | cachedPaths=1000 | 88.46 | 86.98 ± 20.26 | ns/op | 0.001 B/op |
+
+--- JMH's own result table (end of the sbt log)
+Benchmark                                                (cachedPaths)  Mode  Cnt     Score     Error   Units
+PathBuild.bp15BuildThreeSteps                                      N/A  avgt   10    15,319 ±   0,722   ns/op
+PathBuild.bp15BuildThreeSteps:gc.alloc.rate                        N/A  avgt   10  9967,491 ± 460,262  MB/sec
+PathBuild.bp15BuildThreeSteps:gc.alloc.rate.norm                   N/A  avgt   10   160,000 ±   0,001    B/op
+PathBuild.bp15BuildThreeSteps:gc.count                             N/A  avgt   10   183,000            counts
+PathBuild.bp15BuildThreeSteps:gc.time                              N/A  avgt   10   109,000                ms
+PathBuild.buildThreeStepsWithElement                               N/A  avgt   10    14,419 ±   0,064   ns/op
+PathBuild.buildThreeStepsWithElement:gc.alloc.rate                 N/A  avgt   10  9522,392 ±  42,402  MB/sec
+PathBuild.buildThreeStepsWithElement:gc.alloc.rate.norm            N/A  avgt   10   144,000 ±   0,001    B/op
+PathBuild.buildThreeStepsWithElement:gc.count                      N/A  avgt   10   172,000            counts
+PathBuild.buildThreeStepsWithElement:gc.time                       N/A  avgt   10   104,000                ms
+PathBuild.captureThreePaths                                        N/A  avgt   10    54,965 ±   5,391   ns/op
+PathBuild.captureThreePaths:gc.alloc.rate                          N/A  avgt   10  9751,383 ± 956,910  MB/sec
+PathBuild.captureThreePaths:gc.alloc.rate.norm                     N/A  avgt   10   560,000 ±   0,001    B/op
+PathBuild.captureThreePaths:gc.count                               N/A  avgt   10   174,000            counts
+PathBuild.captureThreePaths:gc.time                                N/A  avgt   10   103,000                ms
+PathResolve.baselineHashMapGet                                       3  avgt   10     3,582 ±   0,156   ns/op
+PathResolve.baselineHashMapGet:gc.alloc.rate                         3  avgt   10     0,007 ±   0,001  MB/sec
+PathResolve.baselineHashMapGet:gc.alloc.rate.norm                    3  avgt   10    ≈ 10⁻⁵              B/op
+PathResolve.baselineHashMapGet:gc.count                              3  avgt   10       ≈ 0            counts
+PathResolve.baselineHashMapGet                                    1000  avgt   10     3,502 ±   0,010   ns/op
+PathResolve.baselineHashMapGet:gc.alloc.rate                      1000  avgt   10     0,007 ±   0,001  MB/sec
+PathResolve.baselineHashMapGet:gc.alloc.rate.norm                 1000  avgt   10    ≈ 10⁻⁵              B/op
+PathResolve.baselineHashMapGet:gc.count                           1000  avgt   10       ≈ 0            counts
+PathResolve.bp14ResolveBoxInt                                        3  avgt   10    17,551 ±   0,094   ns/op
+PathResolve.bp14ResolveBoxInt:gc.alloc.rate                          3  avgt   10     0,007 ±   0,001  MB/sec
+PathResolve.bp14ResolveBoxInt:gc.alloc.rate.norm                     3  avgt   10    ≈ 10⁻⁴              B/op
+PathResolve.bp14ResolveBoxInt:gc.count                               3  avgt   10       ≈ 0            counts
+PathResolve.bp14ResolveBoxInt                                     1000  avgt   10    35,689 ±   1,082   ns/op
+PathResolve.bp14ResolveBoxInt:gc.alloc.rate                       1000  avgt   10     0,007 ±   0,001  MB/sec
+PathResolve.bp14ResolveBoxInt:gc.alloc.rate.norm                  1000  avgt   10    ≈ 10⁻⁴              B/op
+PathResolve.bp14ResolveBoxInt:gc.count                            1000  avgt   10       ≈ 0            counts
+PathResolve.bp14ResolveUser                                          3  avgt   10     9,233 ±   0,052   ns/op
+PathResolve.bp14ResolveUser:gc.alloc.rate                            3  avgt   10     0,007 ±   0,001  MB/sec
+PathResolve.bp14ResolveUser:gc.alloc.rate.norm                       3  avgt   10    ≈ 10⁻⁴              B/op
+PathResolve.bp14ResolveUser:gc.count                                 3  avgt   10       ≈ 0            counts
+PathResolve.bp14ResolveUser                                       1000  avgt   10    13,153 ±   0,361   ns/op
+PathResolve.bp14ResolveUser:gc.alloc.rate                         1000  avgt   10     0,007 ±   0,001  MB/sec
+PathResolve.bp14ResolveUser:gc.alloc.rate.norm                    1000  avgt   10    ≈ 10⁻⁴              B/op
+PathResolve.bp14ResolveUser:gc.count                              1000  avgt   10       ≈ 0            counts
+PathResolve.resolveDeepRoot                                          3  avgt   10    48,591 ±   1,092   ns/op
+PathResolve.resolveDeepRoot:gc.alloc.rate                            3  avgt   10     0,007 ±   0,001  MB/sec
+PathResolve.resolveDeepRoot:gc.alloc.rate.norm                       3  avgt   10    ≈ 10⁻³              B/op
+PathResolve.resolveDeepRoot:gc.count                                 3  avgt   10       ≈ 0            counts
+PathResolve.resolveDeepRoot                                       1000  avgt   10    86,979 ±  20,262   ns/op
+PathResolve.resolveDeepRoot:gc.alloc.rate                         1000  avgt   10     0,007 ±   0,001  MB/sec
+PathResolve.resolveDeepRoot:gc.alloc.rate.norm                    1000  avgt   10     0,001 ±   0,001    B/op
+PathResolve.resolveDeepRoot:gc.count                              1000  avgt   10       ≈ 0            counts
+
+Benchmark result is saved to C:/Users/Patrick/IdeaProjects/scala-ee-property/target/phase6/jmh-paths.json

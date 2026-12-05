@@ -1,0 +1,44 @@
+--- Scala.js 1.22.0 (scala-cli default)
+Compiling project (Scala 3.9.0, Scala.js 1.22.0)
+Compiled project (Scala 3.9.0, Scala.js 1.22.0)
+Referring to non-existent method constructor java.lang.ref.WeakReference.<init>(java.lang.Object)void
+  called from WeakRef$package$.weakRef()void
+  called from static weakRef.main([java.lang.String)void
+  called from core module module initializers
+Referring to non-existent method java.lang.ref.WeakReference.get()java.lang.Object
+  dispatched from java.lang.ref.WeakReference.get()java.lang.Object
+  called from WeakRef$package$.weakRef()void
+  called from static weakRef.main([java.lang.String)void
+  called from core module module initializers
+Referring to non-existent class java.lang.ref.WeakReference
+  called from WeakRef$package$.weakRef()void
+  called from static weakRef.main([java.lang.String)void
+  called from core module module initializers
+Exception in thread "main" org.scalajs.linker.interface.LinkingException: There were linking errors
+[error]  Error: main.js not found after Scala.js linking (no files found)
+--- Scala.js 1.23.0
+Compiling project (Scala 3.9.0, Scala.js 1.23.0)
+Compiled project (Scala 3.9.0, Scala.js 1.23.0)
+Referring to non-existent method constructor java.lang.ref.WeakReference.<init>(java.lang.Object)void
+  called from WeakRef$package$.weakRef()void
+  called from static weakRef.main([java.lang.String)void
+  called from core module module initializers
+Referring to non-existent method java.lang.ref.WeakReference.get()java.lang.Object
+  dispatched from java.lang.ref.WeakReference.get()java.lang.Object
+  called from WeakRef$package$.weakRef()void
+  called from static weakRef.main([java.lang.String)void
+  called from core module module initializers
+Referring to non-existent class java.lang.ref.WeakReference
+  called from WeakRef$package$.weakRef()void
+  called from static weakRef.main([java.lang.String)void
+  called from core module module initializers
+Exception in thread "main" org.scalajs.linker.interface.LinkingException: There were linking errors
+[error]  Error: main.js not found after Scala.js linking (no files found)
+--- JVM
+Compiling project (Scala 3.9.0, JVM (25))
+Compiled project (Scala 3.9.0, JVM (25))
+get-while-reachable=true
+--- Scala.js 1.22.0 with org.scala-js:scalajs-weakreferences_sjs1_2.13:1.0.0 and jsEsVersionStr es2021 (WeakRefLib.scala)
+Compiling project (Scala 3.9.0, Scala.js 1.22.0)
+Compiled project (Scala 3.9.0, Scala.js 1.22.0)
+get-while-reachable=true

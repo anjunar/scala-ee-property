@@ -1,0 +1,24 @@
+merge: ok, 30 write actions
+15 listener calls, after the whole graph was written:
+  name Ann -> Ann Smith
+  nick ann -> annie
+  form field ann -> annie
+  vip false -> true
+  home.street Main St 1 -> Main St 9
+  address 12 city Capital City -> Capital
+  addresses removed at 0 [Address#11], inserted at 1 [Address#13]
+  roles +Admin -
+  scores Replaced(math,90,95), Added(music,60)
+  order status new -> paid
+  line 1000 quantity 2 -> 3
+  order lines inserted at 2 [OrderLine#1002]
+  order attributes Replaced(color,blue,red)
+  label Ann <ann@example.org> -> Ann Smith <ann@example.org>
+  order total 600 -> 1250
+ok   the first listener saw the whole graph (one batch, 13.3)
+ok   home merged in place: the same Address (13.6)
+ok   address 12 matched by id and kept (13.5)
+ok   order 100 and lines 1000, 1001 kept
+ok   address 11 left the list and was not written
+state: {"id":1,"name":"Ann Smith","email":"ann@example.org","nick":"annie","age":41,"vip":true,"phone":null,"home":{"id":10,"street":"Main St 9","city":"Springfield"},"addresses":[{"id":12,"street":"Oak St 3","city":"Capital"},{"id":13,"street":"New St 4","city":"Ogdenville"}],"roles":["Editor","Admin"],"tags":["a","b"],"scores":{"math":95,"art":75,"music":60},"orders":[{"id":100,"status":"paid","lines":[{"id":1000,"product":"Pen","quantity":3,"cents":150},{"id":1001,"product":"Ink","quantity":1,"cents":300},{"id":1002,"product":"Pad","quantity":1,"cents":500}],"tags":["gift"],"attributes":{"color":"red"},"total":1250}],"label":"Ann Smith <ann@example.org>"}
+ok   the bidirectional binding still works both ways

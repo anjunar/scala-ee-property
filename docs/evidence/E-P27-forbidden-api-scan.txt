@@ -1,0 +1,13 @@
+Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the core's class files (JVM row)
+directory: classes; 87 class files, 2819 references checked, 68 invokedynamic constants
+  package com/anjunar/scalaee/property: 56 class files
+  package com/anjunar/scalaee/property/internal: 31 class files
+packages referenced outside the core: java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/math, scala/reflect, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util/hashing
+result: PASS (0 violations)
+Forbidden-API scanner self-test: the conformance program's class files, which must contain violations
+directory: classes; 49 class files, 2881 references checked, 727 invokedynamic constants
+  package com/anjunar/scalaee/property/conformance: 49 class files
+packages referenced outside the core: java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/math, scala/reflect, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util
+VIOLATION: com/anjunar/scalaee/property/conformance/Platform$ -> java/lang/Thread.start: threads and blocking (16.1)
+VIOLATION: com/anjunar/scalaee/property/conformance/Platform$ -> java/lang/Thread.join: threads and blocking (16.1)
+result: PASS (2 violations; at least one expected)

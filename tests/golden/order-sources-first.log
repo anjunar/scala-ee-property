@@ -1,0 +1,12 @@
+#1 b (0, 1) get=1
+#2 a #1 invalidated
+#3 a #2 (0, 1) get=1
+#4 a #3 invalidated
+#5 sum (0, 2) get=2
+#6 batch (b then a) returned
+#7 a #1 invalidated
+#8 a #2 (1, 5) get=5
+#9 a #3 invalidated
+#10 c (0, 5) get=5
+#11 sum (2, 6) get=6
+#12 a.set(5) returned

@@ -1,0 +1,14 @@
+select t0 from Account t0 where ((t0.name like ? and t0.status = ?) and t0.owner.id = t0.id) order by t0.age asc [A%, Locked]
+Readable t0.name [scope s1, slot 0, Account.name]
+Writable t0.owner.name [scope s1, slot 0, Account.owner.name]
+Account.name: String
+    plain name (writable) in Account -> String
+Account.status: Status
+    plain status (writable) in Account -> Status
+Account.owner.id: Long
+    plain owner (writable) in Account -> Account
+    plain id (writable) in Account -> Long
+Account.id: Long
+    plain id (writable) in Account -> Long
+Account.age: Int
+    plain age (writable) in Account -> Int

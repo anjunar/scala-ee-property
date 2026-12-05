@@ -1,0 +1,43 @@
+E-P59: the metamodel inventory of section 23.1 recounted after the independent review of section 23 (F17), 2026-12-05.
+
+Command (Git Bash, repository root): sh spikes/metamodel-inventory/count.sh /c/Users/Patrick/IdeaProjects/anjunar/anjunar-stack
+The application was only read. The first nine lines are E-P53's and reproduce it; the lines after them were added to the
+script after the review: every declaration method of the schemas, the search framework, selections by string and
+subqueries. Each count is the number of matching source lines (*.scala, main and test); the patterns are in the script.
+
+anjunar-stack at 38b80ce8 (Scala sources, main and test)
+  136  schema classes, one per entity or DTO (class Schema extends ...Schema[...])
+  424  property declarations in them (= property(_.member ...))
+  357    of which name a visibility rule class (= property(_.member, classOf[...]))
+   23  visibility rule classes (extends ...Rule[...])
+   47  criteria selections through a schema property (.get(X.schema.member))
+   50  criteria selections through a schema property's name (X.schema.member.name)
+    1  criteria selections by a string literal on a root, join or path (.get("m"))
+  510  queries created (createQuery(), all kinds, including mocks in tests)
+  191    of which take a JPQL string literal on the same line (createQuery("...)
+schema member declarations by method, and those that name a rule class (classOf[...] in the same call)
+  424    = property(_.member ...)
+  253    = reference(_.member ...)
+   36    = list(_.member ...)
+    2    = set(_.member ...)
+  357    = property(_.member ..., classOf[...])
+  222    = reference(_.member ..., classOf[...])
+   34    = list(_.member ..., classOf[...])
+    1    = set(_.member ..., classOf[...])
+the search framework (search beans, predicate and sort providers)
+   49    predicate providers (extends ...PredicateProvider[...])
+   40    sort providers (extends SortProvider[...])
+   52    fields annotated @RestPredicate
+   41    fields annotated @RestSort
+selections by string and subqueries
+   16    .query("member" -> ...) and .queryAll("member" -> ...)
+   10    root.get[T]("member")
+    9    criteria subqueries (.subquery()
+
+Sums: schema member declarations 424 + 253 + 36 + 2 = 715; of them naming a rule class 357 + 222 + 34 + 1 = 614.
+Read beside the counts (platform/jvm/src/main/scala/com/anjunar/stack/platform/hibernate/search/, 550 lines): search
+beans are JAX-RS parameter classes whose fields carry @RestPredicate or @RestSort with a CDI provider class; the reader
+finds them with scala-universe's AnnotationIntrospector; providers add JPA predicates through the schemas
+(context.root.get(Commission.schema.status)); DefaultSortProvider sorts by property names that arrive with the request
+("-created"), admitted by QuerySurface.isSortable when the name has no dot, is not "version", is a basic attribute and
+its schema rule is publicly visible.

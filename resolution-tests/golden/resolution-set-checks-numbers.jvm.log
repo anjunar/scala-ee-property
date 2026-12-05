@@ -1,0 +1,8 @@
+[per-platform]
+int (checks Int): 1 accepted, 2.0 rejected, 2.5 rejected, 2.5f rejected, 3.toShort rejected, 4.toByte rejected, 5L rejected, 'c' rejected
+long (checks Long): 1 rejected, 2.0 rejected, 2.5 rejected, 2.5f rejected, 3.toShort rejected, 4.toByte rejected, 5L accepted, 'c' rejected
+short (checks Short): 1 rejected, 2.0 rejected, 2.5 rejected, 2.5f rejected, 3.toShort accepted, 4.toByte rejected, 5L rejected, 'c' rejected
+byte (checks Byte): 1 rejected, 2.0 rejected, 2.5 rejected, 2.5f rejected, 3.toShort rejected, 4.toByte accepted, 5L rejected, 'c' rejected
+double (checks Double): 1 rejected, 2.0 accepted, 2.5 accepted, 2.5f rejected, 3.toShort rejected, 4.toByte rejected, 5L rejected, 'c' rejected
+float (checks Float): 1 rejected, 2.0 rejected, 2.5 rejected, 2.5f accepted, 3.toShort rejected, 4.toByte rejected, 5L rejected, 'c' rejected
+char (checks Char): 1 rejected, 2.0 rejected, 2.5 rejected, 2.5f rejected, 3.toShort rejected, 4.toByte rejected, 5L rejected, 'c' accepted

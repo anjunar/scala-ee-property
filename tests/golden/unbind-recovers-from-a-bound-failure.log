@@ -1,0 +1,11 @@
+#1 ok cold.get before the failure = 2
+#2 ok target.get (last good value) = 2
+#3 ok cold.get when bound source fails threw Boom(38)
+#4 ok hot.get when bound source fails threw Boom(38)
+#5 ok target.get after unbind = 2
+#6 ok cold.get after unbind = 3
+#7 ok hot.get after unbind = 3
+#8 ok hot change events inside the batch = 0
+#9 hot (2, 3) get=3
+#10 ok hot change events after the batch = 1
+#11 hot G2 ok: last event carried 3

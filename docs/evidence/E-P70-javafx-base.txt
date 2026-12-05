@@ -1,0 +1,63 @@
+E-P70: what javafx-base 25 contains and how its listeners behave, read from the published jars. A reading of
+source code and class files (src), 2026-12-05.
+
+Jars: org.openjfx:javafx-base:25.0.5.1 (classifier win, and its sources jar) and
+org.openjfx:javafx-graphics:25.0.5.1 (classifier win), from the local Coursier cache
+(%LOCALAPPDATA%\Coursier\cache\v1\https\repo1.maven.org\maven2\org\openjfx\). Commands from Git Bash, in the
+javafx-base directory of that cache, with J=javafx-base-25.0.5.1-win.jar and S=javafx-base-25.0.5.1-sources.jar.
+
+1. The packages of javafx-base
+   unzip -Z1 $J | grep '\.class$' | sed 's#/[^/]*$##' | sort -u | grep -E '^javafx'
+   javafx/beans
+   javafx/beans/binding
+   javafx/beans/property
+   javafx/beans/property/adapter
+   javafx/beans/value
+   javafx/collections
+   javafx/collections/transformation
+   javafx/event
+   javafx/util
+   javafx/util/converter
+
+2. The classes the bridge needs are in javafx-base; Platform is not
+   unzip -Z1 $J | grep -E '^javafx/(util/Subscription|collections/ObservableListBase|beans/value/ObservableValueBase|application/Platform|beans/WeakInvalidationListener|beans/value/WeakChangeListener|collections/WeakListChangeListener)\.class$'
+   javafx/beans/value/ObservableValueBase.class
+   javafx/beans/value/WeakChangeListener.class
+   javafx/beans/WeakInvalidationListener.class
+   javafx/collections/ObservableListBase.class
+   javafx/collections/WeakListChangeListener.class
+   javafx/util/Subscription.class
+   javafx/application/Platform.class is in javafx-graphics-25.0.5.1-win.jar (same grep over that jar), not in
+   javafx-base: Platform.isFxApplicationThread() is not available to a module that depends on javafx-base only.
+
+3. javafx.util.Subscription exists since JavaFX 21
+   unzip -p $S javafx/util/Subscription.java | grep -n -E '@since|interface Subscription'
+   55: * @since 21
+   58:public interface Subscription {
+
+4. Change listeners of a JavaFX ObservableValue run only when equals reports a difference, and exceptions thrown by
+   listeners go to the thread's uncaught-exception handler, not to the caller
+   unzip -p $S com/sun/javafx/binding/ExpressionHelper.java | sed -n '186,197p'
+        protected void fireValueChangedEvent() {
+            final T oldValue = currentValue;
+            currentValue = observable.getValue();
+            final boolean changed = (currentValue == null)? (oldValue != null) : !currentValue.equals(oldValue);
+            if (changed) {
+                try {
+                    listener.changed(observable, oldValue, currentValue);
+                } catch (Exception e) {
+                    Thread.currentThread().getUncaughtExceptionHandler().uncaughtException(Thread.currentThread(), e);
+                }
+            }
+        }
+   The class with several listeners (ExpressionHelper.Generic, lines 350 to 390) does the same: the equals test at
+   line 382, the uncaught-exception handler at lines 378 and 388. Invalidation listeners run without an equals test.
+   List listeners: com/sun/javafx/collections/ListListenerHelper.java passes exceptions to the uncaught-exception
+   handler at lines 126, 164, 321 and 329.
+
+5. One change of an ObservableListBase may mix permutations with additions and removals
+   unzip -p $S javafx/collections/ListChangeBuilder.java | sed -n '276,330p'
+   nextPermutation(from, to, perm), called after additions or removals in the same change, "reconstructs" the
+   original list and merges the permutation into the earlier sub-changes (comment and code at lines 283 to 330); it
+   reads list.size() while the change is built, so the list must already show the state after the steps reported so
+   far. Whether every sequence of the core's steps comes out right is not shown by reading: A-P14.

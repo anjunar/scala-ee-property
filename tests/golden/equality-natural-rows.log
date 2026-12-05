@@ -1,0 +1,10 @@
+#1 NaN, NaN: natural=true ok
+#2 Float NaN, Float NaN: natural=true ok
+#3 0.0, -0.0: natural=true ok
+#4 1 (Int), 1.0 (Double): natural=true ok
+#5 1000, 1000 (boxed separately): natural=true ok
+#6 Array(1), Array(1): natural=false ok
+#7 Vector(1), List(1): natural=true ok
+#8 null, null: natural=true ok
+#9 null, "a": natural=false ok
+#10 "a", "b": natural=false ok

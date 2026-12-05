@@ -1,0 +1,25 @@
+E-P42: phase 5, whether TASTy-MiMa can check this project's API on sbt 2.1 and Scala 3.9/3.10, 2026-12-04.
+TASTy-MiMa has no sbt 2 plug-in (Maven Central lists ch.epfl.scala:sbt-tasty-mima_2.12_1.0 only, up to 1.4.0); its library
+ch.epfl.scala:tasty-mima_3:1.4.1 (2025-10-09) depends on tasty-query 1.6.1, which cannot read the TASTy of Scala 3.9.
+Findings, in the order they were met (spikes/tasty-mima/TastyMiMaProbe.scala, fixtures spikes/tasty-mima/v1 and v2):
+  1. Compiling the probe with Scala 3.9.0 against tasty-query 1.10.0 (2026-10-11) fails: tasty-query 1.10.0 is TASTy 28.10
+     (Scala 3.10), which the 3.9.0 compiler cannot read ('expected stable TASTy from 28.0 to 28.9'). The probe is compiled
+     with Scala 3.10.1.
+  2. TASTy-MiMa's Scala API (analyze over tastyquery.Classpaths.Classpath) does not resolve against tasty-query 1.10.0;
+     its Java interface tastymima.intf.TastyMiMa (java.util.List[Path]) does, and runs.
+  3. With the JDK given as jrt:/modules, tasty-query 1.10.0 throws scala.MatchError on a class of GraalVM's own module
+     com.oracle.graal.graal_enterprise; with jrt:/modules/java.base only, it runs.
+Result: TASTy-MiMa 1.4.1 with tasty-query 1.10.0, through its Java interface, reads Scala 3.9.0 TASTy, finds the three
+incompatibilities of the fixtures and none between the core's classes and themselves.
+Commands (PowerShell, repository root):
+  scala-cli compile spikes/tasty-mima/v1 -S 3.9.0 --compilation-output target/tasty-mima/v1 --server=false
+  scala-cli compile spikes/tasty-mima/v2 -S 3.9.0 --compilation-output target/tasty-mima/v2 --server=false
+  scala-cli run spikes/tasty-mima/TastyMiMaProbe.scala --server=false -- target/tasty-mima/v1 target/tasty-mima/v2 <scala-library 3.9.0 jar>
+  scala-cli run spikes/tasty-mima/TastyMiMaProbe.scala --server=false -- <core classes> <core classes> <scala-library 3.9.0 jar>
+  (scala-library: ~/.sbt/boot/scala-3.9.0/lib/scala-library.jar; core classes: target/out/jvm/scala-3.9.0/scala-ee-property/classes)
+
+target/tasty-mima/v1 -> target/tasty-mima/v2: 3 problem(s) in 712 ms
+  MissingTermMember: probe.Api.removed: The member probe.Api.removed with signature ():scala.Int does not have a correspondant in current version
+  MissingTermMember: probe.Api.widened: The member probe.Api.widened with signature (scala.Int):scala.Int does not have a correspondant in current version
+  NewAbstractMember: probe.Sealed.b: The member probe.Sealed.b with signature ():scala.Int was concrete or did not exist but is abstract in current version
+target/out/jvm/scala-3.9.0/scala-ee-property/classes -> target/out/jvm/scala-3.9.0/scala-ee-property/classes: 0 problem(s) in 1015 ms

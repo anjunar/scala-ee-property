@@ -1,0 +1,34 @@
+E-P38: phase 4, Q-P41: the steps of ListProperty.setAll with the prefix/suffix rule of 7.4 against a minimal diff of the
+middle (Myers, bounded by 64 edits), 2026-12-04. The list invariant of 7.3 on random lists with duplicates; elements carried,
+rows an index-based renderer re-creates and steps for merge-like edits; time per diff. Decimal commas are the machine's locale.
+Command (PowerShell, repository root): scala-cli run spikes/setall-diff/SetAllDiff.scala 2>&1 | Out-File -Encoding utf8 target/setall-diff.txt
+
+Compiling project (Scala 3.9.0, JVM (25))
+Compiled project (Scala 3.9.0, JVM (25))
+list invariant (7.3): 800000 step sequences applied, each gave the target; the bounded diff is minimal on 20000 cases
+
+merge-like edits, 2000 cases each: elements the steps carry / rows an index-based renderer re-creates / steps (means)
+   n   k | prefix/suffix          | minimal, limit 64      | minimal edits (n+m-2 LCS)
+  20   1 |     4,6     2,5  1,0 |     1,5     1,2  1,2 |     1,5
+  20   2 |    17,8    14,3  1,6 |     2,9     2,4  2,3 |     2,9
+  20   4 |    28,0    24,2  1,7 |     5,6     4,7  4,2 |     5,6
+  20   8 |    34,0    30,7  1,8 |    10,2     8,9  6,9 |    10,2
+ 100   1 |    18,0     9,3  1,0 |     1,5     1,3  1,3 |     1,5
+ 100   2 |    83,2    67,6  1,6 |     3,0     2,5  2,5 |     3,0
+ 100   4 |   133,2   114,2  1,7 |     5,9     4,9  4,8 |     5,9
+ 100   8 |   164,8   147,9  1,8 |    11,7     9,8  9,3 |    11,7
+1000   1 |   168,6    84,5  1,0 |     1,5     1,2  1,2 |       -
+1000   2 |   817,7   650,1  1,6 |     3,0     2,5  2,5 |       -
+1000   4 |  1314,8  1128,8  1,7 |     6,0     5,0  5,0 |       -
+1000   8 |  1630,8  1462,6  1,8 |    11,9     9,9  9,9 |       -
+
+time per diff, microseconds (median of 15 runs of 200 diffs each, after warm-up), limit 64:
+  n=100, 4 random edits                          prefix/suffix      0,13  minimal      1,01
+  n=100, reversed (beyond the limit)             prefix/suffix      0,06  minimal      8,48
+  n=100, all elements new (beyond the limit)     prefix/suffix      0,05  minimal      8,46
+  n=1000, 4 random edits                         prefix/suffix      0,65  minimal      2,73
+  n=1000, reversed (beyond the limit)            prefix/suffix      0,06  minimal      8,68
+  n=1000, all elements new (beyond the limit)    prefix/suffix      0,06  minimal      8,59
+  n=10000, 4 random edits                        prefix/suffix      5,25  minimal     27,36
+  n=10000, reversed (beyond the limit)           prefix/suffix      0,13  minimal      9,87
+  n=10000, all elements new (beyond the limit)   prefix/suffix      0,05  minimal     10,06

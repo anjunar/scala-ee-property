@@ -1,0 +1,19 @@
+E-P72: the owner's decision on Q-P64 to Q-P66, the JavaFX bridge, 2026-12-05. A record, not an experiment.
+
+Where it was decided. In the session of the JCommander architecture, as E-P69, right after section 24 and ADR-P14
+had been written into this document (draft 0.16, ADR-P14 *Proposed*, Q-P64 to Q-P66 open with their
+recommendations). The owner was asked, in the session's next-step box, in German:
+
+Question: "Q-P64 bis Q-P66 wie empfohlen entscheiden?" (decide Q-P64 to Q-P66 as recommended?)
+Answers offered: "Wie empfohlen" (as recommended) and "Erst lesen" (read first).
+Chosen: "Wie empfohlen"
+
+What is decided, as recommended in 19.4:
+- Q-P64: the bridge depends on the core and on javafx-base as Provided, has a JVM row only and depends on no UI
+  library (24.2).
+- Q-P65: every connection is owned by a context FxScope with own, checkThread and report; FxScope.manual for tests
+  and plain JavaFX; the adapter for a UI library belongs to the application (24.4).
+- Q-P66: the bridge does not ship with 1.0; it ships with the first release after phase 7, at the build's version,
+  and is in apiCheck from that release on (24.7).
+With Q-P63 (E-P69), every question of section 24 is decided, and ADR-P14 is accepted. Not decided: the start of
+phase 7, and the signatures, which phase 7 fixes (24.3).

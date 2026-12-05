@@ -1,0 +1,51 @@
+#1 add f
+#2 list change {at 5 added ["f"]}
+#3 model ["a", "b", "c", "d", "e", "f"]; JavaFX changes: 1
+#4 ok: the mirror and the copy kept from JavaFX's changes equal the model
+#5 insert x, y at 1
+#6 list change {at 1 added ["x", "y"]}
+#7 model ["a", "x", "y", "b", "c", "d", "e", "f"]; JavaFX changes: 1
+#8 ok: the mirror and the copy kept from JavaFX's changes equal the model
+#9 update 0 to A
+#10 list change {at 0 removed ["a"] added ["A"]}
+#11 model ["A", "x", "y", "b", "c", "d", "e", "f"]; JavaFX changes: 1
+#12 ok: the mirror and the copy kept from JavaFX's changes equal the model
+#13 remove range 1 until 3
+#14 list change {at 1 removed ["x", "y"]}
+#15 model ["A", "b", "c", "d", "e", "f"]; JavaFX changes: 1
+#16 ok: the mirror and the copy kept from JavaFX's changes equal the model
+#17 move 0 to 3
+#18 list change {at 0 removed ["A"]; at 3 added ["A"]}
+#19 model ["b", "c", "d", "A", "e", "f"]; JavaFX changes: 1
+#20 ok: the mirror and the copy kept from JavaFX's changes equal the model
+#21 move 4 to 1
+#22 list change {at 1 added ["e"]; at 5 removed ["e"]}
+#23 model ["b", "e", "c", "d", "A", "f"]; JavaFX changes: 1
+#24 ok: the mirror and the copy kept from JavaFX's changes equal the model
+#25 sort
+#26 list change {permuted 0..5 to [1,4,2,3,0]}
+#27 model ["A", "b", "c", "d", "e", "f"]; JavaFX changes: 1
+#28 ok: the mirror and the copy kept from JavaFX's changes equal the model
+#29 setAll b, c, z, a
+#30 list change {at 0 removed ["A"]; at 2 removed ["d", "e", "f"] added ["z", "a"]}
+#31 model ["b", "c", "z", "a"]; JavaFX changes: 1
+#32 ok: the mirror and the copy kept from JavaFX's changes equal the model
+#33 batch: add q, sort, remove at 0, insert m at 2, sort
+#34 list change {at 2 added ["m", "q"]; at 5 removed ["a"]}
+#35 model ["b", "c", "m", "q", "z"]; JavaFX changes: 1
+#36 ok: the mirror and the copy kept from JavaFX's changes equal the model
+#37 batch: sort descending, add 0, move 0 to 2, update 1 to k
+#38 list change {permuted 0..4 to [2,1,3,0]; at 1 added ["k", "z"]; at 5 removed ["m", "z"] added ["0"]}
+#39 model ["q", "k", "z", "c", "b", "0"]; JavaFX changes: 1
+#40 ok: the mirror and the copy kept from JavaFX's changes equal the model
+#41 batch: insert n at 0, remove it again
+#42 model ["q", "k", "z", "c", "b", "0"]; JavaFX changes: 0
+#43 ok: the mirror and the copy kept from JavaFX's changes equal the model
+#44 removeIf < m
+#45 list change {at 1 removed ["k"]; at 2 removed ["c", "b", "0"]}
+#46 model ["q", "z"]; JavaFX changes: 1
+#47 ok: the mirror and the copy kept from JavaFX's changes equal the model
+#48 clear
+#49 list change {at 0 removed ["q", "z"]}
+#50 model []; JavaFX changes: 1
+#51 ok: the mirror and the copy kept from JavaFX's changes equal the model

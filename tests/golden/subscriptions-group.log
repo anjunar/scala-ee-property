@@ -1,0 +1,18 @@
+#1 close 4
+#2 close 3 throws Boom(22)
+#3 close 2 throws Boom(21)
+#4 close 1
+#5 group.close() threw Boom(22) suppressed=[Boom(21)]
+#6 ok group.isClosed = true
+#7 added to a closed group: closed at once
+#8 group.close() again returned
+#9 ok s.isClosed = false
+#10 ok group after growing = "Subscriptions(size 3)"
+#11 member 2 (1)
+#12 member 4 (1)
+#13 member 5 (1)
+#14 batch with g3.skipPending() returned (no member called)
+#15 p.set(3) returned (all members closed)
+#16 ok Subscription.empty.isClosed = true
+#17 onClose action
+#18 ok onClose ran once; isClosed = true

@@ -1,0 +1,6 @@
+#1 text: control "model", bridge "model", model "model"
+#2 ok: the control adopted the model's text
+#3 number: control 42, model 42
+#4 ok: the control adopted the model's number
+#5 bound label: "model!"
+#6 after a model write: control "changed", label "changed!"

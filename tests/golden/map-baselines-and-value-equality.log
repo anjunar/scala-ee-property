@@ -1,0 +1,8 @@
+#1 w0 {Added("c", 3)}
+#2 w1 {Replaced("a", 5, 1), Added("c", 3)}
+#3 w0 G2 ok
+#4 w1 G2 ok
+#5 natural.put(k, Item(1/second)) returned Some(Item(1/first))
+#6 natural keeps Item(1/first)
+#7 reference {Replaced("k", Item(1/first), Item(1/second))}
+#8 reference.put(k, Item(1/second)) returned Some(Item(1/first))

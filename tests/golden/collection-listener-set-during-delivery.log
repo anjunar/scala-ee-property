@@ -1,0 +1,6 @@
+#1 first [Inserted(1, [2])]
+#2 first closed late
+#3 first registered a listener
+#4 first [Inserted(2, [3])]
+#5 registered during a delivery [Inserted(2, [3])]
+#6 first [Inserted(3, [4])]

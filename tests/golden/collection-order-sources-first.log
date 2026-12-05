@@ -1,0 +1,4 @@
+#1 list [Inserted(0, [1]), Inserted(1, [2])]
+#2 a (0, 1)
+#3 map {Added("x", 1)}
+#4 total (0, 4) get=4

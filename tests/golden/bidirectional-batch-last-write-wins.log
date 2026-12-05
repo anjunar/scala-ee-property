@@ -1,0 +1,5 @@
+#1 inside the batch: a=2 b=2
+#2 a (0, 2) get=2
+#3 b (0, 2) get=2
+#4 ok a.get = 2
+#5 ok b.get = 2

@@ -1,0 +1,13 @@
+ok   written in another file
+ok   built from steps
+ok   the same resolved path for all three
+ok   a generic helper's path equals the path written here
+ok   and hash equal
+ok   a TypeToken in scope: equal to the applied root
+ok   fromSteps copies its steps: a later change of the caller's array changes no path
+ok   Crate[String] and Crate[Int] differ
+ok   an inherited member: Order.id and Line.id differ
+ok   composition equals the written path
+ok   a step's logical property is the engine's own object
+ok   another resolver: another, equal resolution
+render: User.addresses[*].city

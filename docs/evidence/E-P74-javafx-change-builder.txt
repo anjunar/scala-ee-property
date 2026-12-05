@@ -1,0 +1,120 @@
+E-P74: JavaFX's list change builder builds wrong changes for some sequences of steps within one
+beginChange ... endChange; A-P14 does not hold. An experiment, 2026-12-05.
+
+1. How it showed. Criterion (1) of 24.7, the bridge's property test (javafx-tests, ListMirrorPropertySuite: random
+sequences of the core's list operations, batches and reentrant writes; a copy kept only from JavaFX's
+ListChangeListener.Changes must equal the core's list after every delivery), failed in its first runs with
+ListMirror as 24.5 describes it: each delivery one beginChange ... endChange, one call of JavaFX's change builder per
+step (the table of 24.5).
+  * First: NullPointerException inside javafx.collections.ListChangeBuilder ("... because "<local4>.removed" is
+    null"), thrown into the core's delivery, for deliveries in which a removal followed a permutation that followed
+    insertions.
+  * After a first workaround, which cut a delivery into consecutive JavaFX changes before each permutation that
+    followed another step (A-P14's stated consequence): "Falsified after 5 passed tests", with
+    "java.lang.IndexOutOfBoundsException: toIndex = 4" thrown in the test's ListChangeListener, because the change
+    JavaFX fired did not fit the list. Shrunk case:
+      ARG_0: List()
+      ARG_1: List("Batch(List(RemoveIf(false), Add(7), Sort(true)))", "Insert(456,List(3, 13, 10, 5, 13))",
+                  "Batch(List(Move(673,158), Add(3), Add(12), RemoveRange(987,3), Move(651,269)))")
+    The decisive delivery has no permutation. From [3, 10, 5, 7] (the 13s removed by the test's first listener) its
+    steps are Moved(1,2), Inserted(4,[3]), Inserted(5,[12]), Removed(0,[3,5,10]), Moved(0,2).
+
+2. The experiment: spikes/javafx-change-builder/ChangeBuilder.scala, a scala-cli program on Scala 3.9.0 with
+javafx-base only (no toolkit). A subclass of ObservableListBase applies each step to its list first and then tells
+the change builder (nextAdd, nextRemove, nextReplace, nextPermutation), as the bridge's ListMirror did, all inside one
+beginChange ... endChange; a ListChangeListener applies the fired change to a copy of the old list (a permutation
+first, then removals and additions in order, as JavaFX documents). Step Permute(from, perm): the element at from + i
+goes to from + perm(i).
+Command (PowerShell, in the repository's root):
+  scala-cli run spikes/javafx-change-builder --server=false
+For OpenJFX 26 and 27 the same program ran from a copy whose `//> using dep` line names javafx-base 26.0.2 and
+27.0.1.1 (classifier win); nothing else differs.
+Output, OpenJFX 25.0.5.1 (scala-cli's [hint] lines about newer JavaFX versions omitted):
+  A: an addition, a permutation that separates the added elements, then a removal: [a, b, c] with Add(3,List(x, y)), Permute(0,List(3, 1, 4, 0, 2)), Remove(3,1)
+    change {permuted 0..3 to [1,0,2]; at 0 added [x]; at 2 added [y]}
+    the change builder throws java.lang.NullPointerException: Cannot invoke "java.util.List.add(Object)" because "<local3>.removed" is null
+  A0: one added element, a permutation, then a removal: [a, b, c] with Add(2,List(c)), Permute(0,List(1, 0, 2)), Remove(1,1)
+    change {permuted 0..3 to [1,0,2]; at 1 removed [a] added [c]}
+    list [b, c, c]; copy from the change [b, c, c]; EQUAL; 1 change(s)
+  B: two additions, then the removal of the first added element: [a, b, c] with Add(1,List(x)), Add(3,List(y)), Remove(1,1)
+    change {at 3 added [c]}
+    list [a, b, y, c]; copy from the change [a, b, c, c]; DIFFERENT; 1 change(s)
+  B2: the delivery the property test found: [3, 10, 5, 7] with Remove(1,1), Add(2,List(10)), Add(4,List(3)), Add(5,List(12)), Remove(0,3), Remove(0,1), Add(2,List(7))
+    uncaught java.lang.IndexOutOfBoundsException: toIndex = 4
+    list [3, 12, 7]; copy from the change [3, 10, 5, 7]; DIFFERENT; 1 change(s)
+  C: a permutation, then an addition and a removal: [b, a, c] with Permute(0,List(1, 0, 2)), Add(3,List(d)), Remove(0,1)
+    change {permuted 0..3 to [1,0,2]; at 0 removed [a]; at 2 added [d]}
+    list [b, c, d]; copy from the change [b, c, d]; EQUAL; 1 change(s)
+  D: an addition, then a permutation: [b, a] with Add(2,List(c)), Permute(0,List(1, 0, 2))
+    change {permuted 0..2 to [1,0]; at 2 added [c]}
+    list [a, b, c]; copy from the change [a, b, c]; EQUAL; 1 change(s)
+  A1: the steps of A, each in a change of its own
+    list [x, b, y, c]; copy from the changes [x, b, y, c]; EQUAL
+  B1: the steps of B, each in a change of its own
+    list [a, b, y, c]; copy from the changes [a, b, y, c]; EQUAL
+(In A the builder throws inside nextRemove; endChange in the program's finally block then fires what the builder
+held, the "change" line above it.)
+OpenJFX 26.0.2: every case as on 25.0.5.1 (A throws the same NullPointerException; B and B2 DIFFERENT, B2 with the same
+uncaught IndexOutOfBoundsException; A0, C, D, A1, B1 EQUAL).
+OpenJFX 27.0.1.1: A throws the same NullPointerException; B and B2 EQUAL; A0, C, D, A1, B1 EQUAL.
+
+3. The causes, in javafx/collections/ListChangeBuilder.java of javafx-base-25.0.5.1-sources.jar:
+  * A. nextPermutation (lines 276-444), when the change already has insertions or removals, rebuilds its add/remove
+    sub-changes from the permuted indices of the added elements (lines 374-419). A sub-change it creates gets the
+    removed elements of an old sub-change only at the old sub-change's first index; every other one is created with
+    `removed = null` (line 398). nextRemove's fast paths (lines 203-208) and insertRemoved (lines 100-106) call
+    `removed.add` on such a sub-change. A needs an insertion of at least two elements that the permutation separates;
+    with one added element (A0) every rebuilt sub-change has a list.
+  * B. insertRemoved (lines 112-123): the removal of an element that was added in the same change empties its
+    sub-change, which is then dropped (`addRemoveChanges.remove(idx)`, line 116); the loop that shifts the later
+    sub-changes starts at idx + 1 (line 119) and so skips the sub-change that moved into position idx. The fired change
+    names wrong indices. OpenJFX 27 no longer shows it.
+  * Each step in a change of its own is correct (A1, B1), and so are the shapes JavaFX's builder is written for: a
+    permutation first, then insertions and removals (C), and an insertion before a permutation (D, A0).
+
+4. Consequences.
+  * A-P14 does not hold, and not only for permutations: B needs only insertions and a removal, which batches,
+    reentrant writes and moves (a removal and an insertion, 24.5) produce. A-P14's stated consequence, consecutive
+    changes for a delivery with a permutation, does not cover B.
+  * Rule 4 of 24.5 ("each delivery becomes one beginChange ... endChange with one call per step") yields wrong changes
+    on every OpenJFX version the bridge supports (built against 25; JCommander runs 26). A bug report to OpenJFX would
+    not change the versions applications already use.
+
+5. The bridge's own change (Q-P68, the recommended option). ListMirror in javafx/ no longer calls JavaFX's change
+builder: it updates the mirror step by step, tracks for each position of the window the steps touched whether its
+element is an old one (and which) or an added one, and fires one ListChangeListener.Change it computed
+(ObservableListBase.fireChange): a permutation first when the kept elements change their order, then one sub-change
+per run of removed and added elements, a replaced or moved element counting as removed and added (the table of 24.5).
+Commands (PowerShell, with SBT_LOCAL_CACHE set to target/phase7/sbt-cache):
+  sbt --server -batch "scalaEePropertyJavaFxTests/test"
+Output (munit's lines; the JVM's sun.misc.Unsafe warnings omitted):
+  + an owner that refuses the subscription: the connection is torn down and the owner's exception thrown 0.024s
+  + follow on a property that cannot be bound throws at the call and connects nothing 0.002s
+  + a write from JavaFX that fails leaves JavaFX at the model's value and is reported (rule 9) 0.007s
+  + one JavaFX change per delivery, also for a drain with several rounds (rule 3) 0.003s
+  + deliveries that JavaFX's change builder gets wrong reach JavaFX as one valid change (E-P74, Q-P68) 0.014s
+  + a scope's subscriptions end once, in reverse order, also when one fails 0.001s
+  + a copy kept from JavaFX's changes equals the list after every drain; one change per delivery (rule 3) 0.159s
+  + while the scope is open the model holds its adapters; when it ends they are unreachable from the model 2.036s
+  + when the scope ends JavaFX holds no reference to the model 3.58s
+The deterministic test (BridgeSuite) runs the shapes of A and B through the bridge, as the core's operations in one
+batch: [1, 3, 5] with add(4), add(0), sortInPlace(), removeAt(1) reaches JavaFX as
+{at 0 removed [1] added [0]; at 2 added [4]}; [1, 2, 3] with insertAll(1, [10]), insertAll(3, [20]), removeAt(1) as
+{at 2 added [20]}; [3, 1, 2] with add(0), sortInPlace() as {permuted 0..3 to [2,0,1]; at 0 added [0]}; and move(4, 1)
+on [1, 2, 3, 4, 5, 6] as {at 1 added [5]; at 5 removed [5]}.
+What the property test covers, counted once with temporary counters in ListMirrorPropertySuite (removed again; the
+counts vary with ScalaCheck's seed): two runs printed
+  PROBE runs=1000 deliveries=11891
+  PROBE runs=1000 deliveries=12092 multi=3919 mixed=816
+that is 1000 sequences, about 12,000 deliveries, 3,919 with two or more steps and 816 in which a permutation is mixed
+with other steps; each reached JavaFX as at most one change, as one when it changed the list, and the copy equalled
+the core's list after each.
+
+6. The owner's decision. Asked in a question dialog (in German), with the evidence above and three options: the
+bridge computes its own change ("Eigener Change (Empfohlen)": JavaFX's builder is not used, rule 3 holds, rule 4
+changes only in how; about 150 lines, built and green), one change per step ("Ein Change pro Schritt": the builder
+sees one step at a time, which the spike shows correct; a batch of k steps reaches a TableView as k changes, rule 3
+fails for lists), or the builder with cuts before the two known shapes ("Builder, gezielt schneiden": fragile, it
+assumes there are no further builder errors).
+  Chosen: "Eigener Change (Empfohlen)".
+Recorded as Q-P68 in 19.4; A-P14 is marked as failed, and rule 4 and the table of 24.5 say what the bridge computes.

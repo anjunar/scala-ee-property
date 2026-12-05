@@ -1,0 +1,3 @@
+select t0, t1, t2 from User t0, Order t1, Line t2 where (t1.customer.id = t0.id and t2.quantity = ?) [2]
+select t0, t1, t2, t3 from User t0, Order t1, Line t2, Address t3 where (t0.home.city = t3.city and t2.id = t1.id) []
+slot 0: User, slot 1: Order, slot 2: Line, slot 3: Address, slot 0: User.home.city, slot 3: Address.city, slot 2: Line.id, slot 1: Order.id

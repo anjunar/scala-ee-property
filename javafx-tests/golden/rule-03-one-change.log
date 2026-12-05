@@ -1,0 +1,12 @@
+#1 batch: 1, 2, 3
+#2 value invalidated
+#3 value changed 0 -> 3
+#4 set 5, a later listener writes 10
+#5 value invalidated
+#6 value changed 3 -> 5
+#7 value invalidated
+#8 value changed 5 -> 10
+#9 ok: the value of the last delivery is 10
+#10 batch: add 4, remove at 0, insert 9 at 0
+#11 items change {at 0 removed [1] added [9]; at 3 added [4]}
+#12 ok: one JavaFX change; the copy equals the model

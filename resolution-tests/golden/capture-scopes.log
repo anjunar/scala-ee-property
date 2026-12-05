@@ -1,0 +1,4 @@
+ok   each evaluation has a scope of its own
+ok   the paths of all evaluations are equal
+ok   the scopes are not equal to each other
+select t0 from User t0 where t0.name = ? order by t0.id asc [b]

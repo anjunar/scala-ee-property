@@ -1,0 +1,10 @@
+com.anjunar.scalaee.property.resolution.model.Box[Int]: 1 member (1 scalar)
+  value: scalar Int, writable, stable, set checks Int; declared Property[Int] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+Box's own model: value: scalar Box#0, writable, stable, set checks unchecked; declared Property[Box#0] (Val); a writable holder type: writes go through the holder (12.4 rule 1)
+ok   Box[Int] has its own model
+ok   the same model for Box[Int] on every call
+ok   Box[String] has another model
+Box[Int]: value.set(box, "x") threw IllegalArgumentException: value: the value is not of the class Int (12.4)
+Box[Int]: value.set(box, 2) -> done
+box.value.get + 1: 3
+model: PropertyModel(com.anjunar.scalaee.property.resolution.model.Box[Int])

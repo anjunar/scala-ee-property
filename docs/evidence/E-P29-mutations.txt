@@ -1,0 +1,91 @@
+E-P29: mutation check of the collection tests (phase 2), 2026-12-04.
+Command (PowerShell, repository root): $env:SBT_LOCAL_CACHE="$PWD/target/sbt-local-cache"; ./spikes/collection-mutations/Run-Mutations.ps1
+Each mutation is applied to the core, CollectionPropertySuite, CollectionItemPropertySuite and CoreSuite run on the JVM
+(Scala 3.9.0), and the file is restored. Output of the script (target/collection-mutations.txt):
+
+Mutation check of the collection tests, 2026-12-04T15:29:16.3197453+01:00
+
+=== M1 a delivered listener's baseline moves to the log end instead of the delivery's end position (5.6, G1)
+file core/src/main/scala/com/anjunar/scalaee/property/internal/CollectionNode.scala; occurrences of the original text: 1
+    + a listener failure leaves the context empty and the value stored (8.7) 0.0s
+    + a fatal batch retains delivery beyond an invalid intermediate node (8.6, 8.7) 0.001s
+    + a fatal derived evaluation retains the interrupted delivery (8.6, 8.7) 0.004s
+    + a fatal listener preserves the baselines of listeners already called (8.2, 8.7) 0.002s
+    + a closed listener is removed from the record array at once (8.8, L-P3) 0.0s
+    + a collection logs only while it has change listeners, and keeps no entry after a delivery (5.9) 0.002s
+    + listeners with the same baseline share one folded change; others get their own (5.9, 8.2) 0.003s
+  ==> X com.anjunar.scalaee.property.CoreSuite.a set-aside collection keeps the log its listeners' baselines need, then delivers it (8.6)  0.01s munit.FailException: tests\src\test\scala\com\anjunar\scalaee\property\CoreSuite.scala:479 expected exception of type 'com.anjunar.scalaee.property.PropagationLimitException' but body evaluated successfully
+  ==> X com.anjunar.scalaee.property.CollectionPropertySuite.mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log  0.167s munit.FailException: tests\src\test\scala\com\anjunar\scalaee\property\CollectionPropertySuite.scala:307
+  Failing seed: sUQzL00bcdG6yKaAveZWAl_AMehOuzfUsO1q5xPjG2E=
+    override def scalaCheckInitialSeed = "sUQzL00bcdG6yKaAveZWAl_AMehOuzfUsO1q5xPjG2E="
+  Falsified after 120 passed tests.
+RESULT: caught
+restored: True
+
+=== M2 the set fold reports an element removed and added again as added (7.5, net changes)
+file core/src/main/scala/com/anjunar/scalaee/property/internal/SetMapNodes.scala; occurrences of the original text: 1
+    + a listener failure leaves the context empty and the value stored (8.7) 0.001s
+    + a fatal batch retains delivery beyond an invalid intermediate node (8.6, 8.7) 0.004s
+    + a fatal derived evaluation retains the interrupted delivery (8.6, 8.7) 0.001s
+    + a fatal listener preserves the baselines of listeners already called (8.2, 8.7) 0.001s
+    + a closed listener is removed from the record array at once (8.8, L-P3) 0.001s
+    + a collection logs only while it has change listeners, and keeps no entry after a delivery (5.9) 0.001s
+    + listeners with the same baseline share one folded change; others get their own (5.9, 8.2) 0.003s
+    + a set-aside collection keeps the log its listeners' baselines need, then delivers it (8.6) 0.005s
+  ==> X com.anjunar.scalaee.property.CollectionPropertySuite.mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log  0.235s munit.FailException: tests\src\test\scala\com\anjunar\scalaee\property\CollectionPropertySuite.scala:307
+  Falsified after 203 passed tests.
+  listener 1: added 0 already in [4, 0, 7]; G2 set: listener 1 Vector(4, 0), set Vector(4, 7, 1, 0) after Batch(List(Batch(List(Add(3), SetAdd(7), Skip(20))), Batch(List(Listen(0,0,None), Close(30), SetRemove(0), Move(7,8), Put(4,2), SetSetAll(List(4)), SetAdd(7))), Skip(0), SetAdd(1), SetAdd(0), MapRemove(3), SetAdd(1)))
+  ==> X com.anjunar.scalaee.property.CollectionItemPropertySuite.equal but distinct instances: mirrors by instance, net changes by the list's equality, G2, no retained log  0.319s munit.FailException: tests\src\test\scala\com\anjunar\scalaee\property\CollectionItemPropertySuite.scala:248
+RESULT: caught
+restored: True
+
+=== M3 sortInPlace logs the inverse permutation (7.3, Permuted)
+file core/src/main/scala/com/anjunar/scalaee/property/internal/ListNode.scala; occurrences of the original text: 1
+    + a listener failure leaves the context empty and the value stored (8.7) 0.001s
+    + a fatal batch retains delivery beyond an invalid intermediate node (8.6, 8.7) 0.002s
+    + a fatal derived evaluation retains the interrupted delivery (8.6, 8.7) 0.004s
+    + a fatal listener preserves the baselines of listeners already called (8.2, 8.7) 0.002s
+    + a closed listener is removed from the record array at once (8.8, L-P3) 0.001s
+    + a collection logs only while it has change listeners, and keeps no entry after a delivery (5.9) 0.003s
+    + listeners with the same baseline share one folded change; others get their own (5.9, 8.2) 0.002s
+    + a set-aside collection keeps the log its listeners' baselines need, then delivers it (8.6) 0.002s
+  ==> X com.anjunar.scalaee.property.CollectionItemPropertySuite.equal but distinct instances: mirrors by instance, net changes by the list's equality, G2, no retained log  0.113s munit.FailException: tests\src\test\scala\com\anjunar\scalaee\property\CollectionItemPropertySuite.scala:248
+  Falsified after 54 passed tests.
+  invariant 7.3: listener 0 (list 1) mirror Vector(Item(0/b), Item(2/b), Item(0/a)), delivery began with Vector(Item(0/a), Item(0/b), Item(2/b)); G2 list 1: listener 0 Vector(Item(0/b), Item(2/b), Item(0/a)), list Vector(Item(0/a), Item(0/b), Item(2/b)) after Batch(List(ListUpdate(0,2,1), Listen(3), Batch(List(ListUpdate(0,3,2), SetRemove(5), Put(1,2), SetRemove(6))), ListMove(1,4,9), Put(2,7), Batch(List(ListRemove(0,5))), Batch(List(Listen(2), ListSort(1), Skip(19), ListSetAll(0,List(0, 6, 7, 6, 4)), SetAdd(3), SetRemove(2), ListAdd(0,2), ListUpdate(0,2,2))), Listen(1)))
+  ==> X com.anjunar.scalaee.property.CollectionPropertySuite.mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log  0.17s munit.FailException: tests\src\test\scala\com\anjunar\scalaee\property\CollectionPropertySuite.scala:307
+RESULT: caught
+restored: True
+
+=== M4 the map fold drops the old value of a key removed and put again (7.6)
+file core/src/main/scala/com/anjunar/scalaee/property/internal/SetMapNodes.scala; occurrences of the original text: 1
+    + a listener failure leaves the context empty and the value stored (8.7) 0.001s
+    + a fatal batch retains delivery beyond an invalid intermediate node (8.6, 8.7) 0.005s
+    + a fatal derived evaluation retains the interrupted delivery (8.6, 8.7) 0.002s
+    + a fatal listener preserves the baselines of listeners already called (8.2, 8.7) 0.003s
+    + a closed listener is removed from the record array at once (8.8, L-P3) 0.0s
+    + a collection logs only while it has change listeners, and keeps no entry after a delivery (5.9) 0.003s
+    + listeners with the same baseline share one folded change; others get their own (5.9, 8.2) 0.002s
+    + a set-aside collection keeps the log its listeners' baselines need, then delivers it (8.6) 0.004s
+  ==> X com.anjunar.scalaee.property.CollectionItemPropertySuite.equal but distinct instances: mirrors by instance, net changes by the list's equality, G2, no retained log  0.253s munit.FailException: tests\src\test\scala\com\anjunar\scalaee\property\CollectionItemPropertySuite.scala:248
+  Falsified after 316 passed tests.
+  listener 1: inapplicable Removed(1, Item(0/b)) to Map(3 -> Item(3/b), 1 -> Item(2/a)); G2 map: listener 1 VectorMap(3 -> Item(3/b), 1 -> Item(2/a)), map VectorMap(2 -> Item(0/a), 3 -> Item(1/a)) after Batch(List(ListRemoveIf(0,3), SetSetAll(List()), Batch(List(SetRemove(0), SetAdd(6), Put(1,5), MapSetAll(List((2,7), (2,6), (3,1), (1,4))), MapSetAll(List((2,1), (2,0))), ListInsert(1,6,0), Skip(26))), Put(3,1), Batch(List(ListRemoveIf(1,1), SetSetAll(List(3, 4, 4)), ListInsert(0,2,7), ListUpdate(0,9,1)))))
+  ==> X com.anjunar.scalaee.property.CollectionPropertySuite.mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log  0.294s munit.FailException: tests\src\test\scala\com\anjunar\scalaee\property\CollectionPropertySuite.scala:307
+RESULT: caught
+restored: True
+
+=== M5 netRemoved/netInserted (hashed) keep a cancelled element at the head of its chain (7.3, multiset difference)
+file core/src/main/scala/com/anjunar/scalaee/property/Changes.scala; occurrences of the original text: 1
+    + a listener failure leaves the context empty and the value stored (8.7) 0.001s
+    + a fatal batch retains delivery beyond an invalid intermediate node (8.6, 8.7) 0.006s
+    + a fatal derived evaluation retains the interrupted delivery (8.6, 8.7) 0.002s
+    + a fatal listener preserves the baselines of listeners already called (8.2, 8.7) 0.002s
+    + a closed listener is removed from the record array at once (8.8, L-P3) 0.001s
+    + a collection logs only while it has change listeners, and keeps no entry after a delivery (5.9) 0.001s
+    + listeners with the same baseline share one folded change; others get their own (5.9, 8.2) 0.001s
+    + a set-aside collection keeps the log its listeners' baselines need, then delivers it (8.6) 0.002s
+  ==> X com.anjunar.scalaee.property.CoreSuite.netRemoved and netInserted are the multiset differences, in order, also for large changes (7.3)  0.027s munit.ComparisonFailException: tests\src\test\scala\com\anjunar\scalaee\property\CoreSuite.scala:523
+    + equal but distinct instances: mirrors by instance, net changes by the list's equality, G2, no retained log 0.333s
+  ==> X com.anjunar.scalaee.property.CollectionPropertySuite.mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log  0.392s munit.FailException: tests\src\test\scala\com\anjunar\scalaee\property\CollectionPropertySuite.scala:307
+  Falsified after 425 passed tests.
+RESULT: caught
+restored: True

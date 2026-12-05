@@ -1,0 +1,8 @@
+#1 inner batch body ends
+#2 outer batch body ends
+#3 p (0, 2) get=2
+#4 ok batch result = 42
+#5 p (2, 3) get=3
+#6 the listener's batch ends (no delivery yet)
+#7 the listener returns
+#8 q (0, 1) get=1

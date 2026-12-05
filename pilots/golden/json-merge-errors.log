@@ -1,0 +1,11 @@
+merge: rejected, 0 write actions
+  error $.age: expected an Int, found a string
+  error $.phone: expected a string, found a number
+  error $.email: null for a string, which is not optional
+  error $.addresses[0].street: expected a string, found a number
+  error $.addresses[1]: expected an object, found a number
+  error $.roles[1]: Boss is not a Role
+  error $.orders[0].lines[0].quantity: 99999999999 is not an Int
+  error $.scores.math: expected an Int, found a string
+  error $.tags: expected an array, found an object
+ok   nothing was written: name is still Ann and nobody was notified (13.3, phase 1)

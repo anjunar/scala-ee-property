@@ -1,0 +1,4 @@
+#1 on a fresh thread: 60 deliveries in its first drain returned
+#2 on another fresh thread: 60 more in its first drain returned
+#3 ok listener calls = 120
+#4 ok p.get = 120

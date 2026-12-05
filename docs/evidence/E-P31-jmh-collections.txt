@@ -1,0 +1,47 @@
+# E-P31: phase 2 collection benchmarks, HotSpot C2 (-XX:-UseJVMCICompiler), -prof gc, 2026-12-04
+
+JMH 1.37; JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22; -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+Mode avgt; 2 forks x 5 iterations of 1 s, warm-up 5 x 1 s
+
+| Benchmark | Params | Median | Mean ± error | Unit | Allocated per op |
+|---|---|---:|---:|---|---:|
+| ListMutation.baselineArrayBufferAddRemoveWithDirectCalls | n=10 | 4.11 | 4.12 ± 0.03 | ns/op | 0.000 B/op |
+| ListMutation.baselineArrayBufferAddRemoveWithDirectCalls | n=1000 | 4.15 | 4.16 ± 0.10 | ns/op | 0.000 B/op |
+| ListMutation.baselineArrayBufferAddRemoveWithDirectCalls | n=100000 | 4.14 | 4.14 ± 0.03 | ns/op | 0.000 B/op |
+| ListMutation.bp6AddAllThreeAndRemoveRange | n=10 | 68.73 | 69.95 ± 3.95 | ns/op | 240.000 B/op |
+| ListMutation.bp6AddAllThreeAndRemoveRange | n=1000 | 69.31 | 70.54 ± 5.29 | ns/op | 240.000 B/op |
+| ListMutation.bp6AddAllThreeAndRemoveRange | n=100000 | 69.69 | 69.90 ± 0.86 | ns/op | 240.000 B/op |
+| ListMutation.bp6AddAndRemoveLast | n=10 | 54.42 | 54.57 ± 1.20 | ns/op | 272.000 B/op |
+| ListMutation.bp6AddAndRemoveLast | n=1000 | 53.70 | 53.73 ± 0.58 | ns/op | 272.000 B/op |
+| ListMutation.bp6AddAndRemoveLast | n=100000 | 53.84 | 53.95 ± 0.81 | ns/op | 272.000 B/op |
+| ListMutation.bp6InsertAndRemoveMiddle | n=10 | 81.53 | 81.78 ± 1.44 | ns/op | 272.001 B/op |
+| ListMutation.bp6InsertAndRemoveMiddle | n=1000 | 285.89 | 286.64 ± 10.27 | ns/op | 272.002 B/op |
+| ListMutation.bp6InsertAndRemoveMiddle | n=100000 | 4921.82 | 4903.62 ± 315.44 | ns/op | 272.034 B/op |
+| ListMutation.bp6Update | n=10 | 30.34 | 30.25 ± 0.41 | ns/op | 176.000 B/op |
+| ListMutation.bp6Update | n=1000 | 30.12 | 30.54 ± 1.52 | ns/op | 176.000 B/op |
+| ListMutation.bp6Update | n=100000 | 29.87 | 29.97 ± 0.52 | ns/op | 176.000 B/op |
+| ListScenario.scenarioTenThousandRowsThousandMutations |  | 611.74 | 611.46 ± 8.79 | us/op | 75778.809 B/op |
+| ListSetAll.bp7SetAllMiddleThird | n=100 | 258.29 | 263.01 ± 19.06 | ns/op | 568.002 B/op |
+| ListSetAll.bp7SetAllMiddleThird | n=10000 | 28419.45 | 28786.05 ± 1878.68 | ns/op | 14016.201 B/op |
+| ListSetAll.bp7SetAllReversedWithNet | n=100 | 5810.31 | 5987.40 ± 784.31 | ns/op | 30496.042 B/op |
+| ListSetAll.bp7SetAllReversedWithNet | n=10000 | 721529.14 | 736718.59 ± 61087.88 | ns/op | 3224949.135 B/op |
+| ListSetAll.bp7SetAllUnchanged | n=100 | 70.61 | 72.00 ± 4.30 | ns/op | 0.000 B/op |
+| ListSetAll.bp7SetAllUnchanged | n=10000 | 9389.46 | 9626.26 ± 910.61 | ns/op | 0.067 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnList | l=0 | 8.04 | 7.99 ± 0.27 | ns/op | 64.000 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnList | l=10 | 25.32 | 28.68 ± 8.98 | ns/op | 160.000 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnList | l=100 | 86.86 | 95.79 ± 28.30 | ns/op | 880.001 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnList | l=1000 | 810.11 | 803.55 ± 47.64 | ns/op | 8080.006 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar | l=0 | 7.96 | 8.02 ± 0.48 | ns/op | 64.000 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar | l=10 | 23.84 | 23.87 ± 0.29 | ns/op | 160.000 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar | l=100 | 86.12 | 86.48 ± 7.67 | ns/op | 880.001 B/op |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar | l=1000 | 763.98 | 760.72 ± 33.21 | ns/op | 8080.005 B/op |
+| SetMapMutation.baselineLinkedHashSetAddRemoveWithDirectCalls | n=10 | 20.03 | 20.02 ± 0.29 | ns/op | 40.000 B/op |
+| SetMapMutation.baselineLinkedHashSetAddRemoveWithDirectCalls | n=10000 | 22.33 | 22.30 ± 4.67 | ns/op | 40.000 B/op |
+| SetMapMutation.bp11MapPutAndRemove | n=10 | 63.53 | 63.98 ± 2.43 | ns/op | 280.000 B/op |
+| SetMapMutation.bp11MapPutAndRemove | n=10000 | 65.68 | 68.77 ± 13.49 | ns/op | 280.000 B/op |
+| SetMapMutation.bp11MapReplace | n=10 | 29.20 | 29.28 ± 0.39 | ns/op | 128.000 B/op |
+| SetMapMutation.bp11MapReplace | n=10000 | 31.37 | 31.40 ± 1.10 | ns/op | 128.000 B/op |
+| SetMapMutation.bp11SetAddAndRemove | n=10 | 57.91 | 57.96 ± 0.69 | ns/op | 216.000 B/op |
+| SetMapMutation.bp11SetAddAndRemove | n=10000 | 59.61 | 59.69 ± 0.56 | ns/op | 216.000 B/op |
+| SetMapMutation.bp11SetBatchOf100AddsThen100Removes | n=10 | 6439.87 | 6485.22 ± 475.86 | ns/op | 29776.045 B/op |
+| SetMapMutation.bp11SetBatchOf100AddsThen100Removes | n=10000 | 6860.77 | 6867.56 ± 88.53 | ns/op | 29904.048 B/op |

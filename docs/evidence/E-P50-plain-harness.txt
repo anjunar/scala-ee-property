@@ -1,0 +1,203 @@
+E-P50: the plain harness of 17.4 (benchmarks/plain/PlainHarness.scala) in every configuration of 17.4, phase 5, 2026-12-04.
+Information, not budget evidence: no forking, no blackhole; every operation runs through one shared loop and lambda call;
+the median of nine rounds after five warm-up rounds (min and max in brackets). Same machine as E-P47; the owner's IDE
+was open. Commands (PowerShell, repository root):
+  scala-cli run -S 3.9.0 core/src/main/scala benchmarks/plain/PlainHarness.scala --server=false
+  scala-cli run -S 3.9.0 core/src/main/scala benchmarks/plain/PlainHarness.scala --js --js-version 1.23.0 --js-mode release --server=false
+  scala-cli --power package -S 3.9.0 core/src/main/scala benchmarks/plain/PlainHarness.scala --assembly -o target/plain.jar -f --server=false
+  java -XX:-UseJVMCICompiler -jar target/plain.jar
+  java -XX:-UseJVMCICompiler -XX:AOTCacheOutput=target/plain.aot -jar target/plain.jar            (training run, creates the cache)
+  java -XX:-UseJVMCICompiler -XX:AOTMode=on -XX:AOTCache=target/plain.aot -jar target/plain.jar
+  native-image --exact-reachability-metadata -jar target/plain.jar -o target/plain; target/plain.exe
+  native-image --pgo-instrument --exact-reachability-metadata -jar target/plain.jar -o target/plain-instr
+  cd target; .\plain-instr.exe; cd ..                                                               (writes target/default.iprof)
+  native-image --pgo=target/default.iprof --exact-reachability-metadata -jar target/plain.jar -o target/plain-pgo; target/plain-pgo.exe
+"wall time" is the whole process, start-up included, measured by PowerShell's Measure-Command. scala-cli's java is
+Oracle GraalVM's, whose JIT is Graal unless -XX:-UseJVMCICompiler selects C2. The native image without a profile is
+built at optimisation level 2 ("PGO: ML-inferred"); with the profile at level 3 ("PGO: user-provided").
+
+== JVM (Oracle GraalVM's default, Graal JIT): scala-cli run
+platform: Java HotSpot(TM) 64-Bit Server VM
+baseline field read: median 0.4 ns/op (min 0.4, max 0.41)
+B-P1 get on a source: median 0.74 ns/op (min 0.73, max 0.77)
+baseline field write: median 0.92 ns/op (min 0.91, max 0.98)
+B-P2 set, unobserved, effective: median 3.5 ns/op (min 3.49, max 3.52)
+B-P2 set, unobserved, suppressed: median 0.54 ns/op (min 0.54, max 0.55)
+B-P3 set with one change listener: median 18.54 ns/op (min 18.38, max 18.71)
+B-P4 set in a batch of 1,000 observed (per write): median 13.45 ns/op (min 13.33, max 14.31)
+B-P5 write re-evaluating a hot computed: median 29.13 ns/op (min 29.01, max 29.41)
+B-P9 get on a cold computed, unchanged: median 4.38 ns/op (min 4.38, max 4.4)
+B-P12 write to a bidirectionally bound property: median 14.74 ns/op (min 14.58, max 15.06)
+B-P13 get on a cold bound property: median 3.12 ns/op (min 3.11, max 3.13)
+B-P6 list add and removeAt(last), 1,000 elements (per pair): median 96.25 ns/op (min 92.52, max 110.27)
+B-P7 list setAll of 100, middle third replaced (per call): median 17806.88 ns/op (min 15421.58, max 21685.26)
+B-P8 register and close with 10 listeners present: median 29.13 ns/op (min 27.61, max 46.61)
+B-P11 set add and remove, 1,000 elements (per pair): median 107.37 ns/op (min 105.98, max 122.1)
+B-P11 map put replacing a value, 1,000 entries: median 72.55 ns/op (min 71.89, max 76.5)
+(sink 8401398998)
+wall time of the process: 40.42 s
+
+== JVM, HotSpot C2: java -XX:-UseJVMCICompiler -jar target/plain.jar
+platform: Java HotSpot(TM) 64-Bit Server VM
+baseline field read: median 0.49 ns/op (min 0.47, max 0.54)
+B-P1 get on a source: median 0.82 ns/op (min 0.8, max 0.89)
+baseline field write: median 1.3 ns/op (min 1.28, max 1.5)
+B-P2 set, unobserved, effective: median 5.5 ns/op (min 5.38, max 5.83)
+B-P2 set, unobserved, suppressed: median 1.48 ns/op (min 1.47, max 1.67)
+B-P3 set with one change listener: median 26.73 ns/op (min 20.57, max 34.06)
+B-P4 set in a batch of 1,000 observed (per write): median 19.63 ns/op (min 17.95, max 26.53)
+B-P5 write re-evaluating a hot computed: median 35.31 ns/op (min 34.63, max 42.2)
+B-P9 get on a cold computed, unchanged: median 4.73 ns/op (min 4.58, max 10.04)
+B-P12 write to a bidirectionally bound property: median 19.66 ns/op (min 19.45, max 20.92)
+B-P13 get on a cold bound property: median 2.69 ns/op (min 2.64, max 2.97)
+B-P6 list add and removeAt(last), 1,000 elements (per pair): median 51.03 ns/op (min 49.81, max 63.73)
+B-P7 list setAll of 100, middle third replaced (per call): median 21983.41 ns/op (min 11570.16, max 53165.76)
+B-P8 register and close with 10 listeners present: median 28.02 ns/op (min 21.81, max 32.46)
+B-P11 set add and remove, 1,000 elements (per pair): median 60.64 ns/op (min 54.49, max 72.79)
+B-P11 map put replacing a value, 1,000 entries: median 38.14 ns/op (min 37.25, max 52.67)
+(sink 8401398998)
+wall time of the process: 36.45 s
+
+== JVM, HotSpot C2, AOT cache training run (-XX:AOTCacheOutput)
+platform: Java HotSpot(TM) 64-Bit Server VM
+baseline field read: median 0.23 ns/op (min 0.23, max 0.27)
+B-P1 get on a source: median 0.25 ns/op (min 0.25, max 0.26)
+baseline field write: median 1.31 ns/op (min 1.28, max 1.53)
+B-P2 set, unobserved, effective: median 5.58 ns/op (min 5.48, max 7.33)
+B-P2 set, unobserved, suppressed: median 1.68 ns/op (min 1.5, max 3.14)
+B-P3 set with one change listener: median 26.84 ns/op (min 21.48, max 53.56)
+B-P4 set in a batch of 1,000 observed (per write): median 22.34 ns/op (min 18.24, max 37.55)
+B-P5 write re-evaluating a hot computed: median 40.98 ns/op (min 37.78, max 45.12)
+B-P9 get on a cold computed, unchanged: median 4.65 ns/op (min 4.54, max 5.02)
+B-P12 write to a bidirectionally bound property: median 17.33 ns/op (min 15.86, max 25.53)
+B-P13 get on a cold bound property: median 2.75 ns/op (min 2.67, max 3.95)
+B-P6 list add and removeAt(last), 1,000 elements (per pair): median 56.47 ns/op (min 50.81, max 67.86)
+B-P7 list setAll of 100, middle third replaced (per call): median 14351.57 ns/op (min 10128.56, max 31074.38)
+B-P8 register and close with 10 listeners present: median 53.42 ns/op (min 24.86, max 125.3)
+B-P11 set add and remove, 1,000 elements (per pair): median 92.66 ns/op (min 61.24, max 396.29)
+B-P11 map put replacing a value, 1,000 entries: median 182.98 ns/op (min 48.84, max 332.61)
+(sink 8401398998)
+Temporary AOTConfiguration recorded: target/plain.aot.config
+Launching child process D:\Development\graalvm-25.3.4.1+1.1\bin\java to assemble AOT cache target/plain.aot using configuration target/plain.aot.config
+[0.082s][error][aot] An error has occurred while processing the AOT configuration file. Run with -Xlog:aot for details.
+[0.082s][error][aot] Mismatched values for property jdk.module.addmods: jdk.internal.vm.ci specified during dump time but not during runtime
+[0.082s][error][aot] Disabling optimized module handling
+Reading AOTConfiguration target/plain.aot.config and writing AOTCache target/plain.aot
+AOTCache creation is complete: target/plain.aot 15859712 bytes
+Removed temporary AOT configuration file target/plain.aot.config
+wall time of the process: 32.04 s
+
+   Both runs print the JVM's message that the module jdk.internal.vm.ci (JVMCI, which Oracle GraalVM's launcher
+   enables even with -XX:-UseJVMCICompiler) is specified in one phase and not in the other, and that it disables
+   optimised module handling. The cache is used for class loading all the same (below).
+
+== JVM, HotSpot C2 with the AOT cache (-XX:AOTMode=on -XX:AOTCache)
+[0.094s][error][aot] An error has occurred while processing the AOT cache. Run with -Xlog:aot for details.
+[0.094s][error][aot] Mismatched values for property jdk.module.addmods: jdk.internal.vm.ci specified during runtime but not during dump time
+[0.094s][error][aot] Disabling optimized module handling
+platform: Java HotSpot(TM) 64-Bit Server VM
+baseline field read: median 0.5 ns/op (min 0.48, max 0.57)
+B-P1 get on a source: median 0.72 ns/op (min 0.43, max 18.25)
+baseline field write: median 8.31 ns/op (min 1.91, max 24.95)
+B-P2 set, unobserved, effective: median 30.88 ns/op (min 15.84, max 66.56)
+B-P2 set, unobserved, suppressed: median 5.03 ns/op (min 2.49, max 20.94)
+B-P3 set with one change listener: median 104.22 ns/op (min 35.71, max 138.29)
+B-P4 set in a batch of 1,000 observed (per write): median 62.01 ns/op (min 37.04, max 144.31)
+B-P5 write re-evaluating a hot computed: median 36.75 ns/op (min 30.81, max 48.05)
+B-P9 get on a cold computed, unchanged: median 4.88 ns/op (min 4.74, max 7.72)
+B-P12 write to a bidirectionally bound property: median 16.58 ns/op (min 15.17, max 21.62)
+B-P13 get on a cold bound property: median 2.68 ns/op (min 2.64, max 2.72)
+B-P6 list add and removeAt(last), 1,000 elements (per pair): median 51.08 ns/op (min 48.28, max 58.56)
+B-P7 list setAll of 100, middle third replaced (per call): median 7573.4 ns/op (min 7273.2, max 13266.56)
+B-P8 register and close with 10 listeners present: median 26.8 ns/op (min 22.36, max 29.97)
+B-P11 set add and remove, 1,000 elements (per pair): median 66.8 ns/op (min 55.58, max 76.78)
+B-P11 map put replacing a value, 1,000 entries: median 37.52 ns/op (min 33.89, max 46.81)
+(sink 8401398998)
+wall time of the process: 25.03 s
+
+   Loaded classes with -Xlog:class+load in a further run with the cache: 1312 of 1380 from the cache
+   ("source: shared objects file"); of the 101 classes under com.anjunar.scalaee.property, 65, the rest the harness's lambdas.
+
+== native image, no profile: native-image --exact-reachability-metadata
+platform: Substrate VM
+baseline field read: median 1.57 ns/op (min 1.14, max 2.46)
+B-P1 get on a source: median 1.61 ns/op (min 1.4, max 2.76)
+baseline field write: median 1.41 ns/op (min 1.39, max 1.74)
+B-P2 set, unobserved, effective: median 5.84 ns/op (min 5.59, max 9.32)
+B-P2 set, unobserved, suppressed: median 1.14 ns/op (min 1.11, max 1.23)
+B-P3 set with one change listener: median 36.67 ns/op (min 35.8, max 47.66)
+B-P4 set in a batch of 1,000 observed (per write): median 42.33 ns/op (min 27.85, max 70.54)
+B-P5 write re-evaluating a hot computed: median 79.21 ns/op (min 70.91, max 90.24)
+B-P9 get on a cold computed, unchanged: median 8.97 ns/op (min 7.34, max 10.93)
+B-P12 write to a bidirectionally bound property: median 29.74 ns/op (min 25.25, max 36.36)
+B-P13 get on a cold bound property: median 3.77 ns/op (min 3.61, max 7.09)
+B-P6 list add and removeAt(last), 1,000 elements (per pair): median 274.84 ns/op (min 144.06, max 412.61)
+B-P7 list setAll of 100, middle third replaced (per call): median 21645.78 ns/op (min 16280.29, max 55572.07)
+B-P8 register and close with 10 listeners present: median 30.97 ns/op (min 25.93, max 43.15)
+B-P11 set add and remove, 1,000 elements (per pair): median 112.84 ns/op (min 107.0, max 208.61)
+B-P11 map put replacing a value, 1,000 entries: median 69.02 ns/op (min 68.09, max 70.73)
+(sink 8401398998)
+wall time of the process: 53.36 s
+
+== native image, profile-guided: native-image --pgo=target/default.iprof --exact-reachability-metadata
+platform: Substrate VM
+baseline field read: median 1.79 ns/op (min 1.33, max 2.18)
+B-P1 get on a source: median 1.14 ns/op (min 1.14, max 1.18)
+baseline field write: median 1.93 ns/op (min 1.37, max 2.56)
+B-P2 set, unobserved, effective: median 4.14 ns/op (min 4.08, max 5.95)
+B-P2 set, unobserved, suppressed: median 1.84 ns/op (min 1.41, max 2.44)
+B-P3 set with one change listener: median 30.31 ns/op (min 23.25, max 38.12)
+B-P4 set in a batch of 1,000 observed (per write): median 24.88 ns/op (min 19.34, max 27.88)
+B-P5 write re-evaluating a hot computed: median 53.78 ns/op (min 46.53, max 88.0)
+B-P9 get on a cold computed, unchanged: median 5.49 ns/op (min 4.6, max 7.25)
+B-P12 write to a bidirectionally bound property: median 16.08 ns/op (min 15.03, max 24.17)
+B-P13 get on a cold bound property: median 3.19 ns/op (min 3.01, max 5.0)
+B-P6 list add and removeAt(last), 1,000 elements (per pair): median 74.71 ns/op (min 62.37, max 88.43)
+B-P7 list setAll of 100, middle third replaced (per call): median 16646.01 ns/op (min 13903.19, max 41172.29)
+B-P8 register and close with 10 listeners present: median 27.49 ns/op (min 22.54, max 33.97)
+B-P11 set add and remove, 1,000 elements (per pair): median 64.88 ns/op (min 57.42, max 73.87)
+B-P11 map put replacing a value, 1,000 entries: median 39.37 ns/op (min 37.73, max 62.74)
+(sink 8401398998)
+wall time of the process: 35.66 s
+
+== native image, instrumented (the profiling run, not a result)
+platform: Substrate VM
+baseline field read: median 3.93 ns/op (min 3.19, max 7.78)
+B-P1 get on a source: median 23.08 ns/op (min 15.92, max 41.44)
+baseline field write: median 17.85 ns/op (min 6.79, max 37.67)
+B-P2 set, unobserved, effective: median 60.15 ns/op (min 48.04, max 84.45)
+B-P2 set, unobserved, suppressed: median 24.49 ns/op (min 10.73, max 55.53)
+B-P3 set with one change listener: median 68.11 ns/op (min 63.51, max 164.35)
+B-P4 set in a batch of 1,000 observed (per write): median 49.1 ns/op (min 46.02, max 57.35)
+B-P5 write re-evaluating a hot computed: median 195.97 ns/op (min 180.98, max 243.06)
+B-P9 get on a cold computed, unchanged: median 15.09 ns/op (min 13.62, max 21.56)
+B-P12 write to a bidirectionally bound property: median 39.35 ns/op (min 39.15, max 40.87)
+B-P13 get on a cold bound property: median 10.1 ns/op (min 9.99, max 10.17)
+B-P6 list add and removeAt(last), 1,000 elements (per pair): median 214.48 ns/op (min 205.4, max 231.71)
+B-P7 list setAll of 100, middle third replaced (per call): median 29858.54 ns/op (min 25041.67, max 85582.65)
+B-P8 register and close with 10 listeners present: median 48.14 ns/op (min 47.17, max 67.75)
+B-P11 set add and remove, 1,000 elements (per pair): median 259.66 ns/op (min 239.89, max 318.56)
+B-P11 map put replacing a value, 1,000 entries: median 148.84 ns/op (min 133.7, max 192.45)
+(sink 8401398998)
+wall time of the process: 80.86 s
+
+== Node.js: scala-cli run --js --js-version 1.23.0 --js-mode release
+platform: Scala.js
+baseline field read: median 2.64 ns/op (min 2.29, max 5.7)
+B-P1 get on a source: median 2.11 ns/op (min 2.09, max 5.58)
+baseline field write: median 1.06 ns/op (min 0.21, max 11.49)
+B-P2 set, unobserved, effective: median 6.79 ns/op (min 6.67, max 8.1)
+B-P2 set, unobserved, suppressed: median 3.62 ns/op (min 3.53, max 5.1)
+B-P3 set with one change listener: median 30.84 ns/op (min 30.31, max 33.37)
+B-P4 set in a batch of 1,000 observed (per write): median 29.87 ns/op (min 29.48, max 30.76)
+B-P5 write re-evaluating a hot computed: median 150.38 ns/op (min 146.26, max 216.09)
+B-P9 get on a cold computed, unchanged: median 16.89 ns/op (min 16.06, max 21.6)
+B-P12 write to a bidirectionally bound property: median 68.3 ns/op (min 64.68, max 69.45)
+B-P13 get on a cold bound property: median 12.55 ns/op (min 11.68, max 16.88)
+B-P6 list add and removeAt(last), 1,000 elements (per pair): median 428.99 ns/op (min 391.7, max 764.91)
+B-P7 list setAll of 100, middle third replaced (per call): median 41764.99 ns/op (min 39988.58, max 75474.91)
+B-P8 register and close with 10 listeners present: median 134.57 ns/op (min 120.83, max 264.56)
+B-P11 set add and remove, 1,000 elements (per pair): median 221.39 ns/op (min 216.39, max 225.79)
+B-P11 map put replacing a value, 1,000 entries: median 184.95 ns/op (min 172.19, max 477.26)
+(sink 8401398998)
+wall time of the process: 120.1 s

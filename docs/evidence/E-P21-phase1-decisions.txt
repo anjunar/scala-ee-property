@@ -1,0 +1,12 @@
+Owner decisions on Phase 1, 2026-12-03
+
+Q-P36 [D] The owner confirmed >= 100. After 100 deliveries in one drain,
+every further attempt to deliver the observable in that drain sets it
+aside. The next drain can deliver its pending changes. The drain's own
+counter counts only repeat deliveries that run.
+
+Q-P37 [D] The owner confirmed that when a listener failure becomes the
+carrier, it keeps a boundary.Break from the batch body as a suppressed
+exception.
+
+Source: the owner's two answers in the Scala EE Property project conversation.

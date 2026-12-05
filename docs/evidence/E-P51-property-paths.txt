@@ -1,0 +1,211 @@
+E-P51: typed property paths from selector lambdas whose parameter is the entity type, and the capture protocol of a
+policy DSL and a query DSL built on them (docs/ARCHITECTURE.md, section 23.3 and 23.4). Spike: spikes/property-paths.
+
+Machine: Windows 11, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), scala-cli 1.16.0 (Scala.js 1.22.0 on Node.js 26.4.0 and
+Scala Native at scala-cli's defaults), LLVM 23.1.6. Date: 2026-12-04.
+Command (PowerShell, from the repository root):  spikes/property-paths/run.ps1 *> spikes/property-paths/target/run.txt
+What it does: compiles the real core (core/src/main/scala, unchanged) with the spike's path library to a jar; compiles
+the application (user/) against the jar, with the trace of the outer macros on (PATHS_TRACE); runs it; compiles each
+mistake of neg/ alone with the model against the jar and prints whether the compiler rejected it and its message. On
+Scala 3.9.0 and 3.10.1 on the JVM, then on 3.9.0 for Scala.js and Scala Native (everything compiled together there).
+Every entity constructor of the model counts its calls (Effects.constructed); `orders` stands for a lazy load and
+counts (Effects.loads). Costs are crude loops without JMH, for orders of magnitude only.
+
+== Scala 3.9.0, JVM: the library compiled on its own (errors only: the core's deliberate catches warn on 3.10, E-P49)
+== Scala 3.9.0, JVM: the application against the library's jar; what each outer macro found of its parameters
+E-P51 trace: u: 6 slot marker(s) of expanded paths, 0 other use(s)
+E-P51 trace: u: 4 slot marker(s) of expanded paths, 0 other use(s)
+E-P51 trace: u, m: 7 slot marker(s) of expanded paths, 0 other use(s)
+E-P51 trace: u: 4 slot marker(s) of expanded paths, 0 other use(s)
+E-P51 trace: u: 3 slot marker(s) of expanded paths, 0 other use(s)
+== Scala 3.9.0, JVM: run
+selector  user.User.name   (root found as the selector's own parameter)
+selector  user.User.home.street   (root found as the selector's own parameter)
+selector  user.User.addresses[*].city   (root found as the selector's own parameter)
+selector  user.User.roles[*]   (root found as the selector's own parameter)
+selector  user.User.scores{key}   (root found as the selector's own parameter)
+selector  user.User.scores{value}   (root found as the selector's own parameter)
+selector  user.User.manager.manager.name   (root found as the selector's own parameter)
+selector  user.User.nick   (root found as the selector's own parameter)
+selector  user.User.tags[*]   (root found as the selector's own parameter)
+selector  user.User.orders[*].street   (root found as the selector's own parameter)
+selector  user.Box[scala.Int].value   (root found as the selector's own parameter)
+selector  user.Box[user.Address].items[*].street   (root found as the selector's own parameter)
+typed     user.User.name, user.User.home.street, user.User.addresses[*].city, user.User.scores{value}, user.User.nick, user.Box[scala.Int].value, user.User.home.street
+equal     composed == street: true; hash equal: true
+policy    readable(user.User.id), writable(user.User.name), writable(user.User.email), readable(user.User.home.street), writable(user.User.addresses[*].city), readable(user.User.nick)   (roots found as a lambda parameter, slotted by the outer macro)
+query     (select t0 from user.User t0 where (t0.name like ? and t0.active = ?) order by t0.name asc,List(%test, true))   (roots found as a lambda parameter, slotted by the outer macro)
+self-join (select t0 from user.User t0, user.User t1 where (t0.manager.id = t1.id and t1.name like ?) order by t1.name asc, t0.name desc,List(A%))
+contexts  slot 0 (t0): user.User.manager.id and slot 1 (t1): user.User.id; canonical paths equal to the selector form: true
+effects   entities constructed: 0; lazy loads: 0
+cost      query of 3: 730 ns; policy of 3: 579 ns (crude, 200000 iterations, sink 800000)
+== Scala 3.9.0, JVM: the mistakes of neg/, each compiled alone with the model against the library's jar
+-- N1, reading a value through the entity parameter: rejected
+   code: def f = policy[User] { u => println(u.name.get) }
+   -- Error: /spikes/property-paths/neg/N1.scala:8:23 
+      the entity parameter of a selector may only be used as the root of a property path
+-- N2, a path held in a local value: rejected
+   code: def f = policy[User] { u => val n = u.name; readable(n) }
+   -- Error: /spikes/property-paths/neg/N2.scala:8:46 
+      expected a property path of the policy's entity parameter; not a property path: n
+-- N3, a value of the wrong type (invariant operators): rejected
+   code: def f = query[User] { u => select(u).where(u.status === 5) }
+   -- [E007] Type Mismatch Error: /spikes/property-paths/neg/N3.scala:8:58 
+      Found:    (5 : Int)
+      Required: user.Status
+-- N4, a misspelt member: rejected
+   code: def f = PropertyPath[User](_.nmae)
+   -- [E008] Not Found Error: /spikes/property-paths/neg/N4.scala:8:31 
+      value nmae is not a member of user.User - did you mean _$1.name?
+-- N5, a method call instead of a member: rejected
+   code: def f = PropertyPath[User](_.name.get.substring(1))
+   -- Error: /spikes/property-paths/neg/N5.scala:8:49 
+      expected a property path such as _.name or _.home.get.street; not a property path: _$1.name.get.substring(1)
+-- N6, a path of another entity in a policy: rejected
+   code: def f = policy[User] { u => List(Address()).foreach(a => readable(a.street)) }
+   -- Error: /spikes/property-paths/neg/N6.scala:8:59 
+      the path starts at user.Address, not at user.User
+-- N7, a value of the entity inside an operator argument: rejected
+   code: def f = query[User] { u => select(u).where(u.name.like("%" + u.nick)) }
+   -- Error: /spikes/property-paths/neg/N7.scala:8:22 
+      the entity parameter of a selector may only be used as the root of a property path
+-- N8, the parameter passed on to a function: rejected
+   code: def f = query[User] { u => println(u); select(u) }
+   -- Error: /spikes/property-paths/neg/N8.scala:8:22 
+      the entity parameter of a selector may only be used as the root of a property path
+-- N9, a selector whose path does not start at its parameter: rejected
+   code: val other = User() /   def f = PropertyPath[User](_ => other.name)
+   -- Error: /spikes/property-paths/neg/N9.scala:9:40 
+      expected a property path such as _.name or _.home.get.street; not a property path: neg.N9.other
+-- N10, an expression in a selector: rejected
+   code: def f = PropertyPath[User](u => if u.active.get then u.name else u.email)
+   -- Error: /spikes/property-paths/neg/N10.scala:8:34 
+      expected a property path such as _.name or _.home.get.street; not a property path: if (u.active.get) u.name else u.email
+-- N11, a predicate built outside a query: rejected
+   code: val p = (u: User) => u.name.like("x")
+   -- Error: /spikes/property-paths/neg/N11.scala:8:34 
+      a property path may only start at an entity parameter of the query or policy that is being built
+-- N12, a path-only step outside a path: rejected
+   code: def f(u: User): Address = u.addresses.each
+   -- Error: /spikes/property-paths/neg/N12.scala:8:40 
+      each may only be used inside a property path
+== Scala 3.10.1, JVM: the library compiled on its own (errors only: the core's deliberate catches warn on 3.10, E-P49)
+== Scala 3.10.1, JVM: the application against the library's jar; what each outer macro found of its parameters
+E-P51 trace: u: 6 slot marker(s) of expanded paths, 0 other use(s)
+E-P51 trace: u: 4 slot marker(s) of expanded paths, 0 other use(s)
+E-P51 trace: u, m: 7 slot marker(s) of expanded paths, 0 other use(s)
+E-P51 trace: u: 4 slot marker(s) of expanded paths, 0 other use(s)
+E-P51 trace: u: 3 slot marker(s) of expanded paths, 0 other use(s)
+== Scala 3.10.1, JVM: run
+selector  user.User.name   (root found as the selector's own parameter)
+selector  user.User.home.street   (root found as the selector's own parameter)
+selector  user.User.addresses[*].city   (root found as the selector's own parameter)
+selector  user.User.roles[*]   (root found as the selector's own parameter)
+selector  user.User.scores{key}   (root found as the selector's own parameter)
+selector  user.User.scores{value}   (root found as the selector's own parameter)
+selector  user.User.manager.manager.name   (root found as the selector's own parameter)
+selector  user.User.nick   (root found as the selector's own parameter)
+selector  user.User.tags[*]   (root found as the selector's own parameter)
+selector  user.User.orders[*].street   (root found as the selector's own parameter)
+selector  user.Box[scala.Int].value   (root found as the selector's own parameter)
+selector  user.Box[user.Address].items[*].street   (root found as the selector's own parameter)
+typed     user.User.name, user.User.home.street, user.User.addresses[*].city, user.User.scores{value}, user.User.nick, user.Box[scala.Int].value, user.User.home.street
+equal     composed == street: true; hash equal: true
+policy    readable(user.User.id), writable(user.User.name), writable(user.User.email), readable(user.User.home.street), writable(user.User.addresses[*].city), readable(user.User.nick)   (roots found as a lambda parameter, slotted by the outer macro)
+query     (select t0 from user.User t0 where (t0.name like ? and t0.active = ?) order by t0.name asc,List(%test, true))   (roots found as a lambda parameter, slotted by the outer macro)
+self-join (select t0 from user.User t0, user.User t1 where (t0.manager.id = t1.id and t1.name like ?) order by t1.name asc, t0.name desc,List(A%))
+contexts  slot 0 (t0): user.User.manager.id and slot 1 (t1): user.User.id; canonical paths equal to the selector form: true
+effects   entities constructed: 0; lazy loads: 0
+cost      query of 3: 755 ns; policy of 3: 558 ns (crude, 200000 iterations, sink 800000)
+== Scala 3.10.1, JVM: the mistakes of neg/, each compiled alone with the model against the library's jar
+-- N1, reading a value through the entity parameter: rejected
+   code: def f = policy[User] { u => println(u.name.get) }
+   -- Error: /spikes/property-paths/neg/N1.scala:8:23 
+      the entity parameter of a selector may only be used as the root of a property path
+-- N2, a path held in a local value: rejected
+   code: def f = policy[User] { u => val n = u.name; readable(n) }
+   -- Error: /spikes/property-paths/neg/N2.scala:8:46 
+      expected a property path of the policy's entity parameter; not a property path: n
+-- N3, a value of the wrong type (invariant operators): rejected
+   code: def f = query[User] { u => select(u).where(u.status === 5) }
+   -- [E007] Type Mismatch Error: /spikes/property-paths/neg/N3.scala:8:58 
+      Found:    (5 : Int)
+      Required: user.Status
+-- N4, a misspelt member: rejected
+   code: def f = PropertyPath[User](_.nmae)
+   -- [E008] Not Found Error: /spikes/property-paths/neg/N4.scala:8:31 
+      value nmae is not a member of user.User - did you mean _$1.name?
+-- N5, a method call instead of a member: rejected
+   code: def f = PropertyPath[User](_.name.get.substring(1))
+   -- Error: /spikes/property-paths/neg/N5.scala:8:49 
+      expected a property path such as _.name or _.home.get.street; not a property path: _$1.name.get.substring(1)
+-- N6, a path of another entity in a policy: rejected
+   code: def f = policy[User] { u => List(Address()).foreach(a => readable(a.street)) }
+   -- Error: /spikes/property-paths/neg/N6.scala:8:59 
+      the path starts at user.Address, not at user.User
+-- N7, a value of the entity inside an operator argument: rejected
+   code: def f = query[User] { u => select(u).where(u.name.like("%" + u.nick)) }
+   -- Error: /spikes/property-paths/neg/N7.scala:8:22 
+      the entity parameter of a selector may only be used as the root of a property path
+-- N8, the parameter passed on to a function: rejected
+   code: def f = query[User] { u => println(u); select(u) }
+   -- Error: /spikes/property-paths/neg/N8.scala:8:22 
+      the entity parameter of a selector may only be used as the root of a property path
+-- N9, a selector whose path does not start at its parameter: rejected
+   code: val other = User() /   def f = PropertyPath[User](_ => other.name)
+   -- Error: /spikes/property-paths/neg/N9.scala:9:40 
+      expected a property path such as _.name or _.home.get.street; not a property path: neg.N9.other
+-- N10, an expression in a selector: rejected
+   code: def f = PropertyPath[User](u => if u.active.get then u.name else u.email)
+   -- Error: /spikes/property-paths/neg/N10.scala:8:34 
+      expected a property path such as _.name or _.home.get.street; not a property path: if (u.active.get) u.name else u.email
+-- N11, a predicate built outside a query: rejected
+   code: val p = (u: User) => u.name.like("x")
+   -- Error: /spikes/property-paths/neg/N11.scala:8:34 
+      a property path may only start at an entity parameter of the query or policy that is being built
+-- N12, a path-only step outside a path: rejected
+   code: def f(u: User): Address = u.addresses.each
+   -- Error: /spikes/property-paths/neg/N12.scala:8:40 
+      each may only be used inside a property path
+== Scala 3.9.0, Scala.js on Node.js: core, library and application compiled together
+selector  user.User.name   (root found as the selector's own parameter)
+selector  user.User.home.street   (root found as the selector's own parameter)
+selector  user.User.addresses[*].city   (root found as the selector's own parameter)
+selector  user.User.roles[*]   (root found as the selector's own parameter)
+selector  user.User.scores{key}   (root found as the selector's own parameter)
+selector  user.User.scores{value}   (root found as the selector's own parameter)
+selector  user.User.manager.manager.name   (root found as the selector's own parameter)
+selector  user.User.nick   (root found as the selector's own parameter)
+selector  user.User.tags[*]   (root found as the selector's own parameter)
+selector  user.User.orders[*].street   (root found as the selector's own parameter)
+selector  user.Box[scala.Int].value   (root found as the selector's own parameter)
+selector  user.Box[user.Address].items[*].street   (root found as the selector's own parameter)
+typed     user.User.name, user.User.home.street, user.User.addresses[*].city, user.User.scores{value}, user.User.nick, user.Box[scala.Int].value, user.User.home.street
+equal     composed == street: true; hash equal: true
+policy    readable(user.User.id), writable(user.User.name), writable(user.User.email), readable(user.User.home.street), writable(user.User.addresses[*].city), readable(user.User.nick)   (roots found as a lambda parameter, slotted by the outer macro)
+query     (select t0 from user.User t0 where (t0.name like ? and t0.active = ?) order by t0.name asc,List(%test, true))   (roots found as a lambda parameter, slotted by the outer macro)
+self-join (select t0 from user.User t0, user.User t1 where (t0.manager.id = t1.id and t1.name like ?) order by t1.name asc, t0.name desc,List(A%))
+contexts  slot 0 (t0): user.User.manager.id and slot 1 (t1): user.User.id; canonical paths equal to the selector form: true
+effects   entities constructed: 0; lazy loads: 0
+cost      query of 3: 220 ns; policy of 3: 209 ns (crude, 200000 iterations, sink 800000)
+== Scala 3.9.0, Scala Native: core, library and application compiled together
+selector  user.User.name   (root found as the selector's own parameter)
+selector  user.User.home.street   (root found as the selector's own parameter)
+selector  user.User.addresses[*].city   (root found as the selector's own parameter)
+selector  user.User.roles[*]   (root found as the selector's own parameter)
+selector  user.User.scores{key}   (root found as the selector's own parameter)
+selector  user.User.scores{value}   (root found as the selector's own parameter)
+selector  user.User.manager.manager.name   (root found as the selector's own parameter)
+selector  user.User.nick   (root found as the selector's own parameter)
+selector  user.User.tags[*]   (root found as the selector's own parameter)
+selector  user.User.orders[*].street   (root found as the selector's own parameter)
+selector  user.Box[scala.Int].value   (root found as the selector's own parameter)
+selector  user.Box[user.Address].items[*].street   (root found as the selector's own parameter)
+typed     user.User.name, user.User.home.street, user.User.addresses[*].city, user.User.scores{value}, user.User.nick, user.Box[scala.Int].value, user.User.home.street
+equal     composed == street: true; hash equal: true
+policy    readable(user.User.id), writable(user.User.name), writable(user.User.email), readable(user.User.home.street), writable(user.User.addresses[*].city), readable(user.User.nick)   (roots found as a lambda parameter, slotted by the outer macro)
+query     (select t0 from user.User t0 where (t0.name like ? and t0.active = ?) order by t0.name asc,List(%test, true))   (roots found as a lambda parameter, slotted by the outer macro)
+self-join (select t0 from user.User t0, user.User t1 where (t0.manager.id = t1.id and t1.name like ?) order by t1.name asc, t0.name desc,List(A%))
+contexts  slot 0 (t0): user.User.manager.id and slot 1 (t1): user.User.id; canonical paths equal to the selector form: true
+effects   entities constructed: 0; lazy loads: 0
+cost      query of 3: 527 ns; policy of 3: 308 ns (crude, 200000 iterations, sink 800000)

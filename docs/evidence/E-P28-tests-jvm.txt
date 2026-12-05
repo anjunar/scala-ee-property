@@ -1,0 +1,68 @@
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/.sbt/boot/scala-3.9.0/lib/scala-library.jar)
+WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/.sbt/boot/scala-3.9.0/lib/scala-library.jar)
+WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+com.anjunar.scalaee.property.FatalSuite:
+  + a StackOverflowError while marking from a scalar write resets the context (8.7, L-P1) 0.068s
+  + a StackOverflowError while marking from a list write resets the context (8.7, L-P1) 0.013s
+  + a StackOverflowError while marking from a set write resets the context (8.7, L-P1) 0.014s
+  + a StackOverflowError while marking from a map write resets the context (8.7, L-P1) 0.016s
+com.anjunar.scalaee.property.CoreSuite:
+  + the version moves on effective writes only (5.1, 6.3) 0.021s
+  + a write nobody observes starts no drain (6.3, B-P2) 0.003s
+  + a cold derived value holds no subscription; registering makes the chain hot, closing cold (L-P2, 5.3) 0.007s
+  + closing the only observer of a computed cycle releases its sources (L-P2, 5.3) 0.01s
+  + a computed cycle keeps its sources while another observer can recover (L-P2, 5.3) 0.003s
+  + an unobserved bound property is cold: the source holds no reference to it (9.1) 0.002s
+  + marking stops at a dependent that is already invalid (B-P10, 5.5) 0.004s
+  + a cold derived value is not re-evaluated when no dependency changed (B-P9, R-P10) 0.001s
+  + cut-off: a dependent is not re-evaluated when its dependency's value did not change (5.3) 0.003s
+  + dependencies are deduplicated and follow the last evaluation (5.4) 0.004s
+  + the node queue is first in, first out and skips stale entries (5.2, 5.6) 0.005s
+  + a set-aside observable is not delivered when queued again in the same drain (8.6, Q-P36) 0.007s
+  + a listener failure leaves the context empty and the value stored (8.7) 0.003s
+  + a fatal batch retains delivery beyond an invalid intermediate node (8.6, 8.7) 0.008s
+  + a fatal derived evaluation retains the interrupted delivery (8.6, 8.7) 0.003s
+  + a fatal listener preserves the baselines of listeners already called (8.2, 8.7) 0.003s
+  + the carrier is the first throwable that accepts suppressed ones (8.7) 0.004s
+  + Equality.natural: == with NaN equal to NaN (6.2, ADR-P04) 0.005s
+  + Subscriptions drops members closed on their own when it grows (L-P5) 0.003s
+  + a closed listener is removed from the record array at once (8.8, L-P3) 0.002s
+  + observe removes its registration if its outermost drain fails (10.2, L-P3) 0.004s
+  + bind preserves its drain failures if unbinding also fails (8.7, 9.1) 0.007s
+  + skipPending moves the baseline to the current state (10.4) 0.001s
+  + a collection logs only while it has change listeners, and keeps no entry after a delivery (5.9) 0.006s
+  + a write to an unobserved collection starts no drain (6.3, B-P2) 0.004s
+  + listeners with the same baseline share one folded change; others get their own (5.9, 8.2) 0.003s
+  + a set-aside collection keeps the log its listeners' baselines need, then delivers it (8.6) 0.004s
+  + an operation that changes nothing does not count as a modification (7.2) 0.001s
+  + netRemoved and netInserted are the multiset differences, in order, also for large changes (7.3) 0.012s
+com.anjunar.scalaee.property.LeakSuite:
+  + a cold computed value is unreachable once the program drops it (L-P2, 21.3) 0.024s
+  + an unobserved bound property is unreachable once the program drops it, without unbind (9.1, 21.3) 0.022s
+  + a chain that was hot and became cold is unreachable once dropped (5.3, L-P2) 0.023s
+  + a closed listener is unreachable from its property (L-P3, 8.8) 0.023s
+  + a partner of a closed bidirectional binding is unreachable once dropped (9.2) 0.022s
+  + an element removed from observed collections is unreachable once delivered: the log is trimmed (5.9, 17.4) 0.022s
+  + the propagation context holds nothing between operations (L-P1) 0.002s
+example.ClosedHierarchyCompileSuite:
+  + ReadOnlyProperty cannot be implemented outside the core (ADR-P02) 0.004s
+  + Observable cannot be implemented outside the core (ADR-P02) 0.003s
+com.anjunar.scalaee.property.PropagationPropertySuite:
+  + G1, G2, no closed listener called, derived values equal the oracle, no glitches 0.254s
+example.NegativeCompileSuite:
+  + an untracked read p() outside computed does not compile (5.4) 0.004s
+  + Tracking cannot be implemented outside the core (5.4) 0.002s
+  + Property is final and its constructor private (ADR-P02) 0.001s
+  + a tracked read through a Tracking outside a body compiles only with an explicit Tracking (5.4) 0.001s
+com.anjunar.scalaee.property.CollectionItemPropertySuite:
+  + equal but distinct instances: mirrors by instance, net changes by the list's equality, G2, no retained log 0.618s
+com.anjunar.scalaee.property.CollectionPropertySuite:
+  + mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log 0.913s
+[info] passed: total 8, failed 0, errors 0, passed 8, cached 0
+[info] passed: total 8, failed 0, errors 0, passed 8, cached 0
+[success] elapsed time: 9 s, cache 33%, 8 disk cache hits, 16 onsite tasks, 3 errors

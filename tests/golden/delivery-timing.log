@@ -1,0 +1,7 @@
+#1 p (0, 1)
+#2 p's listener wrote q := 10 and returns
+#3 q (0, 10)
+#4 p.set(1) returned
+#5 inside the batch after p.set(2)
+#6 p (1, 2)
+#7 batch returned

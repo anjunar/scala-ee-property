@@ -1,0 +1,16 @@
+#1 first [Inserted(1, [2])]
+#2 ok list.add(2) with a fatal first listener threw OutOfMemoryError
+#3 ok context empty after the fatal listener = true
+#4 ok w events after the fatal listener = 0
+#5 first [Inserted(2, [3])]
+#6 w [Inserted(1, [2]), Inserted(2, [3])] -> [1, 2, 3]
+#7 w G2 ok: mirror [1, 2, 3]
+#8 ok batch { set.add(2); throw a fatal error } threw OutOfMemoryError
+#9 ok context empty after the fatal batch body = true
+#10 set {added [2, 3], removed []}
+#11 set G2 ok
+#12 map {Added(2, "b")}
+#13 ok map.put(2, b) with a fatal listener of a derived value threw OutOfMemoryError
+#14 ok context empty after the fatal derived listener = true
+#15 map {Added(3, "c")}
+#16 map G2 ok

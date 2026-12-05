@@ -1,0 +1,6 @@
+#1 before: sum hot false
+#2 open: sum hot true, listeners on sum 1, on the list 1, on f 1
+#3 observable 7
+#4 closed: sum hot false, listeners on sum 0, on the list 0, on f 0, t bound false
+#5 after close: observable 7 (sum 12), mirror [1, 2], f "model", bridge "javafx", t "s"
+#6 ok: no listener of the bridge remains; the derived value is cold

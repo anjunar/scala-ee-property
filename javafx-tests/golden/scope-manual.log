@@ -1,0 +1,13 @@
+#1 checkThread on the owner's thread: no exception
+#2 checkThread on another thread: IllegalStateException
+#3 a connection made on another thread: IllegalStateException; listeners on the model: 0
+#4 close on another thread: IllegalStateException
+#5 end 4 throws
+#6 end 3 throws
+#7 end 2
+#8 end 1
+#9 close: Boom(4) suppressed=[Boom(3)]
+#10 close again: no exception
+#11 end 5, owned after close, ended at once
+#12 report: Boom(6)
+#13 a connection made after close: "q"; listeners on the model: 0

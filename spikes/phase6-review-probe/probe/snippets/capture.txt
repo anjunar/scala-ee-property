@@ -1,0 +1,263 @@
+//# Capture protocol with a DSL compiled apart, outside com.anjunar.scalaee.property (item 2). One case = one compilation.
+=== C00 basic, both orders
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+List(
+  Show.query(query[User] { u => select(u).where(u.name === "x").orderBy(u.id.asc) }),
+  Show.query(queryFirst[User] { u => select(u).where(u.name === "x").orderBy(u.id.asc) })
+).mkString("\n")
+=== C01 nested: plain in plain
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[User] { u => select(u).where(exists(query[Order] { o => select(o).where(o.customer.get.id sameAs u.id) })) })
+=== C02 nested: transparent in transparent
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(queryFirst[User] { u => select(u).where(exists(queryFirst[Order] { o => select(o).where(o.customer.get.id sameAs u.id) })) })
+=== C03 nested: transparent in plain
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[User] { u => select(u).where(exists(queryFirst[Order] { o => select(o).where(o.customer.get.id sameAs u.id) })) })
+=== C04 nested: plain in transparent
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(queryFirst[User] { u => select(u).where(exists(query[Order] { o => select(o).where(o.customer.get.id sameAs u.id) })) })
+=== C05 three levels: plain, transparent, plain; the innermost names all three
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[User] { u => select(u).where(exists(queryFirst[Order] { o => select(o).where(exists(query[User] { m => select(m).where((m.id sameAs o.customer.get.id) && (m.name sameAs u.name)) })) })) })
+=== C06 three levels: transparent, plain, transparent
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(queryFirst[User] { u => select(u).where(exists(query[Order] { o => select(o).where(exists(queryFirst[User] { m => select(m).where((m.id sameAs o.customer.get.id) && (m.name sameAs u.name)) })) })) })
+=== C07 three levels: all transparent
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(queryFirst[User] { u => select(u).where(exists(queryFirst[Order] { o => select(o).where(exists(queryFirst[User] { m => select(m).where((m.id sameAs o.customer.get.id) && (m.name sameAs u.name)) })) })) })
+=== C08 two, three and four parameters, plain
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+List(
+  Show.query(query2[User, Order] { (u, o) => selectAll(u, o).where(o.customer.get.id sameAs u.id) }),
+  Show.query(query3[User, Order, Address] { (u, o, a) => selectAll(u, o).where((o.customer.get.id sameAs u.id) && (a.city sameAs u.name)) }),
+  Show.query(query4[User, Order, Address, User] { (u, o, a, m) => select(m).where((u.manager.get.id sameAs m.id) && (a.city === "x") && (o.total === 1L)) })
+).mkString("\n")
+=== C09 two, three and four parameters, transparent
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+List(
+  Show.query(query2First[User, Order] { (u, o) => selectAll(u, o).where(o.customer.get.id sameAs u.id) }),
+  Show.query(query3First[User, Order, Address] { (u, o, a) => selectAll(u, o).where((o.customer.get.id sameAs u.id) && (a.city sameAs u.name)) }),
+  Show.query(query4First[User, Order, Address, User] { (u, o, a, m) => select(m).where((u.manager.get.id sameAs m.id) && (a.city === "x") && (o.total === 1L)) })
+).mkString("\n")
+=== C10 policy with a context function, plain
+import probe.dsl.*
+---
+policy[User] { u => readable(u.id); readable(u.nick); readable(u.addresses.each.city) }.map(c => s"#${c.slot}:${c.path.render}").mkString(", ")
+=== C11 policy with a context function, transparent
+import probe.dsl.*
+---
+policyFirst[User] { u => readable(u.id); readable(u.nick); readable(u.addresses.each.city) }.map(c => s"#${c.slot}:${c.path.render}").mkString(", ")
+=== C12 fragment with an inline parameter, plain
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[User] { u => select(u).where(isActive(u)) })
+=== C13 fragment with an inline parameter, transparent
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(queryFirst[User] { u => select(u).where(isActive(u)) })
+=== C14 fragment with a plain parameter, plain entry point (23.9: rejected)
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[User] { u => select(u).where(isActivePlain(u)) })
+=== C15 fragment with a plain parameter, transparent entry point (23.9: rejected)
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(queryFirst[User] { u => select(u).where(isActivePlain(u)) })
+=== C16 combinator that takes a predicate lambda, plain
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(usersWhere(u => u.name === "x"))
+=== C17 combinator that takes a predicate lambda, transparent
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(usersWhereFirst(u => u.name === "x"))
+=== C18 local value of a query and of a constant in the body
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[User] { u => val limit = 3L; val q = select(u); q.where(u.id === limit) })
+=== C19 local value in the body, transparent
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(queryFirst[User] { u => val limit = 3L; val q = select(u); q.where(u.id === limit) })
+=== C20 a closure in the body that names a path
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[User] { u => select(u).where(List("a", "b").map(s => u.name === s).reduce(_ && _)) })
+=== C21 a closure in the body that names a path, transparent
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(queryFirst[User] { u => select(u).where(List("a", "b").map(s => u.name === s).reduce(_ && _)) })
+=== C22 a local def in the body that names a path
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[User] { u => def named(s: String) = u.name === s; select(u).where(named("a") && named("b")) })
+=== C23 a local def in the body that names a path, transparent
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(queryFirst[User] { u => def named(s: String) = u.name === s; select(u).where(named("a") && named("b")) })
+=== C24 generic entry point use: E <: Entity
+import probe.dsl.*
+import probe.dsl.holders.*
+def byId[E <: Entity: TypeToken](n: Long): Query = query[E] { e => select(e).where(e.id === n) }
+def byIdFirst[E <: Entity: TypeToken](n: Long): Query = queryFirst[E] { e => select(e).where(e.id === n) }
+---
+List(Show.query(byId[User](1L)), Show.query(byIdFirst[Order](2L))).mkString("\n")
+=== C25 entry points in a field, a lazy val, a default argument, a given, a top-level val
+import probe.dsl.*
+import probe.dsl.holders.*
+class Repo:
+  val q1 = query[User] { u => select(u).where(u.name === "x") }
+  lazy val q2 = queryFirst[User] { u => select(u).where(u.name === "y") }
+  def f(q: Query = query[User] { u => select(u).where(u.active === true) }): Query = q
+  def g(q: Query = queryFirst[User] { u => select(u).where(u.active === false) }): Query = q
+val top = query[User] { u => select(u).where(u.name === "top") }
+val topFirst = queryFirst[User] { u => select(u).where(u.name === "topFirst") }
+given fromGiven: Query = queryFirst[Order] { o => select(o).where(o.total === 1L) }
+---
+val r = Repo()
+List(r.q1, r.q2, r.f(), r.g(), top, topFirst, summon[Query]).map(Show.query(_)).mkString("\n")
+=== C26 entry point in a constructor argument and in an anonymous class
+import probe.dsl.*
+import probe.dsl.holders.*
+class Holder(val q: Query)
+class Sub1 extends Holder(query[User] { u => select(u).where(u.name === "ctor") })
+class Sub2 extends Holder(queryFirst[User] { u => select(u).where(u.name === "ctorFirst") })
+---
+val anon = new Holder(query[User] { u => select(u) }) { val extra = queryFirst[Order] { o => select(o).where(o.total === 3L) } }
+List(Sub1().q, Sub2().q, anon.q, anon.extra).map(Show.query(_)).mkString("\n")
+=== C27 N6: a path of another lambda's parameter, plain entry point
+import probe.dsl.*
+---
+policy[User] { u => List(Address()).foreach(a => readable(a.street)) }
+=== C28 N6: a path of another lambda's parameter, transparent entry point
+import probe.dsl.*
+---
+policyFirst[User] { u => List(Address()).foreach(a => readable(a.street)) }
+=== C29 a path that starts at a method parameter inside an entry point
+import probe.dsl.*
+import probe.dsl.holders.*
+def f(other: User): Query = query[User] { u => select(u).where(u.name sameAs other.name) }
+---
+Show.query(f(User()))
+=== C30 a path that starts at a value outside the entry point
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+val x = User()
+Show.query(query[User] { u => select(u).where(u.name sameAs x.name) })
+=== C31 the generic operator col on a holder and on a plain member
+import probe.dsl.*
+---
+query[User] { u => val a = col(u.nick); val b = col(u.name); select(u) }
+=== C32 plain operators: Long member against an Int literal, enum, null, Option
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+List(
+  Show.query(query[Account] { a => select(a).where((a.price gt 1000) && (a.status === Status.Active) && (a.owner === null) && (a.owner.name === "n")) }),
+  Show.query(query[Zoo] { z => select(z).where((z.opt === None) && (z.opt.get.age === 3)) })
+).mkString("\n")
+=== C33 plain operators on a holder member
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[User] { u => select(u).where(u.name === "x") })
+=== C34 holder operators: wildcard holder
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[Zoo] { z => select(z).where(z.keeper === Dog()) })
+=== C35 an operator on a wildcard-typed plain member
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[Zoo] { z => select(z).where(z.sl === Nil) })
+=== C36 type that mentions the parameter: inner class member, plain entry point
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(query[Zoo] { z => select(z).where(z.cage === null) })
+=== C37 type that mentions the parameter: inner class member, transparent entry point
+import probe.dsl.*
+import probe.dsl.plain.*
+---
+Show.query(queryFirst[Zoo] { z => select(z).where(z.cage === null) })
+=== C38 wildcard-applied entity in a query, plain
+import probe.dsl.*
+---
+Show.query(query[Crate[?]] { c => select(c) })
+=== C39 wildcard-applied entity in a query, transparent
+import probe.dsl.*
+---
+Show.query(queryFirst[Crate[?]] { c => select(c) })
+=== C40 generic repository over E <: Keyed[?], plain
+import probe.dsl.*
+def all[E <: Keyed[?]: TypeToken]: List[Captured[?]] = policy[E] { e => readable(e.key) }
+---
+all[LongKeyed].map(c => s"#${c.slot}:${c.path.render}").mkString(", ")
+=== C41 generic repository over E <: Keyed[?], transparent
+import probe.dsl.*
+def all[E <: Keyed[?]: TypeToken]: List[Captured[?]] = policyFirst[E] { e => readable(e.key) }
+---
+all[LongKeyed].map(c => s"#${c.slot}:${c.path.render}").mkString(", ")
+=== C42 the parameter used as a value in dead code
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[User] { u => if false then println(u.name.get); select(u) })
+=== C43 the parameter's type test and a cast
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[Entity] { e => select(e).where(e.asInstanceOf[User].name === "x") })
+=== C44 a pattern-matching lambda and a method reference as the body
+import probe.dsl.*
+import probe.dsl.holders.*
+def body(u: User): Query = Query(Nil, None, Nil)
+---
+List(query[User](body), query[User] { case u => select(u) })
+=== C45 shadowing: the inner entry point's parameter has the outer's name
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+Show.query(query[User] { u => select(u).where(exists(query[Order] { u => select(u).where(u.total === 1L) })) })
+=== C46 an entry point's result captured in a lambda that is run later, twice
+import probe.dsl.*
+import probe.dsl.holders.*
+---
+val make = () => query[User] { u => select(u).where(u.name === "x") }
+val (a, b) = (make(), make())
+s"scopes differ: ${!(a.roots.head.scope eq b.roots.head.scope)}; paths equal: ${a.roots.head.path == b.roots.head.path}"

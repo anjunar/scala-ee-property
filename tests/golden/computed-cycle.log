@@ -1,0 +1,5 @@
+#1 ok a.get threw CycleException: Cycle (9.5): computed (not evaluated) reads itself
+#2 ok a.get again threw CycleException: Cycle (9.5): computed (not evaluated) reads itself
+#3 ok b.get threw CycleException: Cycle (9.5): computed (not evaluated) reads itself
+#4 ok a.onChange threw CycleException: Cycle (9.5): computed (not evaluated) reads itself
+#5 ok s.get (reads itself) threw CycleException: Cycle (9.5): computed (not evaluated) reads itself

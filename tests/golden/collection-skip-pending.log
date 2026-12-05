@@ -1,0 +1,8 @@
+#1 mirror [Inserted(0, ["x", "y"])] -> ["x", "y"]
+#2 mirror [Inserted(2, ["z"])] -> ["x", "y", "z"]
+#3 own listener [Inserted(2, ["z"])]
+#4 mirror [Inserted(3, ["foreign"]), Removed(0, ["x", "y", "z", "foreign"]), Inserted(0, ["only"])] -> ["only"]
+#5 the foreign add in the same batch is dropped for the own listener too (10.4)
+#6 mirror G2 ok: mirror ["only"]
+#7 roles {added [], removed ["user"]}
+#8 names {Added(2, "two")}

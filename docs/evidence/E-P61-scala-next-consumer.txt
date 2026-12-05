@@ -1,0 +1,175 @@
+E-P61: phase 6, criterion (5) of docs/ARCHITECTURE.md 23.10: the core, the path artifact and the engine built with
+Scala 3.9.0 work under an application compiled with Scala 3.10.1; and a finding for Scala EE Reflection.
+Date: 2026-12-05. Machine: Windows 11, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt 2.1.2; Reflection's plugin, api
+and runtime 0.1.0-SNAPSHOT from the local Ivy repository (read only; its snapshot of 2026-12-04, E-P45).
+
+Command (PowerShell): spikes/scala-next-consumer/run.ps1 -Repo . -Copy <scratch>\api-additions-copy
+It publishes the copy's core, path artifact and engine, built with Scala 3.9.0, as 1.1.0-scratch to a file repository
+inside the copy (<copy>/consumer-repo, never ~/.ivy2/local), then builds and runs spikes/scala-next-consumer/app
+against them with CONSUMER_SCALA=3.10.1 and 3.9.0 and compares the two outputs. The application uses selectors
+(scalar, nested, list, plain map, plain member), composition, ResolvedPath.elements, a capture DSL with a plain and a
+transparent entry point, and a computed value of the core; Reflection's plugin describes its model.
+
+--- the script's console output
+publish with Scala 3.9.0: exit 0
+scala-ee-property-path_3-1.1.0-scratch.jar
+scala-ee-property-resolution_3-1.1.0-scratch.jar
+scala-ee-property_3-1.1.0-scratch.jar
+consumer compiled with 3.10.1: exit 0
+consumer compiled with 3.9.0: exit 0
+lines: 3.10.1 24, 3.9.0 24; differences but the compiler line: 0
+
+--- the application's output under Scala 3.10.1 (target/phase6/scala-next-consumer-3.10.1.txt)
+compiled with Scala 3.10.1
+Person.name: String
+    scalar name (writable) in Person -> String
+Person.home.city: String
+    scalar home (writable) in Person -> Address
+    scalar city (writable) in Address -> String
+Person.friends[*].home.city: String
+    list friends (writable) in Person -> ListProperty[Person]
+    element in ListProperty[Person] -> Person
+    scalar home (writable) in Person -> Address
+    scalar city (writable) in Address -> String
+Person.byCode{value}.city: String
+    plain byCode in Person -> Map[String, Address]
+    value in Map[String, Address] -> Address
+    scalar city (writable) in Address -> String
+Person.nick: String
+    plain nick (writable) in Person -> String
+composition equals the selector: true
+Person.friends[*]: Person
+    list friends (writable) in Person -> ListProperty[Person]
+    element in ListProperty[Person] -> Person
+slot 0: Person.name, slot 0: Person.friends[*].home.city, slot 0: Person.nick
+both expansion orders equal: true
+core: n 4, computed 8
+
+--- the application's output under Scala 3.9.0 (target/phase6/scala-next-consumer-3.9.0.txt)
+compiled with Scala 3.9.0
+Person.name: String
+    scalar name (writable) in Person -> String
+Person.home.city: String
+    scalar home (writable) in Person -> Address
+    scalar city (writable) in Address -> String
+Person.friends[*].home.city: String
+    list friends (writable) in Person -> ListProperty[Person]
+    element in ListProperty[Person] -> Person
+    scalar home (writable) in Person -> Address
+    scalar city (writable) in Address -> String
+Person.byCode{value}.city: String
+    plain byCode in Person -> Map[String, Address]
+    value in Map[String, Address] -> Address
+    scalar city (writable) in Address -> String
+Person.nick: String
+    plain nick (writable) in Person -> String
+composition equals the selector: true
+Person.friends[*]: Person
+    list friends (writable) in Person -> ListProperty[Person]
+    element in ListProperty[Person] -> Person
+slot 0: Person.name, slot 0: Person.friends[*].home.city, slot 0: Person.nick
+both expansion orders equal: true
+core: n 4, computed 8
+
+--- diff of the two: only the compiler line differs
+1c1
+< compiled with Scala 3.10.1
+---
+> compiled with Scala 3.9.0
+
+--- the sbt log of the 3.10.1 build and run (target/phase6/scala-next-consumer-sbt-3.10.1.txt)
+[info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\claude\s\342726077252\scratchpad\api-additions-copy\consumer-app\project
+[info] set current project to consumer-app-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/claude/s/342726077252/scratchpad/api-additions-copy/consumer-app/)
+[info] [app] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\claude\s\342726077252\scratchpad\api-additions-copy\consumer-app\target\out\jvm\scala-3.10.1\app\classes ...
+[info] [app] done compiling
+[info] reflectionGenerate[com_anjunar_consumer_app]: classes=5 written=9 unchanged=0 deleted=0 warnings=0 infos=4 encoded-bytes=2827 generator-ms=1676 type-infos=52 type-bytes=13231 in 1834 ms (class loader, new, layout ${OUT}/jvm/scala-3.10.1/app/src_managed/reflect;${OUT}/jvm/scala-3.10.1/app/resource_managed/reflect;${OUT}/jvm/scala-3.10.1/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.10.1/app/reflect-archive/com_anjunar_consumer_app.zip)
+[info] [reflection] info R101 app/src/main/scala/consumer/Main.scala:22:12: method consumer/Main$package.select(). is not invocable: inline method
+[info] [reflection] info R101 app/src/main/scala/consumer/Main.scala:23:24: method consumer/Main$package.selectFirst(). is not invocable: inline method
+[info] [reflection] info R101 app/src/main/scala/consumer/Main.scala:24:49: method consumer/Main$package.path(). is not invocable: inline method
+[info] [reflection] info R101 app/src/main/scala/consumer/Main.scala:25:41: method consumer/Main$package.plainPath(). is not invocable: inline method
+[info] reflectionGenerate[com_anjunar_consumer_app]: declared the output archive (10307 bytes) in 12 ms; body 1852 ms
+[info] [app] compiling 6 Scala sources to C:\Users\Patrick\AppData\Local\Temp\claude\s\342726077252\scratchpad\api-additions-copy\consumer-app\target\out\jvm\scala-3.10.1\app\reflect-classes ...
+[info] [app] done compiling
+[info] running (fork) consumer.Main 
+Person.name: String
+    scalar name (writable) in Person -> String
+Person.home.city: String
+    scalar home (writable) in Person -> Address
+    scalar city (writable) in Address -> String
+Person.friends[*].home.city: String
+    list friends (writable) in Person -> ListProperty[Person]
+    element in ListProperty[Person] -> Person
+    scalar home (writable) in Person -> Address
+    scalar city (writable) in Address -> String
+Person.byCode{value}.city: String
+    plain byCode in Person -> Map[String, Address]
+    value in Map[String, Address] -> Address
+    scalar city (writable) in Address -> String
+Person.nick: String
+    plain nick (writable) in Person -> String
+composition equals the selector: true
+Person.friends[*]: Person
+    list friends (writable) in Person -> ListProperty[Person]
+    element in ListProperty[Person] -> Person
+slot 0: Person.name, slot 0: Person.friends[*].home.city, slot 0: Person.nick
+both expansion orders equal: true
+core: n 4, computed 8
+[success] elapsed time: 10 s, cache 10%, 1 disk cache hit, 9 onsite tasks
+
+--- finding for Scala EE Reflection's owner session (not this project's to fix; Reflection is read only here)
+The first version of the application's entry point was a top-level `@main def run(): Unit` in package `consumer`.
+Reflection's plugin describes the wrapper class the compiler generates for it (`consumer.run`), and the code it
+generates for that class does not compile, on Scala 3.10.1 and on 3.9.0 alike. The application now uses
+`object Main { def main(args: Array[String]): Unit }`, for which the generated code compiles. The two
+logs follow (target/phase6/reflection-main-wrapper-3.10.1.txt and -3.9.0.txt).
+
+=== Scala 3.10.1
+[info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\claude\s\342726077252\scratchpad\api-additions-copy\consumer-app\project
+[info] set current project to consumer-app-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/claude/s/342726077252/scratchpad/api-additions-copy/consumer-app/)
+[info] [app] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\claude\s\342726077252\scratchpad\api-additions-copy\consumer-app\target\out\jvm\scala-3.10.1\app\classes ...
+[info] [app] done compiling
+[info] reflectionGenerate[com_anjunar_consumer_app]: classes=5 written=9 unchanged=0 deleted=0 warnings=0 infos=4 encoded-bytes=2824 generator-ms=1964 type-infos=50 type-bytes=13042 in 2103 ms (class loader, new, layout ${OUT}/jvm/scala-3.10.1/app/src_managed/reflect;${OUT}/jvm/scala-3.10.1/app/resource_managed/reflect;${OUT}/jvm/scala-3.10.1/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.10.1/app/reflect-archive/com_anjunar_consumer_app.zip)
+[info] [reflection] info R101 app/src/main/scala/consumer/Main.scala:22:12: method consumer/Main$package.select(). is not invocable: inline method
+[info] [reflection] info R101 app/src/main/scala/consumer/Main.scala:23:24: method consumer/Main$package.selectFirst(). is not invocable: inline method
+[info] [reflection] info R101 app/src/main/scala/consumer/Main.scala:24:49: method consumer/Main$package.path(). is not invocable: inline method
+[info] [reflection] info R101 app/src/main/scala/consumer/Main.scala:25:41: method consumer/Main$package.plainPath(). is not invocable: inline method
+[info] reflectionGenerate[com_anjunar_consumer_app]: declared the output archive (10346 bytes) in 8 ms; body 2117 ms
+[info] [app] compiling 6 Scala sources to C:\Users\Patrick\AppData\Local\Temp\claude\s\342726077252\scratchpad\api-additions-copy\consumer-app\target\out\jvm\scala-3.10.1\app\reflect-classes ...
+[error] -- [E008] Not Found Error: C:\Users\Patrick\AppData\Local\Temp\claude\s\342726077252\scratchpad\api-additions-copy\consumer-app\target\out\jvm\scala-3.10.1\app\src_managed\reflect\consumer\run$$Reflection.scala:11:94 
+[error] 11 |    _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.consumer.run])
+[error]    |                                                                              ^^^^^^^^^^^^^^^^^^^
+[error]    |                                    type run is not a member of consumer
+[error] -- [E008] Not Found Error: C:\Users\Patrick\AppData\Local\Temp\claude\s\342726077252\scratchpad\api-additions-copy\consumer-app\target\out\jvm\scala-3.10.1\app\src_managed\reflect\consumer\run$$Reflection.scala:15:36 
+[error] 15 |      case 0 => new _root_.consumer.run()
+[error]    |                    ^^^^^^^^^^^^^^^^^^^
+[error]    |                    type run is not a member of consumer
+[error] two errors found
+[error] (app / Reflect / compileIncremental) Compilation failed
+[error] elapsed time: 9 s, cache 14%, 1 disk cache hit, 6 onsite tasks
+
+=== Scala 3.9.0
+[info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\claude\s\342726077252\scratchpad\api-additions-copy\consumer-app\project
+[info] set current project to consumer-app-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/claude/s/342726077252/scratchpad/api-additions-copy/consumer-app/)
+[info] [app] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\claude\s\342726077252\scratchpad\api-additions-copy\consumer-app\target\out\jvm\scala-3.9.0\app\classes ...
+[info] [app] done compiling
+[info] reflectionGenerate[com_anjunar_consumer_app]: classes=5 written=9 unchanged=0 deleted=0 warnings=0 infos=4 encoded-bytes=2824 generator-ms=1808 type-infos=50 type-bytes=13042 in 1957 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_anjunar_consumer_app.zip)
+[info] [reflection] info R101 app/src/main/scala/consumer/Main.scala:22:12: method consumer/Main$package.select(). is not invocable: inline method
+[info] [reflection] info R101 app/src/main/scala/consumer/Main.scala:23:24: method consumer/Main$package.selectFirst(). is not invocable: inline method
+[info] [reflection] info R101 app/src/main/scala/consumer/Main.scala:24:49: method consumer/Main$package.path(). is not invocable: inline method
+[info] [reflection] info R101 app/src/main/scala/consumer/Main.scala:25:41: method consumer/Main$package.plainPath(). is not invocable: inline method
+[info] reflectionGenerate[com_anjunar_consumer_app]: declared the output archive (10346 bytes) in 10 ms; body 1974 ms
+[info] [app] compiling 6 Scala sources to C:\Users\Patrick\AppData\Local\Temp\claude\s\342726077252\scratchpad\api-additions-copy\consumer-app\target\out\jvm\scala-3.9.0\app\reflect-classes ...
+[error] -- [E008] Not Found Error: C:\Users\Patrick\AppData\Local\Temp\claude\s\342726077252\scratchpad\api-additions-copy\consumer-app\target\out\jvm\scala-3.9.0\app\src_managed\reflect\consumer\run$$Reflection.scala:11:94 
+[error] 11 |    _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.consumer.run])
+[error]    |                                                                              ^^^^^^^^^^^^^^^^^^^
+[error]    |                                    type run is not a member of consumer
+[error] -- [E008] Not Found Error: C:\Users\Patrick\AppData\Local\Temp\claude\s\342726077252\scratchpad\api-additions-copy\consumer-app\target\out\jvm\scala-3.9.0\app\src_managed\reflect\consumer\run$$Reflection.scala:15:36 
+[error] 15 |      case 0 => new _root_.consumer.run()
+[error]    |                    ^^^^^^^^^^^^^^^^^^^
+[error]    |                    type run is not a member of consumer
+[error] two errors found
+[error] (app / Reflect / compileIncremental) Compilation failed
+[error] elapsed time: 10 s, cache 57%, 4 disk cache hits, 3 onsite tasks

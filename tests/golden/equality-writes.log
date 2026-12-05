@@ -1,0 +1,17 @@
+#1 set(NaN) over NaN returned
+#2 p (NaN, 0) get=0
+#3 p invalidated
+#4 set(-0.0) over 0.0 returned
+#5 p (0, 1) get=1
+#6 p invalidated
+#7 set(1.0) over 1 returned
+#8 p (1, Array[1]) get=Array[1]
+#9 p invalidated
+#10 p (Array[1], Array[1]) get=Array[1]
+#11 p invalidated
+#12 set(Array(1)) twice returned
+#13 p (Array[1], null) get=null
+#14 p invalidated
+#15 set(null) twice returned
+#16 p (null, "a") get="a"
+#17 p invalidated

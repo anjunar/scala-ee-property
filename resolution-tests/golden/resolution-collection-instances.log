@@ -1,0 +1,5 @@
+ok   addresses: instance is the person's own list
+  listener on person.addresses: 1 step(s), size 1
+tags (read-only list): writable = false, writable(p) = None, size = 1
+roles: element type Role, person.roles contains Admin: true
+scores: String -> Int, person.scores.get("a") = Some(1)

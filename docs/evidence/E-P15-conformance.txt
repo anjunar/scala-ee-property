@@ -1,0 +1,25 @@
+# E-P15: conformance check, phase 1 (2026-12-03)
+# sbt --server -batch "conformanceCheck; nativeLinkCheck" (LLVM_BIN=C:/Program Files/LLVM/bin); target/phase1/conformance/summary.txt, then summary-scala-native.txt
+
+Conformance check (docs/ARCHITECTURE.md 22.2): one program, its log per scenario compared with tests/golden/
+java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+jvm: 55 scenarios (1 with per-platform golden files), 446 lines, identical to the golden files
+js-fastLinkJS: 55 scenarios (1 with per-platform golden files), 446 lines, identical to the golden files
+js-fullLinkJS: 55 scenarios (1 with per-platform golden files), 446 lines, identical to the golden files
+native-image: 55 scenarios (1 with per-platform golden files), 445 lines, identical to the golden files
+raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS (the [per-platform] scenarios differ by design)
+result: PASS
+
+Scala Native link check (Q-P14): scala-ee-property-tests.exe linked with nativeLink and run
+scala-native: 55 scenarios (1 with per-platform golden files), 445 lines, identical to the golden files
+result: PASS
+
+Native image arguments (target/phase1/conformance/native-image.args; the class path's jars contain no META-INF/native-image entry,
+checked with unzip -l; --no-fallback is deprecated and without effect in GraalVM 25, the build warns about it):
+    "--exact-reachability-metadata"
+    "--no-fallback"
+    "-cp"
+    "C:\\Users\\Patrick\\IdeaProjects\\scala-ee-property\\target\\out\\jvm\\scala-3.9.0\\scala-ee-property-tests\\scala-ee-property-tests_3-0.1.0-SNAPSHOT.jar;C:\\Users\\Patrick\\IdeaProjects\\scala-ee-property\\target\\out\\jvm\\scala-3.9.0\\scala-ee-property\\scala-ee-property_3-0.1.0-SNAPSHOT.jar;C:\\Users\\Patrick\\AppData\\Local\\Coursier\\Cache\\v1\\https\\repo1.maven.org\\maven2\\org\\scala-lang\\scala3-library_3\\3.9.0\\scala3-library_3-3.9.0.jar;C:\\Users\\Patrick\\.sbt\\boot\\scala-3.9.0\\lib\\scala-library.jar"
+    "com.anjunar.scalaee.property.conformance.Main"
+    "-o"
+    "C:\\Users\\Patrick\\IdeaProjects\\scala-ee-property\\target\\phase1\\conformance\\conformance-image"

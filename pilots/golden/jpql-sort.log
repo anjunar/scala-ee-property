@@ -1,0 +1,7 @@
+ann sorts by price: select c0 from Commission c0 where c0.status = :p1 order by c0.price asc
+  parameters [Open]
+ann sorts by note: rejected, note: not readable for ann, so not sortable
+admin sorts by note: select c0 from Commission c0 where c0.status = :p1 order by c0.note asc
+  parameters [Open]
+ann sorts by buyer: rejected, buyer: not readable for ann, so not sortable
+ann sorts by colour: rejected, colour: Commission has no property colour

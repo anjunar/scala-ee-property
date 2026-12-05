@@ -1,0 +1,28 @@
+#1 w [Inserted(3, ["d"])] -> ["a", "b", "c", "d"]
+#2 w [Inserted(4, ["e", "f"])] -> ["a", "b", "c", "d", "e", "f"]
+#3 addAll(Nil): no event
+#4 w [Inserted(0, ["z"])] -> ["z", "a", "b", "c", "d", "e", "f"]
+#5 w [Inserted(1, ["y", "x"])] -> ["z", "y", "x", "a", "b", "c", "d", "e", "f"]
+#6 list(0) = "z" (equal): no event
+#7 w [Replaced(0, ["z"], ["Z"])] -> ["Z", "y", "x", "a", "b", "c", "d", "e", "f"]
+#8 w [Removed(1, ["y"])] -> ["Z", "x", "a", "b", "c", "d", "e", "f"]
+#9 removeAt(1) returned "y"
+#10 w [Removed(0, ["Z", "x"])] -> ["a", "b", "c", "d", "e", "f"]
+#11 removeRange(1, 1): no event
+#12 w [Removed(2, ["c"])] -> ["a", "b", "d", "e", "f"]
+#13 remove("c") returned true
+#14 remove("q") returned false
+#15 w [Inserted(5, ["a1", "a2", "b", "a3", "b2", "a4"])] -> ["a", "b", "d", "e", "f", "a1", "a2", "b", "a3", "b2", "a4"]
+#16 list ["a", "b", "d", "e", "f", "a1", "a2", "b", "a3", "b2", "a4"]
+#17 w [Removed(10, ["a4"]), Removed(8, ["a3"]), Removed(5, ["a1", "a2"]), Removed(0, ["a"])] -> ["b", "d", "e", "f", "b", "b2"]
+#18 removeIf(starts with a) returned 5
+#19 w [Moved(0, 2)] -> ["d", "e", "b", "f", "b", "b2"]
+#20 w [Moved(2, 0)] -> ["b", "d", "e", "f", "b", "b2"]
+#21 move(1, 1): no event
+#22 w [Permuted(0, [0, 3, 4, 5, 1, 2])] -> ["b", "b", "b2", "d", "e", "f"]
+#23 sortInPlace() on a sorted list: no event
+#24 w [Removed(0, ["b", "b", "b2", "d", "e", "f"])] -> []
+#25 clear() on an empty list: no event
+#26 w G2 ok: mirror []
+#27 ok events = 14
+#28 ok context empty at the end = true

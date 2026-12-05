@@ -1,0 +1,114 @@
+E-P76: phase 7a, the final verification of the JavaFX bridge on the final tree, on Scala 3.10.1 and 3.9.0.
+2026-12-05, Windows 11, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt 2.1.2, Node.js 26.4.0, OpenJFX javafx-base 25.0.5.1
+(classifier win).
+
+1. The script, target/phase7/verify.ps1, run from PowerShell in the repository's root. For each Scala version it
+deletes and recreates a private SBT_LOCAL_CACHE and runs each check as an sbt call of its own, as the CI workflow does;
+SCALA_EE_UPDATE_GOLDEN is unset, so the golden files are compared, never written. Logs: target/phase7/verification/.
+
+  $commands = @(
+    'scalaEePropertyJavaFx/clean scalaEePropertyJavaFxTests/clean',
+    'scalaEePropertyJavaFxTests/testFull',
+    'scalaEePropertyTests/testFull',
+    'forbiddenApiCheck resolutionForbiddenApiCheck pathForbiddenApiCheck javafxForbiddenApiCheck',
+    'javafxCheck',
+    'conformanceCheck',
+    'apiCheck'
+  )
+  foreach ($v in '3.10.1', '3.9.0') {
+    $env:SCALA_EE_SCALA_VERSION = $v
+    $env:SBT_LOCAL_CACHE = "$root/target/phase7/sbt-cache-verify-$v"   # deleted first
+    foreach ($c in $commands) { & sbt --server -batch $c.Split(' ') *> "$out/$v-$i.log" ... }
+  }
+
+2. The summary the script wrote (summary.txt, verbatim):
+  Scala 3.10.1 | sbt --server -batch scalaEePropertyJavaFx/clean scalaEePropertyJavaFxTests/clean | exit 0 | 12 s
+  Scala 3.10.1 | sbt --server -batch scalaEePropertyJavaFxTests/testFull | exit 0 | 24 s
+  Scala 3.10.1 | sbt --server -batch scalaEePropertyTests/testFull | exit 0 | 8 s
+  Scala 3.10.1 | sbt --server -batch forbiddenApiCheck resolutionForbiddenApiCheck pathForbiddenApiCheck javafxForbiddenApiCheck | exit 0 | 7 s
+  Scala 3.10.1 | sbt --server -batch javafxCheck | exit 0 | 50 s
+  Scala 3.10.1 | sbt --server -batch conformanceCheck | exit 0 | 77 s
+  Scala 3.10.1 | sbt --server -batch apiCheck | exit 0 | 26 s
+  Scala 3.9.0 | sbt --server -batch scalaEePropertyJavaFx/clean scalaEePropertyJavaFxTests/clean | exit 0 | 12 s
+  Scala 3.9.0 | sbt --server -batch scalaEePropertyJavaFxTests/testFull | exit 0 | 26 s
+  Scala 3.9.0 | sbt --server -batch scalaEePropertyTests/testFull | exit 0 | 12 s
+  Scala 3.9.0 | sbt --server -batch forbiddenApiCheck resolutionForbiddenApiCheck pathForbiddenApiCheck javafxForbiddenApiCheck | exit 0 | 16 s
+  Scala 3.9.0 | sbt --server -batch javafxCheck | exit 0 | 46 s
+  Scala 3.9.0 | sbt --server -batch conformanceCheck | exit 0 | 53 s
+  Scala 3.9.0 | sbt --server -batch apiCheck | exit 0 | 16 s
+  done
+
+3. Results, read from the logs.
+
+  The bridge's suites (scalaEePropertyJavaFxTests/testFull), on both versions: 3 suites, 9 tests, 0 failed.
+    BridgeSuite (6): an owner that refuses the subscription; follow on a property that cannot be bound; a failing
+      write from JavaFX reverted and reported (rule 9); one JavaFX change per delivery over several drain rounds
+      (rule 3); the deliveries of E-P74 through the bridge (Q-P68); FxScope.manual's close order and failures.
+    ListMirrorPropertySuite (1): 1000 random sequences (criterion 1).
+    LeakSuite (2): adapters unreachable from the model after close; JavaFX holds no reference to the model after
+      close (criterion 3).
+  The core's suites (scalaEePropertyTests/testFull), a guard, since the build changed: 3.9.0 9 suites, 69 tests;
+    3.10.1 8 suites, 67 tests (the LTS-only ClosedHierarchyCompileSuite left out, E-P20); 0 failed. As in E-P67.
+
+  The scans, on both versions (criterion 4):
+    the core: 88 class files, PASS (0 violations); its self-test: PASS (2 violations; at least one expected)
+    the resolution engine: 25 class files, PASS (0 violations)
+    the path artifact: 50 class files, 45 classes of the core forbidden by name, PASS (0 violations)
+    the JavaFX bridge: 22 class files, 683 references checked on 3.9.0, PASS (0 violations); its rules as printed:
+      forbidden in addition: com/anjunar/scalaee/property/internal/, com/sun/javafx/,
+        javafx/beans/property/adapter/, javafx/beans/WeakListener, javafx/beans/WeakInvalidationListener,
+        javafx/beans/value/WeakChangeListener, javafx/collections/WeakListChangeListener,
+        javafx/collections/WeakSetChangeListener, javafx/collections/WeakMapChangeListener,
+        javafx/event/WeakEventHandler
+      forbidden: javafx/ except javafx/beans/, javafx/collections/, javafx/util/
+      allowed references: com/anjunar/scalaee/property/internal/Context and Context$, and their members MODULE$,
+        current, enterBatch, exitBatch, failedInBatch (what the inline Property.batch compiles into every caller)
+    the bridge's self-test, over its conformance program (which reads the core's internals to count listeners and
+      starts threads): PASS (6 violations; at least one expected): Node, Record, Node.records, Node.hot,
+      Thread.start, Thread.join.
+
+  The bridge's conformance program (javafxCheck), on both versions (criterion 2, A-P15):
+    3.10.1: jvm exit 0, 192 lines; native-image build exit 0, 42635 ms; native-image exit 0, 192 lines
+    3.9.0:  jvm exit 0, 192 lines; native-image build exit 0, 35279 ms; native-image exit 0, 192 lines
+    "13 scenarios (0 with per-platform golden files), 192 lines, identical to the golden files" for the JVM and the
+    native image; "raw output identical to the JVM's: native-image"; result: PASS. The native image is built with
+    --exact-reachability-metadata and no metadata file (project/Conformance.scala, as for the core).
+
+  The core's conformance program (conformanceCheck), a guard: 90 scenarios, 892 lines on the JVM and Node.js
+    (fastLinkJS, fullLinkJS), 891 in the native image (one per-platform scenario), identical to the golden files on
+    all four, on both versions; result: PASS. As in E-P67.
+
+  apiCheck, on both versions (criterion 5): fixture MiMa 3, TASTy-MiMa 3 problems (the self-test); core-itself,
+    resolution-itself, path-itself and javafx-itself MiMa 0, TASTy-MiMa 0; result: PASS. No baseline exists before
+    1.0; the bridge is compared with itself until its first release (Q-P66). The rule
+    `private-package com.anjunar.scalaee.property.javafx` in api-check/exclusions.txt takes effect only against a
+    baseline and is unverified until then.
+
+4. Warnings. Scala 3.9.0: none in any log. Scala 3.10.1: 8, all E235 ("Catching Throwable can lead to unexpected
+behavior") in the bridge's own build: 7 in javafx/ (Connections.scala lines 35, 57, 80, 94, 131, 146; FxScope.scala
+line 69), each a deliberate catch where one model calls the other (24.5, rule 9; fatal errors rethrown), and 1 in the
+conformance program's support code. The bridge defines no public inline member, so no caller's build sees them; the
+core's own deliberate catches are left visible in the same way (phase 5 report, E-P49).
+
+5. After the verification: the guide's examples (docs/guide.md, section 11), a test suite of their own,
+javafx-tests/src/test/scala/com/anjunar/scalaee/property/javafx/guide/GuideBridgeSuite.scala, in an application's
+package below the bridge's, with JavaFX imported before `com.anjunar.scalaee.property.*` (Q-P67). Commands
+(PowerShell, repository root), each with a private SBT_LOCAL_CACHE (target/phase7/sbt-cache-guide, -guide-3.10.1):
+  sbt --server -batch "scalaEePropertyJavaFxTests/testOnly com.anjunar.scalaee.property.javafx.guide.GuideBridgeSuite"
+once as is (Scala 3.9.0) and once with SCALA_EE_SCALA_VERSION=3.10.1; logs target/phase7/guide/3.9.0.log, 3.10.1.log.
+
+  The first run, on 3.9.0, failed in the third test, which expected a control bound with bindBidirectional to show
+  the model's value after the model refused the control's write:
+    ==> X ...GuideBridgeSuite.11. a write from JavaFX that the model refuses is reported, and JavaFX shows the
+    model's value  munit.ComparisonFailException: ...GuideBridgeSuite.scala:95 (assertEquals(text.get, "model"))
+  Rule 9's correction, the bridge setting its JavaFX property back to the model's value, arrives while JavaFX's
+  BidirectionalBinding writes the control's value into that property, and the binding ignores it, the mechanism E-P75
+  shows for a model listener's correction (rule 2, Q-P69). The bridge's property is set back; the control keeps the
+  value it wrote until the model changes again. The test now asserts exactly that.
+
+  Both runs, the final file (exit 0, no warning in either log):
+    com.anjunar.scalaee.property.javafx.guide.GuideBridgeSuite:
+      + 11. values: two-way, read-only, follow with Option, and the end of the scope
+      + 11. lists: an unmodifiable mirror that receives one change per delivery
+      + 11. a refused write from JavaFX: reported, the bridge's property set back, the control keeps its text
+    [info] passed: total 1, failed 0, errors 0, passed 1, cached 0
