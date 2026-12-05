@@ -7,7 +7,9 @@ the read-only and writable list, set and map properties, with change and invalid
 bindings and batches. Its consumers are the future JSON mapper, the ORM, validation, UI binding (`scalajs-ui`), domain
 models, application state and the Anjunar Saga Engine. It runs on the JVM, in a GraalVM native image and on Scala.js.
 
-State (2026-12-05): architecture draft 0.17. Phase 7a, the JavaFX bridge (`javafx/`, `javafx-tests/`), is implemented,
+State (2026-12-05): architecture draft 0.18, prepared for the release of 1.0 (`docs/release.md`): Reflection 1.0.0,
+version `1.0.0-SNAPSHOT` in `version.sbt`, POM metadata, the MIT licence (the owner's choice for the whole family),
+signing and staging; the family is published to Maven Central together once every member is at 1.0. Phase 7a, the JavaFX bridge (`javafx/`, `javafx-tests/`), is implemented,
 verified on Scala 3.9.0 and 3.10.1, on HotSpot and in a native image, and documented (E-P73 to E-P76;
 `docs/phase7/report.md`; the guide's section 11). The owner decided against an independent review of 7a (2026-12-05). The owner decided Q-P67
 (package name kept), Q-P68 (the bridge computes list changes itself, JavaFX's builder is buggy, A-P14 failed) and
@@ -137,8 +139,8 @@ All in `C:\Users\Patrick\IdeaProjects`:
 
 * **`scala-ee-reflection`** (GitHub `anjunar/scala-ee-reflection`, branch `master`): build-time reflection, the
   dependency of the resolution engine. Its `docs/ARCHITECTURE.md` is cited as "Refl.". Consume its published artifacts
-  (`com.anjunar:sbt-scala-ee-reflection`, `scala-ee-reflection-api_3`, `-runtime_3`, version `1.0.0-SNAPSHOT`: Reflection 1.0,
-  the code of its tag v1.0.0, until 1.0 is on Maven Central; Q-P59) with one line in `project/plugins.sbt` and
+  (`com.anjunar:sbt-scala-ee-reflection`, `scala-ee-reflection-api_3`, `-runtime_3`, version `1.0.0`, its tag v1.0.0, from
+  `~/.ivy2/local` until the owner publishes the family to Maven Central; Q-P59) with one line in `project/plugins.sbt` and
   `reflectionV` in `build.sbt`. What Reflection lacks is a requirement (RR-Pn
   in 12.7), not something to build or work around here.
 * **`scala-ee-cdi`**: the CDI architecture draft (cited as "CDI"); it takes the words event, observer and binding
@@ -216,14 +218,13 @@ owner's yes to Q-P54: the requests to the ORM's and validation's owner sessions 
 `docs/phase6/report.md` and A-P11's precondition); their texts are not written yet. A-P13 by hand in IntelliJ IDEA. The
 `@main` finding of E-P61 belongs to Reflection's owner session. `Scala-EE-ORM-Architecture.md` in the root is the
 owner's (phase 6 report, section 12).
-Independently: the owner's part of phase 5 (`docs/phase5/report.md`, section 11): create the repository and its
-remote and let the CI workflow run (`.github/workflows/ci.yml`; unverified until then: the runners and the Windows LLVM
-upgrade); once Reflection 1.0 is on Maven Central, depend on `1.0.0` instead of its snapshot (`reflectionV`,
-`project/plugins.sbt`; Q-P59) and verify again; publish 1.0 of the core, the path artifact and the engine together
-(Q-P60; the version, licence, SCM and developer metadata, the credentials); then set `SCALA_EE_API_BASELINE` to the
-release in the workflow, which puts the API freeze in force for all three. Nothing is published and nothing is pushed
+Independently: the owner's part of phase 5 is done up to the release: the repository `anjunar/scala-ee-property`
+exists and its first CI run was green (2026-12-05); the build depends on Reflection `1.0.0` (Q-P59) and carries the
+release metadata (draft 0.18, `docs/release.md`). What remains is the owner's: the release commit and tag, the
+publication of 1.0 of the core, the path artifact and the engine together with the rest of the family (Q-P60), then
+`SCALA_EE_API_BASELINE` in the workflow, which puts the API freeze in force for all three. Nothing is published and nothing is pushed
 without the owner. The owner may revisit any delegated decision (Q-P39 to Q-P53, Q-P55, Q-P58, Q-P61 and Q-P62,
 section 19.4).
 The request of Q-P2 / RR-P4 to rename Reflection's member descriptor `Property` remains with Reflection's owner
-session. Reflection 1.0.0-SNAPSHOT, the code of its tag v1.0.0 (commit 67db965 with the snapshot version), is the one
-verified (E-P67); CI builds Reflection from source at that commit.
+session. Reflection 1.0.0-SNAPSHOT, the code of its tag v1.0.0 (commit 67db965 with the snapshot version), was verified in
+E-P67; since draft 0.18 the build consumes the release 1.0.0 and CI builds Reflection from its release commit `12364f9`.

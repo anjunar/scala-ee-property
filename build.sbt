@@ -28,11 +28,38 @@
 // The Scala Next axis (3.4, 22.5): SCALA_EE_SCALA_VERSION, read when the build is loaded, sets the Scala version of the
 // whole build, as in Scala EE Reflection. Default: 3.9.0 (LTS).
 
+import com.jsuereth.sbtpgp.PgpKeys.gpgCommand
+
 lazy val scalaV: String =
   sys.env.get("SCALA_EE_SCALA_VERSION").map(_.trim).filter(_.nonEmpty).getOrElse(ApiCheck.releaseScalaVersion)
 
-ThisBuild / organization := "com.anjunar"
-ThisBuild / version      := "0.1.0-SNAPSHOT"
+ThisBuild / organization         := "com.anjunar"
+ThisBuild / organizationName     := "Anjunar"
+ThisBuild / organizationHomepage := Some(uri("https://github.com/anjunar"))
+// The metadata of the published POMs (docs/release.md), as in Scala EE Reflection: the repository's address on GitHub,
+// its author, and the licence of the file LICENSE, MIT, the owner's choice for every member of the family (2026-12-05).
+// No e-mail address is published.
+ThisBuild / description   := "Scala EE Property: observable, mutable and bindable state for Scala 3, with property paths and a resolution engine."
+ThisBuild / homepage      := Some(uri("https://github.com/anjunar/scala-ee-property"))
+ThisBuild / scmInfo       := Some(ScmInfo(uri("https://github.com/anjunar/scala-ee-property"), "scm:git:https://github.com/anjunar/scala-ee-property.git"))
+ThisBuild / developers    := List(Developer("anjunar", "Patrick Bittner", "", uri("https://github.com/anjunar")))
+ThisBuild / licenses      := List(License.MIT)
+// Maven Central as in Scala EE Reflection: a release's `publishSigned` (`publishAllSigned` below) stages into
+// target/sona-staging, and scripts/publish-central.ps1 zips that bundle and uploads it through the Central Portal API with
+// the owner's credentials. Nothing here runs without the owner (docs/release.md).
+ThisBuild / pomIncludeRepository := { _ => false }
+ThisBuild / publishMavenStyle    := true
+ThisBuild / publishTo := {
+  if (isSnapshot.value) Some("central-snapshots" at "https://central.sonatype.com/repository/maven-snapshots/")
+  else localStaging.value
+}
+// Signing with the owner's GnuPG: GPG_COMMAND, else the Windows default installation, else gpg on the PATH.
+Global / gpgCommand := {
+  val windowsDefault = file("C:/Program Files/GnuPG/bin/gpg.exe")
+  sys.env.get("GPG_COMMAND")
+    .orElse(if (windowsDefault.exists()) Some(windowsDefault.getAbsolutePath) else None)
+    .getOrElse("gpg")
+}
 // Q-P48: from 1.0 on, binary and TASTy compatibility within a major version, checked by `apiCheck` against the last
 // release (SCALA_EE_API_BASELINE). The owner sets the version when releasing.
 ThisBuild / versionScheme := Some("early-semver")
@@ -110,9 +137,9 @@ lazy val testsMatrix = projectMatrix
 
 // The resolution engine (section 12, ADR-P10): the only module that knows both the core and Scala EE Reflection. It
 // consumes Reflection's published API (read-only, ~/.ivy2/local) on the JVM and on Scala.js (RR-P1); Reflection's plugin
-// is not enabled here, since the engine itself describes nothing. Reflection 1.0 (Q-P59): until it is on Maven Central,
-// its snapshot of the tag v1.0.0 from ~/.ivy2/local (E-P67).
-lazy val reflectionV = "1.0.0-SNAPSHOT"
+// is not enabled here, since the engine itself describes nothing. Reflection 1.0 (Q-P59): its release 1.0.0 (the tag
+// v1.0.0), from ~/.ivy2/local until the owner publishes it to Maven Central with the rest of the family.
+lazy val reflectionV = "1.0.0"
 
 // Canonical property paths (section 23, phase 6): PropertyPath, the selector macro and the capture protocol. They need
 // Scala EE Reflection's api (TypeToken) and nothing else, not the core (Q-P56, 23.2 rule 6), so that a consumer whose
@@ -341,6 +368,11 @@ lazy val benchmarksPaths = project
     reflectionInclude := Seq("com.anjunar.scalaee.property.bench.paths.model.**")
   )
 
+lazy val publishedProjects = Seq(
+  "scalaEeProperty", "scalaEePropertyJS", "scalaEePropertyPath", "scalaEePropertyPathJS",
+  "scalaEePropertyResolution", "scalaEePropertyResolutionJS"
+)
+
 lazy val root = project
   .in(file("."))
   .aggregate(core, coreJS, coreNative, tests, testsJS, path, pathJS, pathNative, resolution, resolutionJS, resolutionNative,
@@ -348,6 +380,10 @@ lazy val root = project
   .settings(
     name           := "scala-ee-property-root",
     publish / skip := true,
+    // 1.0 (Q-P60, docs/release.md): the published rows, the JVM and Scala.js rows of the core, the path artifact and
+    // the engine; the JavaFX bridge is released separately (Q-P66), the Scala Native rows are not published (Q-P57).
+    addCommandAlias("publishAllLocal", publishedProjects.map(_ + "/publishLocal").mkString(";", ";", "")),
+    addCommandAlias("publishAllSigned", publishedProjects.map(_ + "/publishSigned").mkString(";", ";", "")),
     // 22.4: the core's class files (JVM row) against the forbidden APIs.
     // The scanner's self-test first: the conformance program starts threads (Platform.scala), which must be found.
     Checks.forbiddenApiCheck := Def.uncached {

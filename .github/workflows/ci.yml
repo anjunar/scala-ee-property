@@ -5,12 +5,10 @@
 # Each check is one one-shot sbt invocation (`sbt --server -batch`, no thin client), so that a failing step names the
 # failing check. Modelled on Scala EE Reflection's own workflow; action versions as used there on 2026-12-01.
 #
-# Not yet run: the repository has no remote (the owner creates it). Scala EE Reflection is not published to a
-# repository a runner can reach, so the job builds it from source at REFLECTION_REF and publishes it into the runner's
-# own ~/.ivy2/local. REFLECTION_REF is Reflection 1.0 (Q-P59): the parent of the commit tagged v1.0.0, the same code
-# with the version 1.0.0-SNAPSHOT that build.sbt and project/plugins.sbt name; the local snapshot this project was
-# verified against has the same entries and, apart from line endings, the same sources (E-P67). Unverified
-# until the first run: the runners themselves. On Windows, Scala Native's clang must be newer than the runner's LLVM
+# Scala EE Reflection 1.0.0 is not on Maven Central until the owner publishes the Scala EE family together (once every
+# member is at 1.0), so the job builds it from source at REFLECTION_REF, the commit tagged v1.0.0 (version 1.0.0, as
+# build.sbt and project/plugins.sbt name it), and publishes it into the runner's own ~/.ivy2/local. Once it is on
+# Maven Central, the checkout and the publish step can go. On Windows, Scala Native's clang must be newer than the runner's LLVM
 # for the runner's Visual Studio headers; the step that upgrades it is Reflection's, at the same commit (phase 5
 # review, F5).
 name: CI
@@ -25,9 +23,9 @@ permissions:
 
 env:
   REFLECTION_REPOSITORY: anjunar/scala-ee-reflection
-  # Reflection's commit 67db965 (v1.0.0 with the version 1.0.0-SNAPSHOT), in full: actions/checkout treats anything
+  # Reflection's commit 12364f9 (the release commit, tagged v1.0.0), in full: actions/checkout treats anything
   # but 40 or 64 hex digits as a branch or tag name (phase 5 review, F2).
-  REFLECTION_REF: 67db965e9b51304f581d7c9968873d735a33877d
+  REFLECTION_REF: 12364f90d92deacef12fe160b3e96455904abdce
 
 jobs:
   checks:

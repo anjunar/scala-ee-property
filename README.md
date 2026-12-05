@@ -78,5 +78,7 @@ the thin client, run `sbt --client shutdown` before changing them.
 | Organisation, package | `com.anjunar`, `com.anjunar.scalaee.property` |
 | Artifacts | `scala-ee-property` (core), `scala-ee-property-resolution` (the resolution engine, on Scala EE Reflection), `scala-ee-property-path` (paths): all three from 1.0, on Scala EE Reflection 1.0. `scala-ee-property-javafx` (the JavaFX bridge, JVM): from its own first release (Q-P66) |
 | Toolchain | Scala 3.9.0 LTS, JDK 25, GraalVM 25.3, Scala.js 1.23, sbt 2.1 |
+| Licence | MIT ([LICENSE](LICENSE)), as every member of the Scala EE family |
+| Releasing | [`docs/release.md`](docs/release.md) |
 
 Sibling projects: [Scala EE Reflection](../scala-ee-reflection), [Scala EE CDI](../scala-ee-cdi).

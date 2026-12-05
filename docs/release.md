@@ -1,0 +1,66 @@
+# Releasing Scala EE Property
+
+For the owner: the steps that publish a release to Maven Central. They follow Scala EE Reflection's
+(`docs/guide/release.md` there) and the owner's other repositories under `com.anjunar`. Nothing in the build publishes
+by itself, and nothing here runs without the owner's credentials and key. No session signs, uploads, tags or pushes.
+
+The owner's plan (2026-12-05): the Scala EE family is published to Maven Central **together, once every member is at
+1.0**. Until then Reflection 1.0.0 comes from the local Ivy repository, and CI builds it from its release commit.
+
+## 1. What the build has
+
+| Item | Where |
+|---|---|
+| One version for every published artifact: a snapshot between releases; a release commit sets the release version and is tagged `v<version>`, the commit after it the next snapshot | `version.sbt` |
+| The published artifacts: the core (`scala-ee-property`), the path artifact (`scala-ee-property-path`) and the engine (`scala-ee-property-resolution`), each for the JVM and Scala.js; they ship together (Q-P60). The JavaFX bridge has its own first release (Q-P66); the Scala Native rows are not published (Q-P57) | `publishedProjects` in `build.sbt` |
+| One command for all of them | `publishAllLocal` (into the local Ivy repository) and `publishAllSigned` (signed, into `target/sona-staging`) |
+| POM metadata: description, home page, SCM (`https://github.com/anjunar/scala-ee-property`), developer (`anjunar`, no e-mail address), licence MIT, `versionScheme := "early-semver"`, no repositories | `build.sbt`, `ThisBuild / ...` |
+| The licence: MIT, the owner's choice for every member of the family (2026-12-05) | `LICENSE`, `ThisBuild / licenses` |
+| Signing: `sbt-pgp` 2.4.0 with the GnuPG of `GPG_COMMAND`, else `C:/Program Files/GnuPG/bin/gpg.exe`, else `gpg` | `project/plugins.sbt`, `build.sbt` |
+| Staging: `publishTo` is sbt's `localStaging` (`target/sona-staging`) for releases, Central's snapshot repository for snapshots | `build.sbt` |
+| The upload: zips `target/sona-staging`, uploads it to the Central Portal API, waits for its state; refuses snapshots and a checkout other than the clean tag `v<version>` | `scripts/publish-central.ps1`, ported from Reflection |
+| The API check against a release: `SCALA_EE_API_BASELINE=<release>` makes `apiCheck` compare the core, the path artifact and the engine with it (Q-P48) | `project/ApiCheck.scala`, `.github/workflows/ci.yml` |
+
+What the owner already has for Reflection serves here as well: the verified namespace `com.anjunar` in the Central
+Portal, the Portal user token (`SONATYPE_CENTRAL_USERNAME` and `SONATYPE_CENTRAL_PASSWORD`, or
+`~/.sbt/sonatype_central_credentials`; never committed, the repository is public) and the GPG key.
+
+## 2. Before the release
+
+1. Reflection 1.0.0 on Maven Central (published by the owner with the rest of the family). Once it is there, the CI
+   workflow's checkout of Reflection and its publish step can go: Coursier resolves 1.0.0 from Central.
+2. The full verification green with Scala 3.9.0 and 3.10.1 (the README's list of checks) and CI green.
+
+## 3. Releasing 1.0.0
+
+**The release commit**, on `master`, when the owner asks for it:
+
+1. `version.sbt`: `ThisBuild / version := "1.0.0"`; `CHANGELOG.md`'s heading `1.0.0` with the date.
+2. Commit as "Release 1.0.0" and tag that commit `v1.0.0` (annotated).
+3. The next commit sets `version.sbt` to the next snapshot (`1.0.1-SNAPSHOT` or `1.1.0-SNAPSHOT`) and
+   `SCALA_EE_API_BASELINE` in the workflow to `1.0.0`, which puts the API freeze in force for all three artifacts.
+
+**Publishing** (the owner), from PowerShell and a clean checkout of the tag:
+
+```powershell
+git checkout v1.0.0
+```
+
+```powershell
+sbt --server -batch "clean; publishAllSigned"
+```
+
+Inspect `target/sona-staging` (every artifact with `.jar`, `-sources.jar`, `-javadoc.jar`, `.pom` and an `.asc` per
+file; the POM with licence, SCM and developer), then
+
+```powershell
+pwsh -File scripts/publish-central.ps1 -SkipPublishSigned -PublishingType USER_MANAGED
+```
+
+and publish the deployment in the Portal's web interface. Central may stay in PUBLISHING longer than the script polls;
+a timeout is not a failed release, so check the deployment's state and never upload twice.
+
+## 4. Later releases
+
+Patch or minor: the same steps; `apiCheck` must pass against the last release, or the release is a major one (Q-P48).
+`CHANGELOG.md` gets a section per release before the tag.
