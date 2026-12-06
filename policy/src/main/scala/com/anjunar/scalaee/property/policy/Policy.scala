@@ -24,6 +24,12 @@ final class Policy[C, K] private[policy] (private[policy] val compiled: Compiled
     */
   def coverage(classes: Iterable[ClassDescriptor[?]]): Seq[Uncovered] = compiled.coverage(classes)
 
+  /** The resolver the policy was built with: every path of the policy is a property of its model. A consumer that
+    * binds the policy to its own paths, such as the mapper's bridge, checks at startup that it uses the same one
+    * (XR-PP1 point 7, F13).
+    */
+  def resolver: PropertyResolver = compiled.resolver
+
   /** The reference interpreter (9.5): whether `condition` holds on `root`, an object in memory of the condition's root
     * type, with `sharings` as the store's answers by owner and setting. It defines what each node means; an adapter's
     * translation must select the same rows. It reads owner paths as the decisions do: stored values, `Option` looked
