@@ -1,0 +1,40 @@
+rows 0 to 3 read no fact: these sessions have a store and have loaded nothing
+0  bob, ann's info not yet constructed -> false
+     read: no, rule managed(firstName); managed(firstName): no (the object does not exist before the call; the fact is not read)
+0  bob, ann's info new and constructed -> false
+     read: no, rule managed(firstName); managed(firstName): no (the object does not exist before the call; the fact is not read)
+1  bob, ann's info as a root without owner -> false
+     read: no, rule managed(firstName); managed(firstName): no (the object has no owner)
+2  ann, her own birth date, shared with nobody -> true
+     read: yes, rule managed(birthDate); managed(birthDate): yes (the caller is the owner)
+3  anonymous, ann's last name, shared with everyone -> false
+     read: no, rule managed(lastName); managed(lastName): no (an anonymous caller, and the setting is not public)
+loader calls so far: 0
+a decision that needs a fact nobody loaded fails (OnMissing.Fail):
+   bob, ann's first name threw FactNotLoaded: [scala-ee-property-policy] UserInfo.firstName (reading) needs the fact sharing for SharingKey(00000000-0000-0000-0000-000000000001,firstName), which is not loaded; prepare or load it before deciding (7.3)
+     read: open, rule managed(firstName); managed(firstName): open (the fact sharing is not loaded for SharingKey(00000000-0000-0000-0000-000000000001,firstName))
+rows 4 and 5, each session prepared on ann:
+4  bob, ann's street, not decided, private -> false
+     read: no, rule managed(street); managed(street): no (the owner has not decided; the default is private)
+4  bob, ann's nickName, not decided, public -> true
+     read: yes, rule managed(nickName, public); managed(nickName, public): yes (the owner has not decided; the default is public)
+4  anonymous, ann's nickName, not decided, public -> true
+     read: yes, rule managed(nickName, public); managed(nickName, public): yes (the owner has not decided; the default is public)
+5  bob, ann's first name, shared with bob -> true
+     read: yes, rule managed(firstName); managed(firstName): yes (shared with this caller)
+5  carl, ann's first name, shared with bob -> false
+     read: no, rule managed(firstName); managed(firstName): no (not shared with this caller)
+5  carl, ann's last name, shared with everyone -> true
+     read: yes, rule managed(lastName); managed(lastName): yes (shared with everyone)
+5  bob, ann's image, public, shared with nobody -> false
+     read: no, rule managed(image, public); managed(image, public): no (not shared with this caller)
+5  anonymous, ann's image, public, shared with nobody -> false
+     read: no, rule managed(image, public); managed(image, public): no (not shared with this caller)
+3  anonymous, ann's last name: everyone means every caller with a principal -> false
+     read: no, rule managed(lastName); managed(lastName): no (an anonymous caller, and the setting is not public)
+loader calls: 3, one per prepare
+beside ManagedRule.isVisible, written down from its source (anjunar-stack 38b80ce8):
+  160 cases (an object or none, 4 callers, an owner or none, a public and a private setting, 5 stored rows): 160 agree
+  the fact was read in 25 cases, in 160 of 160 exactly where isVisible reaches its stored row
+ok   every case agrees with isVisible
+ok   the fact is read exactly where isVisible reads the stored row

@@ -156,3 +156,16 @@ final class Audio extends AbstractEntity:
 final class VideoAsset extends AbstractEntity:
   val name       = Property("")
   val visibility = Property[String](null)
+
+/** The blog's row class (PP2, 8.1): no entity, owned by its author, and it shows his `nickName` under the user's own
+  * setting, as `BlogPostAuthorSummary` does in the application.
+  */
+final class AuthorSummary(val authorId: UUID):
+  val nickName = Property("")
+
+/** A class whose rules read facts of the application's own (PP2, 7.1): read by the writer's friends, the title written by
+  * his editors.
+  */
+final class Diary(val writerId: UUID):
+  val title = Property("")
+  val text  = Property("")

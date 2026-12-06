@@ -1,0 +1,39 @@
+a page of ann, bob and carl (ann is managed by bob, bob by carl), walked after prepare:
+  bob: 1 call, 16 questions: ann.birthDate, ann.country, ann.firstName, ann.image, ann.lastName, ann.nickName, ann.street, ann.zipCode, carl.birthDate, carl.country, carl.firstName, carl.image, carl.lastName, carl.nickName, carl.street, carl.zipCode
+  ann: 1 call, 16 questions: bob.birthDate, bob.country, bob.firstName, bob.image, bob.lastName, bob.nickName, bob.street, bob.zipCode, carl.birthDate, carl.country, carl.firstName, carl.image, carl.lastName, carl.nickName, carl.street, carl.zipCode
+  anonymous: 1 call, 6 questions: ann.image, ann.nickName, bob.image, bob.nickName, carl.image, carl.nickName
+  admin: 1 call, 24 questions: ann.birthDate, ann.country, ann.firstName, ann.image, ann.lastName, ann.nickName, ann.street, ann.zipCode, bob.birthDate, bob.country, bob.firstName, bob.image, bob.lastName, bob.nickName, bob.street, bob.zipCode, carl.birthDate, carl.country, carl.firstName, carl.image, carl.lastName, carl.nickName, carl.street, carl.zipCode
+  what bob sees of ann: {nickName:"ann",info:{firstName:"Ann",lastName:"Lee"},address:{id:null,version:0,created:"",modified:"",links:[]},manager:{nickName:"bob",image:"",info:{firstName:"Bob",lastName:"Kay",birthDate:"1975-06-07",id:null},address:{street:"Bob Street 1",zipCode:"12345",country:"DE",id:null,version:0,created:"",modified:"",links:[]},manager:{nickName:"carl",image:"",info:{},address:{id:null,version:0,created:"",modified:"",links:[]},manager:null,tags:[],stamp:"stamp-carl",score:1,handle:"user",id:carl,version:1,created:"2026-01-01",modified:"",links:[]},tags:[],emails:[{value:"bob@example.org",id:null,version:0,created:"",modified:"",links:[]}],stamp:"stamp-bob",score:1,handle:"user",id:bob,version:1,created:"2026-01-01",modified:"",links:[]},tags:[{label:"editor",id:null,version:0,created:"",modified:"",links:[]}],stamp:"stamp-ann",score:1,handle:"user",id:ann,version:1,created:"2026-01-01",modified:"",links:[]}
+  a second prepare of the page: 1 call
+  then dave: 2 calls, questions dave.birthDate, dave.country, dave.firstName, dave.image, dave.lastName, dave.nickName, dave.street, dave.zipCode
+within bounds (7.2):
+  bob, Bounds(User.nickName, User.info.firstName): 1 call, questions ann.firstName, ann.nickName
+    {nickName:"ann",info:{firstName:"Ann"}}
+  ann, Bounds(User.manager.address): 1 call, questions bob.country, bob.street, bob.zipCode
+    {manager:{address:{street:"Bob Street 1",id:null,version:0,created:"",modified:"",links:[]}}}
+  bob, Bounds(User.emails[*].value, User.tags[*].label): 0 calls, questions none
+    {tags:[{label:"editor"}]}
+  bob, Bounds(): 0 calls, questions none
+    {}
+an object reached under two owners is prepared for both (5.5, F3):
+  carl, ann's and bob's shared address: 1 call, questions ann.country, ann.street, ann.zipCode, bob.country, bob.street, bob.zipCode
+    under ann {address:{id:null,version:0,created:"",modified:"",links:[]}}; under bob {address:{street:"Shared Street 2",id:null,version:0,created:"",modified:"",links:[]}}
+references (5.8):
+  anonymous, Bounds(Post.author.get.nickName): 1 call, questions bob.nickName
+    {author:ref{nickName:"bob"}}
+  anonymous, Bounds(Post.author.get.nickName): 0 calls, questions none
+    {author:ref(not loaded)}
+  anonymous, Bounds(Post.author): 1 call, questions bob.image, bob.nickName, carl.image, carl.nickName
+    {author:ref{nickName:"bob",image:"",info:{},address:{id:null,version:0,created:"",modified:"",links:[]},manager:{nickName:"carl",image:"",info:{},address:{id:null,version:0,created:"",modified:"",links:[]},manager:null,tags:[],stamp:"stamp-carl",score:1,handle:"user",id:carl,version:1,created:"2026-01-01",modified:"",links:[]},tags:[],stamp:"stamp-bob",score:1,handle:"user",id:bob,version:1,created:"2026-01-01",modified:"",links:[]}}
+the owner of a root without one of its own (5.5):
+  bob, Bounds.everything: 1 call, questions ann.birthDate, ann.firstName, ann.lastName
+    {firstName:"Ann",lastName:"Lee"}
+  bob, Bounds.everything: 0 calls, questions none
+    {}
+a merge (Mode.Input) and objects created by the call:
+  ann's diary for carl: friends 1, editors 1 call; carl writes its title true
+  a diary of ann's that the call creates: 0 further loader calls; carl writes its title false, ann does true
+what prepare refuses:
+  a session without a loader threw IllegalStateException: [scala-ee-property-policy] the session has no loader for the fact sharing, which 16 open questions ask; give it one with using (7.1)
+  a loader that answers through a Future threw IllegalStateException: [scala-ee-property-policy] the loader of the fact sharing answers through a Future; use prepareAsync or loadAsync (7.4)
+  nothing, an empty page and a value that is not described -> nothing to load

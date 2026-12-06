@@ -9,17 +9,19 @@ import com.anjunar.scalaee.property.policy.tests.model.*
 import com.anjunar.scalaee.property.resolution.{LogicalProperty, PropertyModel, PropertyResolver}
 import com.anjunar.scalaee.reflection.TypeToken
 
-/** B-PP1 and B-PP2 (docs/policy/ARCHITECTURE.md 15): a decision allocates nothing, whatever its rule reads (the caller,
-  * the owner, the state, the object); entering an object of a class marked shareable allocates nothing, entering any
-  * other one object, the containment check included. Measured with the allocation counter of the running thread
-  * (`com.sun.management.ThreadMXBean`, test code only); `main` runs in a second JVM with `-Xint` too, so that the result
-  * does not depend on the JIT removing allocations. The times are information (B-PP1).
+/** B-PP1, B-PP2 and B-PP4 (docs/policy/ARCHITECTURE.md 15): a decision allocates nothing, whatever its rule reads (the
+  * caller, the owner, the state, the object, a loaded sharing); entering an object of a class marked shareable allocates
+  * nothing, entering any other one object, the containment check included. Measured with the allocation counter of the
+  * running thread (`com.sun.management.ThreadMXBean`, test code only); `main` runs in a second JVM with `-Xint` too, so
+  * that the result does not depend on the JIT removing allocations. The times are information (B-PP1); B-PP4 compares
+  * two times of the same page.
   */
 object PolicyAllocationProbe:
   private val threads = ManagementFactory.getThreadMXBean.asInstanceOf[com.sun.management.ThreadMXBean]
 
   private val resolver = PropertyResolver()
   private val policy   = Policy.build(resolver, Access, TestReferences)(Sections.all*)
+  private val managedPolicy = Policy.build(resolver, Access, TestReferences)(ManagedSections.all*)
 
   private def model[T](using TypeToken[T]): PropertyModel[T]               = resolver.resolve[T]
   private def prop[T](name: String)(using TypeToken[T]): LogicalProperty[T] = model[T].property(name).get
@@ -63,16 +65,82 @@ object PolicyAllocationProbe:
       if (if write then d.mayWrite(p) else d.mayRead(p)) then 1 else 0
     }
 
+  /** Decisions of `managed` with the sharing loaded (B-PP1, A-PP4): the rows 2 to 5 of 8.2, public and private settings,
+    * on decisions entered once.
+    */
+  def managed(warmUp: Int, n: Int): Result =
+    val (ann, _, _) = graph()
+    def prepared(c: Caller): PolicySession =
+      val s = managedPolicy.session(c).using(Access.sharing, MemoryStore(ManagedScenarios.sharings))
+      s.prepare(ann)
+      s
+    val forBob  = prepared(asBob)
+    val forAnn  = prepared(asAnn)
+    val forAnon = prepared(anonymous)
+    def info(s: PolicySession)    = s.on(ann).nested(prop[User]("info"), ann.info.get, model[UserInfo], State.Existing)
+    def address(s: PolicySession) = s.on(ann).nested(prop[User]("address"), ann.address.get, model[Address], State.Existing)
+    val asks: Array[(ObjectDecisions, LogicalProperty[?])] = Array(
+      (info(forBob), prop[UserInfo]("firstName")),  // 5: shared with bob
+      (info(forBob), prop[UserInfo]("lastName")),   // 5: shared with everyone
+      (info(forBob), prop[UserInfo]("birthDate")),  // 5: shared with nobody
+      (address(forBob), prop[Address]("street")),   // 4: not decided, private
+      (forBob.on(ann), prop[User]("nickName")),     // 4: not decided, public
+      (info(forAnn), prop[UserInfo]("birthDate")),  // 2: the owner
+      (info(forAnon), prop[UserInfo]("firstName")), // 3: anonymous, private
+      (forAnon.on(ann), prop[User]("image"))        // 5: anonymous, public, shared with nobody
+    )
+    measure(warmUp, n) { i =>
+      val (d, p) = asks(i % asks.length)
+      if d.mayRead(p) then 1 else 0
+    }
+
+  /** A decision of an `asks` with its fact loaded: information, not a budget. The rule hands the application's functions
+    * an `Asked`, and the functions return an `Option` (7.1).
+    */
+  def asked(warmUp: Int, n: Int): Result =
+    val diary = Diary(annId)
+    val s     = managedPolicy.session(asBob).using(Facts.friends, MemoryFacts(Map(annId -> Set(bobId))))
+    s.prepare(diary)
+    val d     = s.on(diary)
+    val title = prop[Diary]("title")
+    measure(warmUp, n)(_ => if d.mayRead(title) then 1 else 0)
+
+  /** B-PP4: `prepare` of a page of `size` users, each with info, address and e-mail, in a session of its own, against the
+    * walk that decides and renders the same page after it (`BoundedViewer`, the stand-in for the mapper's `write`). Medians
+    * in nanoseconds per page over the rounds after the first half.
+    */
+  def prepareAgainstWalk(size: Int, rounds: Int): (Long, Long) =
+    val page = (1 to size).map(i => user(uuid(2000L + i), s"u$i", "First", "Last", "2000-01-01"))
+    val data = page.flatMap(u => Seq(SharingKey(u.id.get, "firstName") -> Sharing(false, Set(bobId)),
+      SharingKey(u.id.get, "street") -> Sharing(true, Set.empty[java.util.UUID]))).toMap
+    val viewer   = BoundedViewer(resolver, TestReferences)
+    val prepares = new Array[Long](rounds)
+    val walks    = new Array[Long](rounds)
+    var sink     = 0
+    for r <- 0 until rounds do
+      val s  = managedPolicy.session(asBob).using(Access.sharing, MemoryStore(data))
+      val t0 = System.nanoTime()
+      s.prepare(page)
+      val t1 = System.nanoTime()
+      page.foreach(u => sink += viewer.view(s, u, Bounds.everything).length)
+      val t2 = System.nanoTime()
+      prepares(r) = t1 - t0
+      walks(r) = t2 - t1
+    if sink == 42 then println("unlikely")
+    def median(a: Array[Long]): Long = a.drop(rounds / 2).sorted.apply((rounds - rounds / 2) / 2)
+    (median(prepares), median(walks))
+
   /** Entering a nested object: a tag (shareable), a user's info (inherits its owner through a scalar holder) and a
     * user's e-mail (inherits it through a list of up to 16 elements).
     */
   def entering(kind: String, warmUp: Int, n: Int): Result =
     val (ann, _, _) = graph()
     val onAnn       = policy.session(asAnn).on(ann)
-    val (p, value, m): (LogicalProperty[?], AnyRef, PropertyModel[?]) = kind match
+    val chosen: (LogicalProperty[?], AnyRef, PropertyModel[?]) = kind match
       case "shared" => (prop[User]("tags"), ann.tags(0), model[Tag])
       case "info"   => (prop[User]("info"), ann.info.get, model[UserInfo])
       case "email"  => (prop[User]("emails"), ann.emails(0), model[EMail])
+    val (p, value, m) = chosen
     val first = m.properties.head
     measure(warmUp, n)(_ => if onAnn.nested(p, value, m, State.Existing).mayRead(first) then 1 else 0)
 
@@ -91,6 +159,8 @@ object PolicyAllocationProbe:
   def main(args: Array[String]): Unit =
     val n = args.headOption.map(_.toInt).getOrElse(100000)
     println(s"decisions ${decisions(1000, n).bytes}")
+    println(s"managed ${managed(1000, n).bytes}")
+    println(s"asks ${asked(1000, n).bytes}")
     println(s"shared ${entering("shared", 1000, n).bytes}")
     println(s"info ${entering("info", 1000, n).bytes}")
     println(s"email ${entering("email", 1000, n).bytes}")
@@ -105,6 +175,21 @@ class PolicyAllocationSuite extends munit.FunSuite:
     val r = decisions(300000, 1000000)
     println(s"[policy] B-PP1: 1,000,000 decisions: ${show(r)}")
     assert(r.bytes < 1000, s"${r.bytes} bytes over 1,000,000 decisions")
+  }
+
+  test("B-PP1: a decision of managed with its sharing loaded allocates nothing (A-PP4); an asks for information") {
+    val r = managed(300000, 1000000)
+    println(s"[policy] B-PP1, managed: 1,000,000 decisions of the rows 2 to 5: ${show(r)}")
+    assert(r.bytes < 1000, s"${r.bytes} bytes over 1,000,000 decisions of managed")
+    val a = asked(300000, 1000000)
+    println(s"[policy] an asks with its fact loaded (information): 1,000,000 decisions: ${show(a)}, ${a.bytes / a.operations} bytes each")
+  }
+
+  test("B-PP4: prepare of a page of 50 users is cheaper than the walk that decides and renders the page") {
+    val (prepare, walk) = prepareAgainstWalk(50, 600)
+    println(f"[policy] B-PP4: 50 users with info, address and e-mail, median of 300 rounds: prepare ${prepare / 1000.0}%.1f us, " +
+      f"the walk ${walk / 1000.0}%.1f us, ratio ${prepare.toDouble / walk}%.2f")
+    assert(prepare < walk, s"prepare $prepare ns, the walk $walk ns")
   }
 
   test("B-PP2: entering an object of a shareable class allocates nothing, any other one object") {
@@ -132,6 +217,7 @@ class PolicyAllocationSuite extends munit.FunSuite:
       case _                                  => None).toMap
     println(s"[policy] -Xint, bytes over 20,000 operations: $values")
     assertEquals(values.get("decisions"), Some(0L), out)
+    assertEquals(values.get("managed"), Some(0L), out)
     assertEquals(values.get("shared"), Some(0L), out)
     assert(values("object") > 0, out)
     assertEquals(values.get("info"), values.get("object"), out)

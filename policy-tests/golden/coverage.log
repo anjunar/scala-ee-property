@@ -1,3 +1,5 @@
-22 described classes of the model; outside the policy:
+24 described classes of the model; outside the policy:
+  AuthorSummary: AuthorSummary has no rules: neither it nor a base type has a section (5.7)
   Box: Box has no rules: neither it nor a base type has a section (5.7)
+  Diary: Diary has no rules: neither it nor a base type has a section (5.7)
   Ref: Ref has no rules: neither it nor a base type has a section (5.7)

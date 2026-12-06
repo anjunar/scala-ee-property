@@ -24,7 +24,7 @@
 //   javafxCheck         24.7, criterion (2): the bridge's conformance program on the JVM and as a native image, compared
 //   policyForbiddenApiCheck  policy 3 (Q-PP1): the Property Policy against 22.4; Reflection's api only, no Jakarta, no
 //                       framework above it
-//   policyCheck         policy 18 (PP1): the policy's conformance program on the JVM, Node.js and as a native image, compared
+//   policyCheck         policy 18 (PP1, PP2): the policy's conformance program on the JVM, Node.js and as a native image, compared
 //   apiCheck            phase 5: MiMa and TASTy-MiMa (project/ApiCheck.scala); SCALA_EE_API_BASELINE names the published
 //                       release to compare with (unset before 1.0)
 //
@@ -272,7 +272,7 @@ lazy val policyMatrix = projectMatrix
   .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmSettings)
   .jsPlatform(scalaVersions = Seq(scalaV), settings = jsSettings)
 
-// The policy's tests (PP1): a domain model modelled on the application's, compiled with Reflection's plugin as an
+// The policy's tests (PP1, PP2): a domain model modelled on the application's, compiled with Reflection's plugin as an
 // application is; the conformance program `policy.tests.Main` (golden files in policy-tests/golden/) and MUnit suites.
 // The JVM suites compile negative cases with the compiler itself (the capture protocol's rejections, 18.4).
 // B-PP6 (docs/policy/ARCHITECTURE.md 15): Policy.build for a policy of the application's size, cold and warm; model and
@@ -554,7 +554,7 @@ lazy val root = project
     // SPI and internals not; nothing of the core's internals, of Jakarta or of the frameworks above the policy (Q-PP1).
     Checks.policyForbiddenApiCheck := Def.uncached {
       val _   = (policy / Compile / compile).value
-      val out = (ThisBuild / baseDirectory).value / "target" / "policy-pp1"
+      val out = (ThisBuild / baseDirectory).value / "target" / "policy"
       val extra =
         Seq("spi", "internal", "intercept").map(p =>
           s"com/anjunar/scalaee/reflection/$p/" -> "Reflection's SPI or internals: the policy uses Reflection's api only (3)") ++
@@ -570,7 +570,7 @@ lazy val root = project
         exempt = Set("com/anjunar/scalaee/reflection/"), extra = extra)
       ()
     },
-    // Phase PP1 (docs/policy/ARCHITECTURE.md 18): the policy's conformance program on the JVM, Node.js (fastLinkJS,
+    // Phases PP1 and PP2 (docs/policy/ARCHITECTURE.md 18): the policy's conformance program on the JVM, Node.js (fastLinkJS,
     // fullLinkJS) and as a native image; every log compared with policy-tests/golden/.
     Checks.policyCheck := Def.uncached {
       val conv    = fileConverter.value
@@ -585,9 +585,9 @@ lazy val root = project
         Seq("js-fastLinkJS" -> fastDir / "main.js", "js-fullLinkJS" -> fullDir / "main.js"),
         sys.env.get("SCALA_EE_SKIP_NATIVE_IMAGE").isEmpty,
         (ThisBuild / baseDirectory).value / "policy-tests" / "golden",
-        (ThisBuild / baseDirectory).value / "target" / "policy-pp1" / "conformance",
+        (ThisBuild / baseDirectory).value / "target" / "policy" / "conformance",
         streams.value.log,
-        title = "Policy conformance check (docs/policy/ARCHITECTURE.md 18, phase PP1): one program, its log per scenario compared with policy-tests/golden/"
+        title = "Policy conformance check (docs/policy/ARCHITECTURE.md 18, phases PP1 and PP2): one program, its log per scenario compared with policy-tests/golden/"
       )
     },
     // Phase 6c, criterion (9): the pilots' program linked with Scala Native, run and compared with pilots/golden/.

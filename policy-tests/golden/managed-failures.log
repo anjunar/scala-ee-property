@@ -1,0 +1,10 @@
+two settings with one name:
+  2 settings are named nickName (Managed(nickName, public) in rules[User], Managed(nickName, public) in rules[AuthorSummary]); a setting is declared once, as a value, and named in the grants that use it, since its name is stored data (8.1, R-PP11)
+two facts with one name:
+  2 facts are named friends (rules[Diary]; rules[Diary]); a fact is declared once, and its name identifies it in messages (7.1)
+a setting named with another vocabulary object:
+  rules[AuthorSummary]: managed(nickName, public) is a rule of another vocabulary object, whose fact sharing the session of this policy never loads; name the setting with the managed of the vocabulary object the policy is built with (8.1, F21)
+one setting in two classes, one fact in two rules: built
+a setting without a name threw IllegalArgumentException: requirement failed: [scala-ee-property-policy] a managed setting needs a name
+a fact without a name threw IllegalArgumentException: requirement failed: [scala-ee-property-policy] a fact needs a name
+a loader for a fact no rule reads -> true

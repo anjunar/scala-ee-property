@@ -62,6 +62,26 @@ trait PolicyDsl[C, K]:
     require(name.nonEmpty, "[scala-ee-property-policy] a test rule needs a name")
     new Rule.Test[C, E](name, test, entity.tpe)
 
+  /** The owners' sharings (8.1): the data `managed` reads, one fact per vocabulary. Its loader is the store's (8.3):
+    * `policy.session(caller).using(Access.sharing, store)`.
+    */
+  final val sharing: Fact[SharingKey[K], Sharing[K]] = Fact("sharing")
+
+  /** The owner's sharing of `setting` admits the caller (8.2): no on an object that does not exist before the call (new,
+    * or not yet constructed) and on one without an owner; yes for the owner, without reading the fact; no for an anonymous caller where the setting is not
+    * public; otherwise the stored sharing decides, or the setting's default where the owner has not decided.
+    */
+  final def managed(setting: Managed): Rule[C] = new Rule.OnSetting(setting, sharing)
+
+  /** A rule on a fact of the application's own (7.1): `question` says what it asks, from the caller, the owner, the
+    * object and the property's name, and `decide` what the answer means; a question without data is `None`, and so is
+    * the answer where `question` asks nothing. It is no on an object that does not exist before the call, new or not
+    * yet constructed, without calling either function: its owner may come from the document (5.2, 7.2). Both functions must be pure and must not load (14.2).
+    */
+  final def asks[Q, A](fact: Fact[Q, A])(question: Asked[C, K] => Option[Q])(decide: (Asked[C, K], Option[A]) => Boolean): Rule[C] =
+    new Rule.Asks[C](fact, question.asInstanceOf[Asked[C, ?] => Option[Any]],
+      decide.asInstanceOf[(Asked[C, ?], Option[Any]) => Boolean])
+
   // ---------------------------------------------------------------------------------------------------------------
   // Sections and grants (5.3)
 

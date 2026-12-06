@@ -1,0 +1,76 @@
+ann describes herself:
+  nickName: read true, write true, setting nickName of ann
+  image: read true, write true, setting image of ann
+  password: read false, write true
+  info: read true, write true
+  address: read true, write true
+  manager: read true, write true
+  tags: read true, write true
+  emails: read true, write false
+  roles: read false, write false
+  locked: read false, write false
+  stamp: read true, write false
+  score: read true, write false
+  handle: read true, write false
+  id: read true, write false
+  version: read true, write false
+  created: read true, write false
+  modified: read true, write false
+  links: read true, write false
+  tenant: read false, write false
+bob describes ann:
+  nickName: read true, write false
+  image: read false, write false
+  password: read false, write false
+  info: read true, write false
+  address: read true, write false
+  manager: read true, write false
+  tags: read true, write false
+  emails: read false, write false
+  roles: read false, write false
+  locked: read false, write false
+  stamp: read true, write false
+  score: read true, write false
+  handle: read true, write false
+  id: read true, write false
+  version: read true, write false
+  created: read true, write false
+  modified: read true, write false
+  links: read true, write false
+  tenant: read false, write false
+ann describes her info, entered with her as owner:
+  firstName: read true, write true, setting firstName of ann
+  lastName: read true, write true, setting lastName of ann
+  birthDate: read true, write true, setting birthDate of ann
+  id: read true, write false
+  version: read false, write false
+  created: read false, write false
+  modified: read false, write false
+  links: read false, write false
+  tenant: read false, write false
+ann describes her info as a root without owner:
+  firstName: read false, write false
+  lastName: read false, write false
+  birthDate: read false, write false
+  id: read false, write false
+  version: read false, write false
+  created: read false, write false
+  modified: read false, write false
+  links: read false, write false
+  tenant: read false, write false
+ann describes a summary of hers (the user's setting nickName, 8.1):
+  authorId: read true, write false
+  nickName: read true, write false, setting nickName of ann
+ann describes a new info of hers:
+  firstName: read false, write true, setting firstName of ann
+  lastName: read false, write true, setting lastName of ann
+  birthDate: read false, write true, setting birthDate of ann
+  id: read true, write false
+  version: read false, write false
+  created: read false, write false
+  modified: read false, write false
+  links: read false, write false
+  tenant: read false, write false
+ok   every description agrees with mayRead and mayWrite
+callers offered a setting of ann's user, info, address or summary: ann
+ok   a setting is offered to its owner and nobody else

@@ -1,0 +1,27 @@
+bob reads ann's diary title: true
+the rule was asked with: caller bob, principal Some(bob), owner Some(ann), the diary itself true, property title
+no data is not the same as not loaded (7.1):
+  bob reads dave's diary title, not loaded threw FactNotLoaded: [scala-ee-property-policy] Diary.title (reading) needs the fact friends for 00000000-0000-0000-0000-000000000004, which is not loaded; prepare or load it before deciding (7.3)
+  loaded, no data: the rule receives None -> false
+  a diary without writer: the rule asks nothing and reads no fact -> false
+  a new diary of ann's: no, without asking (5.2) -> false
+what a decision does that needs a fact nobody loaded (7.3):
+  Fail: bob reads ann's diary title threw FactNotLoaded: [scala-ee-property-policy] Diary.title (reading) needs the fact friends for 00000000-0000-0000-0000-000000000001, which is not loaded; prepare or load it before deciding (7.3)
+  Deny: bob reads ann's title false, her text false; misses 2
+  Load: bob reads ann's title true, her text true; loader calls 1, with 1 question
+  Load with a loader that answers through a Future threw FactNotLoaded: [scala-ee-property-policy] Diary.title (reading) needs the fact friends for 00000000-0000-0000-0000-000000000001, which is not loaded; prepare or load it before deciding (7.3); OnMissing.Load loads through a FactLoader, and the session has none for it
+  Load without a loader threw FactNotLoaded: [scala-ee-property-policy] Diary.title (reading) needs the fact friends for 00000000-0000-0000-0000-000000000001, which is not loaded; prepare or load it before deciding (7.3); OnMissing.Load loads through a FactLoader, and the session has none for it
+forget, for a request that changes what a fact says and decides again (8.3):
+  bob reads ann's title: true
+  ann unfriends bob; without forget the session keeps what it loaded: true
+  after forget threw FactNotLoaded: [scala-ee-property-policy] Diary.title (reading) needs the fact friends for 00000000-0000-0000-0000-000000000001, which is not loaded; prepare or load it before deciding (7.3)
+  loaded again: false
+prepare is incremental (7.2):
+  three diaries: 1 call, questions ann, dave
+  two of them again: 1 call
+  with carl's: 2 calls, questions carl
+  load of what is loaded: 2 calls
+the mode says which rules a walk collects for (7.2):
+  Mode.Read: friends 1 call(s), editors 0 call(s); carl reads the title false
+  Mode.Write: friends 0 call(s), editors 1 call(s); carl, her editor, writes the title true and not the text false
+  Mode.Input: friends 1 call(s), editors 1 call(s); reads false, writes true

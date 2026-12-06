@@ -1,5 +1,7 @@
 package com.anjunar.scalaee.property.policy
 
+import scala.concurrent.Future
+
 import com.anjunar.scalaee.property.path.PropertyPath
 import com.anjunar.scalaee.property.policy.internal.{Builder, Compiled, SessionImpl}
 import com.anjunar.scalaee.property.resolution.{LogicalProperty, PropertyModel, PropertyResolver}
@@ -52,6 +54,53 @@ trait PolicySession:
     */
   def explain(decisions: ObjectDecisions, property: LogicalProperty[?]): String
 
+  /** Gives the session the loader of `fact` (7.1), usually bound to the request's database session; returns the session,
+    * so that `policy.session(caller).using(Access.sharing, store)` reads as one expression. A fact no rule of the policy
+    * reads is accepted and never loaded.
+    */
+  def using[Q, A](fact: Fact[Q, A], loader: FactLoader[Q, A]): PolicySession
+
+  /** As `using`, with a loader that answers through a `Future`: for `prepareAsync` and `loadAsync` (7.4). */
+  def using[Q, A](fact: Fact[Q, A], loader: AsyncFactLoader[Q, A]): PolicySession
+
+  /** What a decision does that needs a fact nobody loaded (7.3); `OnMissing.Fail` until it is set. Returns the session. */
+  def onMissing(mode: OnMissing): PolicySession
+
+  /** Collects and loads what deciding on `root` will ask (7.2): one walk beside the engine's models, within `within`,
+    * through the properties whose rules for `mode` are yes or open, then one loader call per fact with open questions
+    * (B-PP3). `root` is an object, or a collection or array of them (a page); each is entered as `on` enters it, with
+    * `state` and `owner`. An object already visited with the same owner and state is skipped; one reached under
+    * another owner is walked again (5.5, F3). A second `prepare` loads only what is still open. It decides nothing.
+    * Every loader it calls must be a `FactLoader`.
+    */
+  def prepare(root: Any, within: Bounds = Bounds.everything, mode: Mode = Mode.Read, state: State = State.Existing,
+              owner: Option[Any] = None): Unit
+
+  /** As `prepare`, with loaders of either kind: the walk happens before the call returns, the loading when the future
+    * completes (7.4). The loaders of all facts are called at once.
+    */
+  def prepareAsync(root: Any, within: Bounds = Bounds.everything, mode: Mode = Mode.Read, state: State = State.Existing,
+                   owner: Option[Any] = None): Future[Unit]
+
+  /** Loads the questions of `fact` that are not loaded yet, for a caller that knows them (7.2): one loader call. */
+  def load[Q, A](fact: Fact[Q, A], questions: Iterable[Q]): Unit
+
+  /** As `load`, with a loader of either kind (7.4). */
+  def loadAsync[Q, A](fact: Fact[Q, A], questions: Iterable[Q]): Future[Unit]
+
+  /** Drops what the session loaded of `fact` (8.3): for a request that changes a setting and then decides again. */
+  def forget(fact: Fact[?, ?]): Unit
+
+  /** The description of one object for its caller (10): per property of its model, in the model's order, the decisions
+    * for `state` and, where the caller is the object's owner and the read rule names a setting, the way to it. It takes
+    * the parameters of `on`, since an object that inherits its owner has none of its own where the description starts
+    * at it (F18). It decides as `mayRead` and `mayWrite` do, with the facts the session has.
+    */
+  def describe(target: AnyRef, state: State = State.Existing, owner: Option[Any] = None): Seq[PropertyAccess]
+
+  /** How many accesses `OnMissing.Deny` refused for a fact that was not loaded (7.3, R-PP6). */
+  def misses: Int
+
 /** The decisions for one object entered by a walk (6.2): the object, its state and its owner. */
 trait ObjectDecisions:
   /** May the caller read `property` of this object? */
@@ -71,7 +120,15 @@ trait ObjectDecisions:
   /** `mayWrite` for a one-step path. */
   def mayWrite[E, V](path: PropertyPath[E, V]): Boolean
 
+  /** The description of this object for the session's caller, as `session.describe` (10). */
+  def describe: Seq[PropertyAccess]
+
 /** A policy that cannot be built (5.7, 14.3): every problem of one build, each naming the type, the property and the
   * cause, never a value.
   */
 final class PolicyException(val problems: Seq[String], message: String) extends RuntimeException(message)
+
+/** A decision that needs a fact nobody loaded, under `OnMissing.Fail` (7.3, 14.3): the fact's name, the question, and
+  * the type and property that asked.
+  */
+final class FactNotLoaded(val fact: String, val question: Any, val property: String, message: String) extends RuntimeException(message)

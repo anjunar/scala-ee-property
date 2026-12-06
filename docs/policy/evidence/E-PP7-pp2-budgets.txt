@@ -1,0 +1,55 @@
+E-PP7: the budgets of phase PP2, B-PP1 for managed and B-PP4 (docs/policy/ARCHITECTURE.md 15.2; report section 7), 2026-12-06.
+Windows 11, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1) on HotSpot, sbt 2.1.2. Times are information, from one machine,
+which ran other builds at the same time.
+
+policy-tests/src/test/scalajvm/.../PolicyAllocationSuite.scala, run by
+  sbt --batch "scalaEePropertyPolicyTests/testFull"                (inside the verification of E-PP6)
+  sbt --batch "scalaEePropertyPolicyTests/testOnly com.anjunar.scalaee.property.policy.tests.PolicyAllocationSuite"
+The allocation counter of the running thread (com.sun.management.ThreadMXBean) over 1,000,000 operations after
+300,000 for warm-up; the same probe in a second JVM with -Xint over 20,000 operations, so that no JIT removes an
+allocation (as in E-PP5).
+
+B-PP1, managed: decisions of managed with the sharing loaded by prepare, on decisions entered once, in turn: a
+private setting shared with the caller, one shared with everyone, one shared with nobody (row 5); a private and a
+public setting with no sharing stored (row 4); the owner (row 2); an anonymous caller on a private setting (row 3) and
+on a public one shared with nobody (row 5). The sharings are found by owner, then by setting name (A-PP4).
+An asks (information): the title of a diary, owner || friendsOnly, read by a caller who is not the owner, with the
+fact friends loaded; the rule hands the application's functions an Asked and they return an Option.
+B-PP4: prepare of a page of 50 users, each with info, address and e-mail, with sharings stored for two settings of
+each user, in a session of its own per round, against the walk that decides and renders the same page after it
+(BoundedViewer of policy-tests, the stand-in for the mapper's write: the bridge, J5b, does not exist). 600 rounds,
+the median of the last 300.
+
+== Scala 3.9.0, in the verification (E-PP6)
+[policy] B-PP1: 1,000,000 decisions: 0 bytes, 15,7 ns each
+[policy] B-PP1, managed: 1,000,000 decisions of the rows 2 to 5: 0 bytes, 20,7 ns each
+[policy] an asks with its fact loaded (information): 1,000,000 decisions: 0 bytes, 29,4 ns each, 0 bytes each
+[policy] B-PP4: 50 users with info, address and e-mail, median of 300 rounds: prepare 60,0 us, the walk 97,8 us, ratio 0,61
+[policy] B-PP2: 1,000,000 entries: a tag (shared) 0 bytes, 33,3 ns each; an info 48000000 bytes, 18,9 ns each; an e-mail 48000000 bytes, 12,3 ns each; 1,000,000 decisions objects alone 48000000 bytes, 13,9 ns each
+[policy] -Xint, bytes over 20,000 operations: HashMap(email -> 960000, shared -> 0, asks -> 2560000, managed -> 0, decisions -> 0, info -> 960000, object -> 960000)
+
+== Scala 3.10.1, in the verification (E-PP6)
+[policy] B-PP1: 1,000,000 decisions: 0 bytes, 16,0 ns each
+[policy] B-PP1, managed: 1,000,000 decisions of the rows 2 to 5: 0 bytes, 20,3 ns each
+[policy] an asks with its fact loaded (information): 1,000,000 decisions: 0 bytes, 38,3 ns each, 0 bytes each
+[policy] B-PP4: 50 users with info, address and e-mail, median of 300 rounds: prepare 91,4 us, the walk 128,3 us, ratio 0,71
+[policy] B-PP2: 1,000,000 entries: a tag (shared) 0 bytes, 22,4 ns each; an info 48000000 bytes, 18,8 ns each; an e-mail 48000000 bytes, 13,7 ns each; 1,000,000 decisions objects alone 48000000 bytes, 20,1 ns each
+[policy] -Xint, bytes over 20,000 operations: HashMap(email -> 960000, shared -> 0, asks -> 2560000, managed -> 0, decisions -> 0, info -> 960000, object -> 960000)
+
+== Scala 3.9.0, B-PP4 three more times (testOnly)
+[policy] B-PP4: 50 users with info, address and e-mail, median of 300 rounds: prepare 50,9 us, the walk 90,4 us, ratio 0,56
+[policy] B-PP4: 50 users with info, address and e-mail, median of 300 rounds: prepare 50,4 us, the walk 89,0 us, ratio 0,57
+[policy] B-PP4: 50 users with info, address and e-mail, median of 300 rounds: prepare 56,3 us, the walk 94,2 us, ratio 0,60
+
+Reading:
+* B-PP1 holds for managed: 0 bytes per decision with the JIT and in the interpreter (-Xint: managed -> 0), 20 to 21 ns.
+  A-PP4 is verified for sharings.
+* An asks allocates 128 bytes per decision in the interpreter (2,560,000 bytes over 20,000), the Asked and the
+  application's Option; with the JIT, 0. B-PP1 does not name asks; this is information.
+* B-PP4 holds against the stand-in: prepare costs 0.56 to 0.71 of the walk it precedes, in five runs of the final code.
+  The first measurement, before prepare stopped asking the engine for each nested object's model (report 4.2), was
+  1.04. The mapper's write itself is measured in J5b (B-PP5).
+* B-PP1 for PP1's rules and B-PP2 are unchanged in bytes against E-PP5. Their times are higher (16 ns against 10 to
+  12; a shared tag 22 to 33 ns against 14). PP2 changed the evaluation (three values) and how a nested object is
+  entered, and the machine ran other builds during these runs; which of them accounts for it was not measured apart.
+  The times are information, as B-PP1 says.

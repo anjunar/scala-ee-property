@@ -42,9 +42,9 @@ Everything starts from `docs/ARCHITECTURE.md`. Read at least sections 1,
 questions (Q-Pn), assumptions (A-Pn), risks (R-Pn), budgets (B-Pn), requirements on Reflection (RR-Pn) and evidence
 (E-Pn) by id. Appendix C lists what each draft changed and why.
 
-## The Property Policy (phase PP1 built, not committed)
+## The Property Policy (phases PP1 and PP2 built, committed locally, not pushed)
 
-`docs/policy/ARCHITECTURE.md`, draft 0.5 of 2026-12-06, is the architecture of the Property Policy (23.5, Q-P52), written
+`docs/policy/ARCHITECTURE.md`, draft 0.6 of 2026-12-06, is the architecture of the Property Policy (23.5, Q-P52), written
 at the owner's order (step (b) of his answer to the JSON mapper's Q-J3), with his requirement of managed visibility
 (`ManagedProperty` of the application). His second requirement of that day, a mode in which everything is allowed so
 that the client uses the mapper without a policy, is met by the mapper's own `permitAll`; the policy gets no such mode
@@ -65,9 +65,17 @@ aggregated). Checks: `policyCheck` (the conformance program on HotSpot, in a nat
 golden files), `policyForbiddenApiCheck` (no Reflection internals, no Jakarta, no sibling of the family), the suites
 with `scalaEePropertyPolicyTests/testFull`, the benchmark with `scalaEePropertyPolicyBench/run`. One finding of the
 build changed draft 0.4: an owner path reads stored values only, because a reference wrapper that no `ReferenceSupport`
-declares cannot be recognised (5.5, 5.7, 5.8). Q-PP5 to Q-PP10 and Q-PP12 stay open. Nothing of PP1 is committed. The
-next phase, PP2 (facts and loaders, `prepare`, `managed` with a store in memory; 18.2), starts only when the owner says so; the pilot in `pilots/…/policy/` stays
-as it is.
+declares cannot be recognised (5.5, 5.7, 5.8). Q-PP5 to Q-PP10 and Q-PP12 stay open. On 2026-12-06 the owner said to go on and to commit
+everything ("ja mach das mal weiter und committe mal alles"): PP1 and the policy's documents are the local commit
+`5f267de`, and phase PP2 was built the same day and committed locally after it (`docs/policy/pp2/report.md`, E-PP6,
+E-PP7, draft 0.6). Nothing is pushed. PP2 added facts and loaders (`Fact`, `FactLoader`, `AsyncFactLoader`, `asks`),
+`prepare`/`prepareAsync` with `Mode.Read`, `Write` and `Input` and `Bounds`, `OnMissing` (`Fail` the default, `Deny`,
+`Load`), `load`/`loadAsync`/`forget`, `managed(setting)` on the vocabulary's fact `sharing` (the table of 8.2, verified
+case by case against `ManagedRule.isVisible` written down in `policy-tests/…/Profiles.scala`), and
+`session.describe(target, state, owner)`. Its one design finding (report 4.1): `managed` and `asks` are no on every
+object with `State.New`, without reading the fact (8.2 row 0), because a new object's owner can come from the document;
+a `test` keeps F17. The next phase is PP3, conditions for queries (section 9, 18.2), when the owner says so; the
+pilot in `pilots/…/policy/` stays as it is.
 
 ## The owner's binding rules
 
@@ -151,6 +159,15 @@ as it is.
   policy's `ClassTable.name` does (policy PP1 report, 4.2).
 * In the policy, an allocation probe must keep the objects it measures alive (an array), or escape analysis removes
   them and the probe measures nothing; the `-Xint` run in a second JVM is the reference (`PolicyAllocationSuite`).
+* In the policy, `managed` and `asks` are no on an object with `State.New` without reading their fact (8.2 row 0), so a
+  `prepare` with `State.New` loads nothing, and a grant that admits somebody to an object being created needs
+  `whileNew`. A test that expects a loader call must use `State.Existing`.
+* `SCALA_EE_UPDATE_GOLDEN=1` writes only golden files that are missing. After changing a scenario, delete its file in
+  `policy-tests/golden/` (and read the new one line by line) or edit it by hand.
+* The policy's conformance scenario `async` must stay the last: on Node.js its future completes after `main` returns;
+  on the JVM `Platform.finish` waits for it. On Node.js MUnit's suite lines interleave in sbt's output.
+* B-PP4 is measured against `BoundedViewer`, the suite's stand-in for the mapper's write (the bridge, J5b, does not
+  exist); the ratio moves between runs (0.6 to 0.9 on this machine), so read it as a direction.
 * In a selector, `V` is the type the engine reaches (Q-P61); every new shape the selector accepts needs a row in the
   `paths-value-types` scenario that resolves it, and every shape it rejects a test with its message.
 

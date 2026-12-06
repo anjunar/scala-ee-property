@@ -6,7 +6,7 @@ import com.anjunar.scalaee.reflection.Type
   * by `&&`, `||` and `!`. `C` is the caller type of the vocabulary object that made it (5.1); the policy's constants,
   * `everyone`, `nobody`, `owner` and `whileNew`, are rules of every caller type.
   *
-  * Inside, a session evaluates a rule to yes, no, or open (a fact that is not loaded, from phase PP2 on); `&&` and `||`
+  * Inside, a session evaluates a rule to yes, no, or open (a fact that is not loaded, 7.3); `&&` and `||`
   * short-circuit, left to right. A leaf has its name; a combination is rendered from its parts (`whileNew || owner`).
   * The name is for the policy's description and for explanations, never for a document (5.2).
   */
@@ -44,6 +44,13 @@ object Rule:
   /** A rule that reads the object (5.2): `entity` is the type the function reads, `E` of `test[E]`. */
   private[policy] final class Test[C, E](val label: String, val test: (C, E) => Boolean, val entity: Type) extends Rule[C]
 
+  /** `managed(setting)` (8.2): the owner's sharing of the setting, a fact of the vocabulary (`sharing`). */
+  private[policy] final class OnSetting(val setting: Managed, val fact: Fact[?, ?]) extends Rule[Any]
+
+  /** `asks(fact)(question)(decide)` (7.1): a question computed from what the decisions know, the answer from the fact. */
+  private[policy] final class Asks[C](val fact: Fact[?, ?], val question: Asked[C, ?] => Option[Any],
+                                      val decide: (Asked[C, ?], Option[Any]) => Boolean) extends Rule[C]
+
   private[policy] final class And[C](val left: Rule[C], val right: Rule[C]) extends Rule[C]
   private[policy] final class Or[C](val left: Rule[C], val right: Rule[C])  extends Rule[C]
   private[policy] final class Not[C](val rule: Rule[C])                     extends Rule[C]
@@ -59,6 +66,8 @@ object Rule:
     case n: Not[?]       => "!" + render(n.rule, 3)
     case c: Caller[?]    => c.label
     case t: Test[?, ?]   => t.label
+    case m: OnSetting    => if m.setting.public then s"managed(${m.setting.name}, public)" else s"managed(${m.setting.name})"
+    case a: Asks[?]      => s"asks(${a.fact.name})"
     case r if r eq Everyone => "everyone"
     case r if r eq Nobody   => "nobody"
     case r if r eq Owner    => "owner"

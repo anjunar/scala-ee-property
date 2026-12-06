@@ -25,6 +25,7 @@ private[policy] object Builder:
     val registry  = Reflection.registry
     val problems  = mutable.ArrayBuffer.empty[String]
     val bySymbol  = mutable.LinkedHashMap.empty[String, Section]
+    val accepted  = mutable.ArrayBuffer.empty[(TypeRules[?, ?], Section)]
 
     def isReferenceType(t: Type): Boolean =
       (references ne ReferenceSupport.none) &&
@@ -149,6 +150,7 @@ private[policy] object Builder:
                     val section = Section(label, descriptor)
                     bySymbol(symbol.value) = section
                     check(rules, section)
+                    accepted += ((rules, section))
 
     // 2. one owner path along the linearisation (F11)
     val sectionList = bySymbol.values.toVector
@@ -168,7 +170,38 @@ private[policy] object Builder:
     val linearOf   = classes.view.mapValues(linear).toMap
     def ownerOf(d: ClassDescriptor[?]): Option[Section] = linearOf(d.id.value).find(_.owner != null)
 
-    // 4. compiled rules, one per rule value; one slot per caller rule
+    // 4. settings and facts: one setting per name, one fact per name (5.7, 8.1, R-PP11); a slot per fact (7.1)
+    val factSlots    = mutable.LinkedHashMap.empty[Fact[?, ?], Int]
+    val sharingFacts = mutable.HashSet.empty[Fact[?, ?]]
+    val settings     = mutable.LinkedHashMap.empty[String, mutable.LinkedHashMap[Managed, mutable.LinkedHashSet[String]]]
+    val factNames    = mutable.LinkedHashMap.empty[String, mutable.LinkedHashMap[Fact[?, ?], mutable.LinkedHashSet[String]]]
+    for (rules, section) <- accepted do
+      val ruleValues = rules.grants.map(_.rule) ++ rules.defaults.flatMap(d => d.read.toList ++ d.write.toList)
+      ruleValues.flatMap(Rule.leaves).foreach {
+        case m: Rule.OnSetting if m.fact ne dsl.sharing =>
+          problems += s"${section.label}: ${m.name} is a rule of another vocabulary object, whose fact sharing the session of this " +
+            "policy never loads; name the setting with the managed of the vocabulary object the policy is built with (8.1, F21)"
+          factSlots.getOrElseUpdate(m.fact, factSlots.size) // compiled all the same, so that every problem is reported
+        case m: Rule.OnSetting =>
+          settings.getOrElseUpdate(m.setting.name, mutable.LinkedHashMap.empty).getOrElseUpdate(m.setting, mutable.LinkedHashSet.empty) += section.label
+          factNames.getOrElseUpdate(m.fact.name, mutable.LinkedHashMap.empty).getOrElseUpdate(m.fact, mutable.LinkedHashSet.empty) += section.label
+          factSlots.getOrElseUpdate(m.fact, factSlots.size)
+          sharingFacts += m.fact
+        case a: Rule.Asks[?] =>
+          factNames.getOrElseUpdate(a.fact.name, mutable.LinkedHashMap.empty).getOrElseUpdate(a.fact, mutable.LinkedHashSet.empty) += section.label
+          factSlots.getOrElseUpdate(a.fact, factSlots.size)
+        case _ =>
+      }
+    for (name, declared) <- settings if declared.size > 1 do
+      problems += s"${declared.size} settings are named $name (" +
+        declared.map((m, in) => s"$m in ${in.mkString(" and ")}").mkString(", ") +
+        "); a setting is declared once, as a value, and named in the grants that use it, since its name is stored data (8.1, R-PP11)"
+    for (name, declared) <- factNames if declared.size > 1 do
+      problems += s"${declared.size} facts are named $name (" +
+        declared.map((_, in) => in.mkString(" and ")).mkString("; ") +
+        "); a fact is declared once, and its name identifies it in messages (7.1)"
+
+    // 5. compiled rules, one per rule value; one slot per caller rule
     val compiledRules = mutable.HashMap.empty[Rule[?], CompiledRule]
     val slots         = mutable.HashMap.empty[Rule.Caller[?], Int]
     def compile(rule: Rule[?]): CompiledRule =
@@ -178,6 +211,9 @@ private[policy] object Builder:
         val made = rule match
           case c: Rule.Caller[?]  => CompiledRule.CallerLeaf(slots.getOrElseUpdate(c, slots.size), c.test.asInstanceOf[Any => Boolean], c.label)
           case t: Rule.Test[?, ?] => CompiledRule.TestLeaf(t.test.asInstanceOf[(Any, Any) => Boolean], t.label)
+          case m: Rule.OnSetting  => CompiledRule.SettingLeaf(factSlots(m.fact), m.setting, m.name)
+          case a: Rule.Asks[?]    => CompiledRule.AsksLeaf(factSlots(a.fact), a.question.asInstanceOf[Any => Option[Any]],
+                                       a.decide.asInstanceOf[(Any, Option[Any]) => Boolean], a.name)
           case a: Rule.And[?]     => CompiledRule.And(compile(a.left), compile(a.right), a.name)
           case o: Rule.Or[?]      => CompiledRule.Or(compile(o.left), compile(o.right), o.name)
           case n: Rule.Not[?]     => CompiledRule.Not(compile(n.rule), n.name)
@@ -189,7 +225,11 @@ private[policy] object Builder:
         made
     val hidden = CompiledRule.Const(Answer.No, "hidden")
 
-    // 5. a table per class (5.4), and the completeness check (5.7)
+    // the first setting a read rule names: a description offers it to the owner (8.4, 10)
+    def settingOf(rule: Rule[?]): Managed | Null =
+      Rule.leaves(rule).collectFirst { case m: Rule.OnSetting => m.setting }.orNull
+
+    // 6. a table per class (5.4), and the completeness check (5.7)
     val undecided = mutable.ArrayBuffer.empty[String]
     val holdsCache = mutable.HashMap.empty[String, Boolean]
 
@@ -217,7 +257,7 @@ private[policy] object Builder:
       def granted(slots: Section => mutable.HashMap[String, (Rule[?], String)], p: LogicalProperty[?]): Option[Decided] =
         sectionsOf.iterator.flatMap(s => slots(s).get(p.name).map(g => (s, g))).nextOption().map { case (s, (rule, shown)) =>
           val source = if s.descriptor.id == d.id then "" else s.name
-          if shown.startsWith("hidden(") then Decided(hidden, "hidden", source) else Decided(compile(rule), rule.name, source)
+          if shown.startsWith("hidden(") then Decided(hidden, "hidden", source) else Decided(compile(rule), rule.name, source, settingOf(rule))
         }
 
       model.properties.foreach { p =>
@@ -226,7 +266,7 @@ private[policy] object Builder:
         val declarer = bySymbol.get(p.member.declaringClass.id.value)
         val default  = declarer.flatMap(s => Option(s.default))
         val source   = declarer.fold("")(s => if s.descriptor.id == d.id then "default" else s"default of ${s.name}")
-        val readOut  = read.orElse(default.flatMap(_.read).map(r => Decided(compile(r), r.name, source))).getOrElse(Decided.refused)
+        val readOut  = read.orElse(default.flatMap(_.read).map(r => Decided(compile(r), r.name, source, settingOf(r)))).getOrElse(Decided.refused)
         val writeOut = write.orElse(default.flatMap(_.write).filter(_ => p.isWritable).map(r => Decided(compile(r), r.name, source)))
           .getOrElse(Decided.refused)
         val decided = read.isDefined || write.isDefined || default.exists(g => g.read.isDefined && g.write.isDefined)
@@ -255,9 +295,10 @@ private[policy] object Builder:
       }
 
       val ownerSection = ownerOf(d)
+      def reads(r: CompiledRule): Boolean = r.readsOwner || r.readsObject || r.readsFact
       val readsOwnerOrObject = model.properties.exists { p =>
         val e = entries.get(p.member)
-        e.read.rule.readsOwner || e.read.rule.readsObject || e.write.rule.readsOwner || e.write.rule.readsObject
+        reads(e.read.rule) || reads(e.write.rule)
       }
       val holdsInheriting = model.properties.exists {
         case s: LogicalProperty.Scalar[?] => mayHoldInheriting(s.valueType)
@@ -286,4 +327,5 @@ private[policy] object Builder:
     val referenceClasses = new java.util.HashSet[Class[?]]()
     if references ne ReferenceSupport.none then
       registry.classes.foreach(c => if references.isReference(c) then referenceClasses.add(c.runtimeClass))
-    Compiled(resolver, references, tables.toArray, byClass, slots.size, referenceClasses)
+    val facts = factSlots.keys.toArray
+    Compiled(resolver, references, tables.toArray, byClass, slots.size, referenceClasses, facts, facts.map(sharingFacts.contains))

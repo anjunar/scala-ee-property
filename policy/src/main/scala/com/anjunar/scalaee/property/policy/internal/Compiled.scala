@@ -1,11 +1,11 @@
 package com.anjunar.scalaee.property.policy.internal
 
-import com.anjunar.scalaee.property.policy.{ReferenceSupport, Uncovered}
+import com.anjunar.scalaee.property.policy.{Fact, Managed, ReferenceSupport, Uncovered}
 import com.anjunar.scalaee.property.resolution.{LogicalProperty, PropertyModel, PropertyResolver}
 import com.anjunar.scalaee.reflection.ClassDescriptor
 
 /** One access of one property in one class, decided (5.4): the compiled rule, its text, and where it comes from (6.3). */
-private[policy] final class Decided(val rule: CompiledRule, val text: String, val source: String):
+private[policy] final class Decided(val rule: CompiledRule, val text: String, val source: String, val setting: Managed | Null = null):
   /** For `describe`: the rule, then its source in parentheses where there is one. */
   def shown: String = if source.isEmpty then text else s"$text ($source)"
 
@@ -49,6 +49,10 @@ private[policy] final class ClassTable(
   // a descriptor builds its name on each call
   val name: String = descriptor.name
 
+  // the model's properties in its order with their entries, for the walk of `prepare` (7.2)
+  val properties: Array[LogicalProperty[?]] = model.properties.toArray
+  val ordered: Array[Entry]                 = properties.map(p => entries.get(p.member).asInstanceOf[Entry]) // null for none
+
   /** The entry of `property`, or `null` where it is no property of this class. */
   def entry(property: LogicalProperty[?]): Entry | Null = entries.get(property.member)
 
@@ -59,9 +63,30 @@ private[policy] final class Compiled(
     val tables: Array[ClassTable],
     byClass: java.util.HashMap[String, ClassTable],
     val callerSlots: Int,
-    referenceClasses: java.util.HashSet[Class[?]]
+    referenceClasses: java.util.HashSet[Class[?]],
+    /** The facts the rules read, one slot each (7.1). */
+    val facts: Array[Fact[?, ?]],
+    /** Per fact slot, whether `managed` reads it, so that its answers are indexed by owner and setting (8.1, A-PP4). */
+    val sharingSlots: Array[Boolean]
 ):
+  /** The slot of `fact`, or -1 where no rule of the policy reads it. */
+  def factSlot(fact: Fact[?, ?]): Int =
+    var i     = 0
+    var found = -1
+    while found < 0 && i < facts.length do
+      if facts(i) eq fact then found = i
+      i += 1
+    found
+
   def tableOf(descriptor: ClassDescriptor[?]): ClassTable | Null = byClass.get(descriptor.id.value)
+
+  // by the class of an instance, for the walk of `prepare`: one table per class, since two sections for one class fail
+  // the build (5.7)
+  private val byRuntimeClass = new java.util.HashMap[Class[?], ClassTable]()
+  tables.foreach(t => byRuntimeClass.put(t.descriptor.runtimeClass, t))
+
+  /** The table of `value`'s own class, `null` for a class without rules or not described. */
+  def tableOfInstance(value: AnyRef): ClassTable | Null = byRuntimeClass.get(value.getClass)
 
   /** Whether `value` is a declared reference wrapper (5.8). */
   def isReference(value: AnyRef): Boolean = !referenceClasses.isEmpty && referenceClasses.contains(value.getClass)

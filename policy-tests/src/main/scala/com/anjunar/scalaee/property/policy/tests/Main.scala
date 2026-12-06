@@ -11,8 +11,9 @@ import com.anjunar.scalaee.property.policy.tests.model.*
 import com.anjunar.scalaee.property.resolution.{LogicalProperty, PropertyModel, PropertyResolver}
 import com.anjunar.scalaee.reflection.{ClassKind, Reflection, Type, TypeToken}
 
-/** The policy's conformance program (docs/policy/ARCHITECTURE.md 18.4, phase PP1): one log per scenario, compared with
-  * policy-tests/golden/ on HotSpot, in a native image and on Node.js after fastLinkJS and fullLinkJS. ASCII only.
+/** The policy's conformance program (docs/policy/ARCHITECTURE.md 18.4, phases PP1 and PP2, the latter in
+  * `ManagedScenarios`): one log per scenario, compared with policy-tests/golden/ on HotSpot, in a native image and on
+  * Node.js after fastLinkJS and fullLinkJS. ASCII only.
   */
 object Main:
   def main(args: Array[String]): Unit =
@@ -300,6 +301,9 @@ object Main:
       expect("two users do not share", !(s.on(ann) eq s.on(User())))
       println(s"bob reads a tag's label: ${d1.mayRead(prop[Tag]("label"))}, writes it: ${d1.mayWrite(prop[Tag]("label"))}")
     }
+
+    // phase PP2: managed visibility, facts, prepare; the asynchronous scenario last (ManagedScenarios)
+    Platform.finish(ManagedScenarios.run(resolver))
 
 /** A second vocabulary object of the same types: its sections are refused by a policy built with `Access` (F21). */
 object Other extends PolicyDsl[Caller, UUID]:

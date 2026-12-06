@@ -4,10 +4,12 @@ package com.anjunar.scalaee.property.policy.internal
 // session, the other leaves read the decisions' object, owner and state. Evaluation is three-valued (5.2) and
 // allocates nothing (B-PP1): the answers are Ints, the tree is walked by virtual calls.
 
+import com.anjunar.scalaee.property.policy.{Managed, Sharing, SharingKey}
+
 private[policy] object Answer:
   inline val No   = 0
   inline val Yes  = 1
-  /** Depends on a fact that is not loaded (PP2); never returned as a decision (7.3). */
+  /** Depends on a fact that is not loaded; never returned as a decision (7.3). */
   inline val Open = 2
 
   def show(a: Int): String = a match
@@ -24,9 +26,10 @@ private[policy] sealed abstract class CompiledRule:
   /** The rule as text, as `Rule.name` renders it. */
   def text: String
 
-  /** Whether the rule reads the object's owner, or the object itself (F14). */
+  /** Whether the rule reads the object's owner, the object itself, or a fact (F14). */
   def readsOwner: Boolean
   def readsObject: Boolean
+  def readsFact: Boolean = false
 
 private[policy] object CompiledRule:
   import Answer.*
@@ -86,6 +89,82 @@ private[policy] object CompiledRule:
     def readsOwner  = false
     def readsObject = true
 
+  /** `managed(setting)`, the table of 8.2 row by row: rows 0 to 3 read no fact; a sharing is found by owner and setting
+    * name without allocating (A-PP4).
+    */
+  final class SettingLeaf(slot: Int, val setting: Managed, val text: String) extends CompiledRule:
+    private val name   = setting.name
+    private val public = setting.public
+
+    def eval(s: SessionImpl, d: DecisionsImpl): Int =
+      if d.isNew || d.target == null then No // 0: the object does not exist before the call (`instance == null` today)
+      else
+        val o = d.owner
+        if o == null then No // 1: no owner
+        else
+          val p = s.principal
+          if p != null && p == o then Yes // 2: the owner
+          else if p == null && !public then No // 3: an anonymous caller, a setting that is not public
+          else
+            val answer = s.sharingAnswer(slot, o, name)
+            if answer == null then s.missingSharing(slot, o, name)
+            else if answer eq FactTable.NoData then (if public then Yes else No) // 4: not decided, the default
+            else
+              val sharing = answer.asInstanceOf[Sharing[Any]]
+              if sharing.everyone || (p != null && sharing.principals.contains(p)) then Yes else No // 5
+
+    def explain(s: SessionImpl, d: DecisionsImpl, out: StringBuilder): Int =
+      val a = eval(s, d)
+      val why =
+        if d.isNew || d.target == null then "the object does not exist before the call; the fact is not read"
+        else if d.owner == null then "the object has no owner"
+        else if s.principal != null && s.principal == d.owner then "the caller is the owner"
+        else if s.principal == null && !public then "an anonymous caller, and the setting is not public"
+        else
+          val answer = s.sharingAnswer(slot, d.owner, name)
+          if answer == null then s"the fact ${s.compiled.facts(slot).name} is not loaded for ${SharingKey(d.owner, name)}"
+          else if answer eq FactTable.NoData then s"the owner has not decided; the default is ${if public then "public" else "private"}"
+          else if answer.asInstanceOf[Sharing[Any]].everyone then "shared with everyone"
+          else if a == Yes then "shared with this caller"
+          else "not shared with this caller"
+      note(out, s"$text: ${show(a)} ($why)")
+      a
+    def readsOwner          = true
+    def readsObject         = false
+    override def readsFact  = true
+
+  /** `asks(fact)(question)(decide)` (7.1): no on an object that does not exist before the call, new or not yet
+    * constructed, without calling either function: its owner may come from the document, so no `prepare` can know the
+    * question (5.2, 7.2).
+    */
+  final class AsksLeaf(slot: Int, question: Any => Option[Any], decide: (Any, Option[Any]) => Boolean, val text: String)
+      extends CompiledRule:
+    def eval(s: SessionImpl, d: DecisionsImpl): Int =
+      val t = d.target
+      if d.isNew || t == null then No
+      else
+        val asked = s.asked(d, t.nn)
+        question(asked) match
+          case None => if decide(asked, None) then Yes else No
+          case Some(q) =>
+            val answer = s.factAnswer(slot, q)
+            if answer == null then s.missingFact(slot, q)
+            else if answer eq FactTable.NoData then (if decide(asked, None) then Yes else No)
+            else if decide(asked, Some(answer)) then Yes
+            else No
+
+    def explain(s: SessionImpl, d: DecisionsImpl, out: StringBuilder): Int =
+      val a = eval(s, d)
+      val why =
+        if d.isNew || d.target == null then " (the object does not exist before the call; the functions are not called)"
+        else if a == Open then s" (the fact ${s.compiled.facts(slot).name} is not loaded for ${s.lastMissing})"
+        else ""
+      note(out, s"$text: ${show(a)}$why")
+      a
+    def readsOwner         = true
+    def readsObject        = true
+    override def readsFact = true
+
   final class And(left: CompiledRule, right: CompiledRule, val text: String) extends CompiledRule:
     def eval(s: SessionImpl, d: DecisionsImpl): Int =
       val l = left.eval(s, d)
@@ -101,6 +180,7 @@ private[policy] object CompiledRule:
         if r == No then No else if l == Yes && r == Yes then Yes else Open
     def readsOwner  = left.readsOwner || right.readsOwner
     def readsObject = left.readsObject || right.readsObject
+    override def readsFact = left.readsFact || right.readsFact
 
   final class Or(left: CompiledRule, right: CompiledRule, val text: String) extends CompiledRule:
     def eval(s: SessionImpl, d: DecisionsImpl): Int =
@@ -117,6 +197,7 @@ private[policy] object CompiledRule:
         if r == Yes then Yes else if l == No && r == No then No else Open
     def readsOwner  = left.readsOwner || right.readsOwner
     def readsObject = left.readsObject || right.readsObject
+    override def readsFact = left.readsFact || right.readsFact
 
   final class Not(rule: CompiledRule, val text: String) extends CompiledRule:
     def eval(s: SessionImpl, d: DecisionsImpl): Int =
@@ -127,3 +208,4 @@ private[policy] object CompiledRule:
       if a == Open then Open else if a == Yes then No else Yes
     def readsOwner  = rule.readsOwner
     def readsObject = rule.readsObject
+    override def readsFact = rule.readsFact
