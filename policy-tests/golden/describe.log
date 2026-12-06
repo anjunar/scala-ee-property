@@ -162,6 +162,16 @@ Tag.created:                       read everyone (AbstractEntity), write -
 Tag.modified:                      read everyone (AbstractEntity), write -
 Tag.links:                         read everyone (AbstractEntity), write -
 Tag.tenant:                        hidden (AbstractEntity)
+Team:                              ownedBy Team.leader.get.id
+Team.leader:                       read everyone, write -
+Team.members:                      read member, write -
+Team.name:                         read everyone, write owner || administrator
+Team.id:                           read everyone (AbstractEntity), write -
+Team.version:                      read everyone (AbstractEntity), write -
+Team.created:                      read everyone (AbstractEntity), write -
+Team.modified:                     read everyone (AbstractEntity), write -
+Team.links:                        read everyone (AbstractEntity), write -
+Team.tenant:                       hidden (AbstractEntity)
 User:                              ownedBy User.id
 User.nickName:                     read everyone, write whileNew || owner (default)
 User.image:                        read everyone, write whileNew || owner (default)

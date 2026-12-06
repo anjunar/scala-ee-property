@@ -33,7 +33,10 @@ object ManagedScenarios:
     SharingKey(bobId, "street")    -> Sharing(true, Set.empty)
   )
 
-  def run(resolver: PropertyResolver): Future[Unit] =
+  /** The scenarios of PP2; `before` runs the later phases' synchronous scenarios ahead of the asynchronous one, which
+    * has to be the last.
+    */
+  def run(resolver: PropertyResolver, before: () => Unit = () => ()): Future[Unit] =
     val policy = Policy.build(resolver, Access, TestReferences)(ManagedSections.all*)
     val viewer = BoundedViewer(resolver, TestReferences)
     def model[T](using TypeToken[T]): PropertyModel[T]                 = resolver.resolve[T]
@@ -361,6 +364,7 @@ object ManagedScenarios:
         { val s = policy.session(asBob); s.prepare(None); s.prepare(Seq.empty); s.prepare("text"); "nothing to load" })
     }
 
+    before()
     async(resolver, policy, viewer)
 
   /** A loader that answers through a `Future` (7.4): the callbacks print, one after the other. */

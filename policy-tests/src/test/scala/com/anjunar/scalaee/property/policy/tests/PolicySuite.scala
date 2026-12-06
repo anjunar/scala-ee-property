@@ -359,5 +359,7 @@ class PolicySuite extends munit.FunSuite:
   test("5.7, 5.8: a step through a reference wrapper that is not declared fails the build") {
     val e = intercept[PolicyException](Policy.build(resolver, Access)(Sections.all*))
     assertEquals(e.problems, Seq("rules[Post]: ownedBy(Post.author.get.id) reads Ref[User].get, a def, which computes its value; " +
+      "an owner path reads stored values only, and the step through a reference wrapper is declared by a ReferenceSupport (5.5, 5.8)",
+      "rules[Team]: ownedBy(Team.leader.get.id) reads Ref[User].get, a def, which computes its value; " +
       "an owner path reads stored values only, and the step through a reference wrapper is declared by a ReferenceSupport (5.5, 5.8)"))
   }

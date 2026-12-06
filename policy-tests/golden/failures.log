@@ -37,3 +37,4 @@ all problems of one build together:
   Note.text (declared in Note): add readable, writable or hidden to rules[Note], or a default
 a step through a reference wrapper that is not declared:
   rules[Post]: ownedBy(Post.author.get.id) reads Ref[User].get, a def, which computes its value; an owner path reads stored values only, and the step through a reference wrapper is declared by a ReferenceSupport (5.5, 5.8)
+  rules[Team]: ownedBy(Team.leader.get.id) reads Ref[User].get, a def, which computes its value; an owner path reads stored values only, and the step through a reference wrapper is declared by a ReferenceSupport (5.5, 5.8)

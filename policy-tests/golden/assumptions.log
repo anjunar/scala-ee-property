@@ -18,7 +18,7 @@ A-PP5, a section for a trait:
   ann reads her stamp: true; writes it: false; admin writes it: true
 A-PP6, described subtypes:
   of User: Admin
-  of AbstractEntity: Address, Admin, Audio, Commission, CommissionAnswer, EMail, GhostPost, Gift, GroupSeat, MailTemplate, Post, Rulebook, Tag, User, UserInfo, VideoAsset
+  of AbstractEntity: Address, Admin, Audio, Commission, CommissionAnswer, EMail, GhostPost, Gift, GroupSeat, MailTemplate, Post, Rulebook, Tag, Team, User, UserInfo, VideoAsset
   a policy without rules[Admin] threw PolicyException:
 [scala-ee-property-policy] 1 property is not decided:
   Admin.permissions (declared in Admin): Admin has no rules; it inherits those of User for 19 properties

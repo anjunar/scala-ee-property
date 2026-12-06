@@ -3,7 +3,7 @@ package com.anjunar.scalaee.property.policy
 import scala.concurrent.Future
 
 import com.anjunar.scalaee.property.path.PropertyPath
-import com.anjunar.scalaee.property.policy.internal.{Builder, Compiled, SessionImpl}
+import com.anjunar.scalaee.property.policy.internal.{Builder, Compiled, Conditions, SessionImpl}
 import com.anjunar.scalaee.property.resolution.{LogicalProperty, PropertyModel, PropertyResolver}
 import com.anjunar.scalaee.reflection.ClassDescriptor
 
@@ -23,6 +23,15 @@ final class Policy[C, K] private[policy] (private[policy] val compiled: Compiled
     * access to them is refused (5.7). The mapper's bridge compares it with the bound classes at startup (11.2).
     */
   def coverage(classes: Iterable[ClassDescriptor[?]]): Seq[Uncovered] = compiled.coverage(classes)
+
+  /** The reference interpreter (9.5): whether `condition` holds on `root`, an object in memory of the condition's root
+    * type, with `sharings` as the store's answers by owner and setting. It defines what each node means; an adapter's
+    * translation must select the same rows. It reads owner paths as the decisions do: stored values, `Option` looked
+    * through, a declared reference's loaded target; a path that yields no value gives no owner (F16). An opaque
+    * condition has no answer on a row and throws; its `strict` form has one.
+    */
+  def holds[E](condition: Condition[E], root: E, sharings: SharingKey[K] => Option[Sharing[K]]): Boolean =
+    Conditions.holds(compiled, condition, root, sharings.asInstanceOf[SharingKey[Any] => Option[Sharing[Any]]])
 
 object Policy:
   /** Resolves every path of `sections` through `resolver`, compiles them into a table per class, and checks them (5.7):
@@ -100,6 +109,14 @@ trait PolicySession:
 
   /** How many accesses `OnMissing.Deny` refused for a fact that was not loaded (7.3, R-PP6). */
   def misses: Int
+
+  /** The rows of `path`'s root type on which this session's caller may read (`Mode.Read`) or write (`Mode.Write`) the
+    * property the path ends at (9.1): the conjunction of the rules of every property along the path, each with the
+    * owner the decisions would find, computed from the types alone, with no object and no query. The caller's rules
+    * are answered by the session; `whileNew` is never on a stored row; `test`, `asks` and the two limits of 9.1 are
+    * opaque. Simplified as it is built (9.2). The dereferencing step of a declared reference wrapper asks no rule.
+    */
+  def condition[E, V](path: PropertyPath[E, V], mode: Mode = Mode.Read): Condition[E]
 
 /** The decisions for one object entered by a walk (6.2): the object, its state and its owner. */
 trait ObjectDecisions:

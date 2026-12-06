@@ -1,0 +1,59 @@
+the conjunction along the path; the owner the nearest type's ownedBy, after the path to it (9.1):
+a holder: User.info.lastName (reading)
+  anonymous: never
+  ann: owner(User.id) = ann || shared(User.id, lastName, ann)
+a holder that has an owner of its own: User.manager.nickName (reading)
+  anonymous: shared(User.manager.id, nickName, public, anonymous)
+  ann: owner(User.manager.id) = ann || shared(User.manager.id, nickName, public, ann)
+two holders: User.manager.info.firstName (reading)
+  anonymous: never
+  ann: owner(User.manager.id) = ann || shared(User.manager.id, firstName, ann)
+an Option: Gift.giver.nickName (reading)
+  anonymous: shared(Gift.giver.id, nickName, public, anonymous)
+  ann: owner(Gift.giver.id) = ann || shared(Gift.giver.id, nickName, public, ann)
+a reference: no rule for the dereferencing step: Post.author.get.nickName (reading)
+  anonymous: shared(Post.author.get.id, nickName, public, anonymous)
+  ann: owner(Post.author.get.id) = ann || shared(Post.author.get.id, nickName, public, ann)
+an owner through a reference: Team.name (writing)
+  anonymous: never
+  ann: owner(Team.leader.get.id) = ann
+a reference and a holder: Team.leader.get.info.firstName (reading)
+  anonymous: never
+  ann: owner(Team.leader.get.id) = ann || shared(Team.leader.get.id, firstName, ann)
+a holder of a type whose owner is through a holder: Commission.buyer.nickName (reading)
+  anonymous: never
+  ann: owner(Commission.buyer.id) = ann && (owner(Commission.buyer.id) = ann || shared(Commission.buyer.id, nickName, public, ann))
+a collection whose elements inherit the owner: User.emails[*].value (reading)
+  anonymous: never
+  ann: owner(User.id) = ann
+the same, nested: Commission.answers[*].text (reading)
+  anonymous: never
+  ann: owner(Commission.buyer.id) = ann
+a collection without owner rules: User.tags[*].label (reading)
+  anonymous: always
+  ann: always
+the limits of 9.1:
+the owner beyond a collection: Team.members[*].nickName (reading)
+  anonymous: never
+  ann: opaque(managed(nickName, public): User has an owner of its own beyond Team.members)
+the same where no rule needs the owner: Team.members[*].id (reading)
+  anonymous: never
+  ann: always
+a described subtype has another rule (UserInfo.id): AbstractEntity.id (reading)
+  anonymous: opaque(AbstractEntity.id: a described subtype has another rule (9.1))
+  ann: opaque(AbstractEntity.id: a described subtype has another rule (9.1))
+a described subtype hides it (UserInfo.version): AbstractEntity.version (reading)
+  anonymous: opaque(AbstractEntity.version: a described subtype has another rule (9.1))
+  ann: opaque(AbstractEntity.version: a described subtype has another rule (9.1))
+a subtype that inherits the rules (Admin): User.image (reading)
+  anonymous: shared(User.id, image, public, anonymous)
+  ann: owner(User.id) = ann || shared(User.id, image, public, ann)
+the same (GhostPost): Post.title (reading)
+  anonymous: always
+  ann: always
+a class without rules: Box[User].content (reading)
+  anonymous: never
+  ann: never
+what condition refuses:
+  Mode.Input threw IllegalArgumentException: [scala-ee-property-policy] User.nickName: a condition is for reading (Mode.Read) or for writing (Mode.Write); Mode.Input is a walk's (9.1)
+  a path that does not resolve threw PathResolutionException: [scala-ee-property] Note.internal, step 1 (internal): Note has no logical property internal (23.3)

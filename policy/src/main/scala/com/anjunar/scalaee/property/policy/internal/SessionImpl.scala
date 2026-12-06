@@ -78,6 +78,8 @@ private[policy] final class SessionImpl(val compiled: Compiled, val caller: Any,
   def describe(target: AnyRef, state: State, owner: Option[Any]): Seq[PropertyAccess] =
     onImpl(target, state == State.New, owner.getOrElse(null)).describe
 
+  def condition[E, V](path: PropertyPath[E, V], mode: Mode): Condition[E] = Conditions.of(this, path, mode)
+
   // ---------------------------------------------------------------------------------------------------------------
   // Decisions on facts (7.3)
 

@@ -45,7 +45,7 @@ private[policy] object CompiledRule:
     def readsOwner  = false
     def readsObject = false
 
-  final class CallerLeaf(val slot: Int, test: Any => Boolean, val text: String) extends CompiledRule:
+  final class CallerLeaf(val slot: Int, val test: Any => Boolean, val text: String) extends CompiledRule:
     def eval(s: SessionImpl, d: DecisionsImpl): Int = s.callerAnswer(slot, test)
     def explain(s: SessionImpl, d: DecisionsImpl, out: StringBuilder): Int =
       val a = eval(s, d); note(out, s"$text: ${show(a)}"); a
@@ -165,7 +165,7 @@ private[policy] object CompiledRule:
     def readsObject        = true
     override def readsFact = true
 
-  final class And(left: CompiledRule, right: CompiledRule, val text: String) extends CompiledRule:
+  final class And(val left: CompiledRule, val right: CompiledRule, val text: String) extends CompiledRule:
     def eval(s: SessionImpl, d: DecisionsImpl): Int =
       val l = left.eval(s, d)
       if l == No then No
@@ -182,7 +182,7 @@ private[policy] object CompiledRule:
     def readsObject = left.readsObject || right.readsObject
     override def readsFact = left.readsFact || right.readsFact
 
-  final class Or(left: CompiledRule, right: CompiledRule, val text: String) extends CompiledRule:
+  final class Or(val left: CompiledRule, val right: CompiledRule, val text: String) extends CompiledRule:
     def eval(s: SessionImpl, d: DecisionsImpl): Int =
       val l = left.eval(s, d)
       if l == Yes then Yes
@@ -199,7 +199,7 @@ private[policy] object CompiledRule:
     def readsObject = left.readsObject || right.readsObject
     override def readsFact = left.readsFact || right.readsFact
 
-  final class Not(rule: CompiledRule, val text: String) extends CompiledRule:
+  final class Not(val rule: CompiledRule, val text: String) extends CompiledRule:
     def eval(s: SessionImpl, d: DecisionsImpl): Int =
       val a = rule.eval(s, d)
       if a == Open then Open else if a == Yes then No else Yes

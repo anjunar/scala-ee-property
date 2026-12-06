@@ -169,3 +169,11 @@ final class AuthorSummary(val authorId: UUID):
 final class Diary(val writerId: UUID):
   val title = Property("")
   val text  = Property("")
+
+/** A team (PP3, 9.1): owned by its leader through a reference (5.8); its members own themselves, so the owner of a
+  * member's property lies beyond a collection, where a condition cannot name it.
+  */
+final class Team extends AbstractEntity:
+  val leader  = Property[Ref[User]](null)
+  val members = ListProperty[User]()
+  val name    = Property("")

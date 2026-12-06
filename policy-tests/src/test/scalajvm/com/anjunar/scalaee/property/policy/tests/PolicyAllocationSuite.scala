@@ -2,6 +2,7 @@ package com.anjunar.scalaee.property.policy.tests
 
 import java.lang.management.ManagementFactory
 
+import com.anjunar.scalaee.property.path.*
 import com.anjunar.scalaee.property.policy.*
 import com.anjunar.scalaee.property.policy.internal.{DecisionsImpl, SessionImpl}
 import com.anjunar.scalaee.property.policy.tests.Fixture.*
@@ -156,6 +157,21 @@ object PolicyAllocationProbe:
       if d.isNew then 1 else 0
     }
 
+  /** B-PP7 (information): `session.condition(path)` for paths of one, two and three steps, through a holder, a reference
+    * and a collection, by a caller with a principal.
+    */
+  def conditions(warmUp: Int, n: Int): Result =
+    val session = managedPolicy.session(asAnn)
+    val paths: Array[PropertyPath[Any, ?]] = Array(
+      PropertyPath[User](_.nickName), PropertyPath[User](_.info.get.firstName), PropertyPath[Post](_.author.get.get.nickName),
+      PropertyPath[Team](_.members.each.nickName)).map(_.asInstanceOf[PropertyPath[Any, ?]])
+    val keep = new Array[AnyRef](1024)
+    measure(warmUp, n) { i =>
+      val c = session.condition(paths(i % paths.length))
+      keep(i & 1023) = c
+      if c.isExact then 1 else 0
+    }
+
   def main(args: Array[String]): Unit =
     val n = args.headOption.map(_.toInt).getOrElse(100000)
     println(s"decisions ${decisions(1000, n).bytes}")
@@ -203,6 +219,12 @@ class PolicyAllocationSuite extends munit.FunSuite:
     // With the JIT, escape analysis may remove the object; it never adds one.
     assert(info.bytes <= one.bytes + 1000, s"an info: ${info.bytes} bytes, one object each: ${one.bytes}")
     assert(email.bytes <= one.bytes + 1000, s"an e-mail: ${email.bytes} bytes, one object each: ${one.bytes}")
+  }
+
+  test("B-PP7 (information): session.condition(path)") {
+    val r = conditions(20000, 200000)
+    println(s"[policy] B-PP7: 200,000 conditions of 4 paths (one to three steps; a holder, a reference, a collection): ${show(r)}, " +
+      s"${r.bytes / r.operations} bytes each")
   }
 
   test("B-PP1 and B-PP2 in the interpreter (-Xint): exactly nothing, and exactly one object") {

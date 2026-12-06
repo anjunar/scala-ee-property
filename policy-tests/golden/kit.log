@@ -1,0 +1,14 @@
+the conformance kit (9.5) against the reference interpreter:
+passed: 10 worlds, 1260 conditions (1180 exact, 80 strict), 5103 decisions compared
+against an adapter whose translation of Shared ignores a sharing for everyone:
+not passed, 608 disagreements: 10 worlds, 1260 conditions (1180 exact, 80 strict), 5103 decisions compared
+  world 1, anonymous, KitMember.nickName (reading), members row 00000000-0000-0001-0000-000000000004: the decisions say true, the adapter does not select it; condition shared(KitMember.id, nickName, public, anonymous)
+  world 1, anonymous, KitGroup.leader.get.nickName (reading), groups row 00000000-0000-0001-0000-0000000003e8: the decisions say true, the adapter does not select it; condition shared(KitGroup.leader.get.id, nickName, public, anonymous)
+against an adapter whose store loses a private sharing without principals:
+not passed, 226 disagreements: 10 worlds, 1260 conditions (1180 exact, 80 strict), 5103 decisions compared
+  world 1: the store answers 11 sharings for 20 questions, 18 are stored; missing SharingKey(00000000-0000-0001-0000-000000000001,nickName)
+  world 1, anonymous, KitMember.nickName (reading), members row 00000000-0000-0001-0000-000000000001: the decisions say true, the adapter does not select it; condition shared(KitMember.id, nickName, public, anonymous)
+against an adapter whose translation of Shared forgets the public settings:
+not passed, 67 disagreements: 10 worlds, 1260 conditions (1180 exact, 80 strict), 5103 decisions compared
+  world 1, anonymous, KitMember.nickName (reading), members row 00000000-0000-0001-0000-000000000002: the decisions say true, the adapter does not select it; condition shared(KitMember.id, nickName, public, anonymous)
+  world 1, anonymous, KitMember.nickName (reading), members row 00000000-0000-0001-0000-000000000003: the decisions say true, the adapter does not select it; condition shared(KitMember.id, nickName, public, anonymous)

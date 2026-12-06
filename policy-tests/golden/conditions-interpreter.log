@@ -1,0 +1,59 @@
+ann's graph of the PP2 scenarios: the decision on the object beside the interpreter on its row
+  anonymous, ann User.nickName: decisions true, condition true
+  anonymous, ann User.info.firstName: decisions false, condition false
+  anonymous, ann User.info.lastName: decisions false, condition false
+  anonymous, ann User.info.birthDate: decisions false, condition false
+  anonymous, ann User.manager.address.street: decisions false, condition false
+  anonymous, ann User.emails[*].value: decisions false, condition false
+  anonymous, ann's post Post.author.get.info.lastName: decisions false, condition false
+  anonymous, a post whose reference is not loaded Post.title: decisions false, condition false
+  anonymous, bob's team Team.name: decisions false, condition false
+  anonymous, bob's team Team.members[*].nickName: decisions false, condition false
+  ann, ann User.nickName: decisions true, condition true
+  ann, ann User.info.firstName: decisions true, condition true
+  ann, ann User.info.lastName: decisions true, condition true
+  ann, ann User.info.birthDate: decisions true, condition true
+  ann, ann User.manager.address.street: decisions true, condition true
+  ann, ann User.emails[*].value: decisions true, condition true
+  ann, ann's post Post.author.get.info.lastName: decisions true, condition true
+  ann, a post whose reference is not loaded Post.title: decisions false, condition false
+  ann, bob's team Team.name: decisions false, condition false
+  ann, bob's team Team.members[*].nickName: decisions true, condition opaque, strict false
+  bob, ann User.nickName: decisions true, condition true
+  bob, ann User.info.firstName: decisions true, condition true
+  bob, ann User.info.lastName: decisions true, condition true
+  bob, ann User.info.birthDate: decisions false, condition false
+  bob, ann User.manager.address.street: decisions true, condition true
+  bob, ann User.emails[*].value: decisions false, condition false
+  bob, ann's post Post.author.get.info.lastName: decisions true, condition true
+  bob, a post whose reference is not loaded Post.title: decisions false, condition false
+  bob, bob's team Team.name: decisions true, condition true
+  bob, bob's team Team.members[*].nickName: decisions true, condition opaque, strict false
+  carl, ann User.nickName: decisions true, condition true
+  carl, ann User.info.firstName: decisions false, condition false
+  carl, ann User.info.lastName: decisions true, condition true
+  carl, ann User.info.birthDate: decisions false, condition false
+  carl, ann User.manager.address.street: decisions true, condition true
+  carl, ann User.emails[*].value: decisions false, condition false
+  carl, ann's post Post.author.get.info.lastName: decisions true, condition true
+  carl, a post whose reference is not loaded Post.title: decisions false, condition false
+  carl, bob's team Team.name: decisions false, condition false
+  carl, bob's team Team.members[*].nickName: decisions true, condition opaque, strict false
+  admin, ann User.nickName: decisions true, condition true
+  admin, ann User.info.firstName: decisions false, condition false
+  admin, ann User.info.lastName: decisions true, condition true
+  admin, ann User.info.birthDate: decisions false, condition false
+  admin, ann User.manager.address.street: decisions true, condition true
+  admin, ann User.emails[*].value: decisions false, condition false
+  admin, ann's post Post.author.get.info.lastName: decisions true, condition true
+  admin, a post whose reference is not loaded Post.title: decisions false, condition false
+  admin, bob's team Team.name: decisions true, condition true
+  admin, bob's team Team.members[*].nickName: decisions true, condition opaque, strict false
+an owner path that yields no value gives no owner (F16), for the decisions as for the interpreter:
+  ann, a post whose reference is not loaded Post.title: decisions false, condition false
+  ann, a post without author Post.title: decisions false, condition false
+  holds on an opaque condition threw IllegalArgumentException: [scala-ee-property-policy] the condition is opaque (stored): it has no answer on a row; evaluate its strict form (9.2)
+the property of 9.5 on generated worlds (ConditionSuite runs more of them):
+  ManagedSections: 4 worlds, 2072 conditions (1880 exact, 192 not exact), 8386 rows compared, 0 disagreements
+  NegatedSections: 4 worlds, 2072 conditions (1800 exact, 272 not exact), 8386 rows compared, 0 disagreements
+  random rules: 8 worlds, 4144 conditions (3282 exact, 862 not exact), 16332 rows compared, 0 disagreements

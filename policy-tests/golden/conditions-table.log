@@ -1,0 +1,122 @@
+the table of 9.2, one row of the test model's policy for each line of it:
+everyone: Post.title (reading)
+  anonymous: always
+  ann: always
+  admin: always
+  operator: always
+nobody: User.emails (writing)
+  anonymous: never
+  ann: never
+  admin: never
+  operator: never
+a caller rule (administrator): User.roles (reading)
+  anonymous: never
+  ann: never
+  admin: always
+  operator: always
+a caller rule (operator): Rulebook.operatorReadOnlyRule (reading)
+  anonymous: never
+  ann: never
+  admin: never
+  operator: always
+owner: Note.text (reading)
+  anonymous: never
+  ann: owner(Note.authorId) = ann
+  admin: owner(Note.authorId) = admin
+  operator: owner(Note.authorId) = operator
+owner, where no type on the way has an owner: UserInfo.id (reading)
+  anonymous: never
+  ann: never
+  admin: never
+  operator: never
+whileNew: Commission.buyer (writing)
+  anonymous: never
+  ann: never
+  admin: never
+  operator: never
+whileNew || owner: Post.title (writing)
+  anonymous: never
+  ann: owner(Post.author.get.id) = ann
+  admin: owner(Post.author.get.id) = admin
+  operator: owner(Post.author.get.id) = operator
+managed, a public setting: User.nickName (reading)
+  anonymous: shared(User.id, nickName, public, anonymous)
+  ann: owner(User.id) = ann || shared(User.id, nickName, public, ann)
+  admin: owner(User.id) = admin || shared(User.id, nickName, public, admin)
+  operator: owner(User.id) = operator || shared(User.id, nickName, public, operator)
+managed, a setting that is not public: User.info.firstName (reading)
+  anonymous: never
+  ann: owner(User.id) = ann || shared(User.id, firstName, ann)
+  admin: owner(User.id) = admin || shared(User.id, firstName, admin)
+  operator: owner(User.id) = operator || shared(User.id, firstName, operator)
+managed, where no type on the way has an owner: UserInfo.firstName (reading)
+  anonymous: never
+  ann: never
+  admin: never
+  operator: never
+managed on a row class (8.1): AuthorSummary.nickName (reading)
+  anonymous: shared(AuthorSummary.authorId, nickName, public, anonymous)
+  ann: owner(AuthorSummary.authorId) = ann || shared(AuthorSummary.authorId, nickName, public, ann)
+  admin: owner(AuthorSummary.authorId) = admin || shared(AuthorSummary.authorId, nickName, public, admin)
+  operator: owner(AuthorSummary.authorId) = operator || shared(AuthorSummary.authorId, nickName, public, operator)
+test: MailTemplate.subject (reading)
+  anonymous: opaque(stored)
+  ann: opaque(stored)
+  admin: opaque(stored)
+  operator: opaque(stored)
+asks: Diary.title (reading)
+  anonymous: opaque(asks(friends))
+  ann: owner(Diary.writerId) = ann || opaque(asks(friends))
+  admin: owner(Diary.writerId) = admin || opaque(asks(friends))
+  operator: owner(Diary.writerId) = operator || opaque(asks(friends))
+asks, in a write rule: Diary.title (writing)
+  anonymous: opaque(asks(editors))
+  ann: owner(Diary.writerId) = ann || opaque(asks(editors))
+  admin: owner(Diary.writerId) = admin || opaque(asks(editors))
+  operator: owner(Diary.writerId) = operator || opaque(asks(editors))
+&& with a test: Audio.name (writing)
+  anonymous: never
+  ann: never
+  admin: opaque(library)
+  operator: opaque(library)
+|| of a caller rule and owner: Commission.price (reading)
+  anonymous: never
+  ann: owner(Commission.buyer.id) = ann
+  admin: always
+  operator: always
+! (the sections of NegatedSections):
+!administrator: Note.authorId (reading)
+  anonymous: always
+  ann: always
+  admin: never
+  operator: never
+!(owner || administrator): Note.text (reading)
+  anonymous: always
+  ann: !(owner(Note.authorId) = ann)
+  admin: never
+  operator: never
+!(owner && !long): Note.text (writing)
+  anonymous: always
+  ann: !(owner(Note.authorId) = ann && !opaque(long))
+  admin: !(owner(Note.authorId) = admin && !opaque(long))
+  operator: !(owner(Note.authorId) = operator && !opaque(long))
+!stored: MailTemplate.builtIn (reading)
+  anonymous: !opaque(stored)
+  ann: !opaque(stored)
+  admin: !opaque(stored)
+  operator: !opaque(stored)
+!(!stored): MailTemplate.builtIn (writing)
+  anonymous: opaque(stored)
+  ann: opaque(stored)
+  admin: opaque(stored)
+  operator: opaque(stored)
+administrator || !stored: MailTemplate.subject (reading)
+  anonymous: !opaque(stored)
+  ann: !opaque(stored)
+  admin: always
+  operator: always
+!(administrator && !stored): MailTemplate.subject (writing)
+  anonymous: always
+  ann: always
+  admin: opaque(stored)
+  operator: opaque(stored)

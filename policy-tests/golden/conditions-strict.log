@@ -1,0 +1,37 @@
+the simplifications of 9.2:
+  always && owner = owner(User.id) = ann
+  never && owner = never
+  always || owner = always
+  never || owner = owner(User.id) = ann
+  owner && owner = owner(User.id) = ann
+  owner || shared || owner = owner(User.id) = ann || shared(User.id, nickName, public, ann)
+  (owner && other) && shared = owner(User.id) = ann && owner(User.id) = bob && shared(User.id, nickName, public, ann)
+  (owner || other) || shared = owner(User.id) = ann || owner(User.id) = bob || shared(User.id, nickName, public, ann)
+  owner && (other || shared) = owner(User.id) = ann && (owner(User.id) = bob || shared(User.id, nickName, public, ann))
+  !(owner || shared) = !(owner(User.id) = ann || shared(User.id, nickName, public, ann))
+  !!owner = owner(User.id) = ann
+  !always = never
+  !never = always
+  and of nothing = always
+  or of nothing = never
+  owner && never && opaque = never
+strict, by polarity (F15), and isExact:
+  no Not: opaque(stored); exact false; strict never
+  one Not: !opaque(stored); exact false; strict never
+  two Nots, built without simplifying: !!opaque(stored); exact false; strict never
+  two Nots, simplified: opaque(stored); exact false; strict never
+  owner || opaque: owner(User.id) = ann || opaque(stored); exact false; strict owner(User.id) = ann
+  owner && opaque: owner(User.id) = ann && opaque(stored); exact false; strict never
+  !(owner || opaque): !(owner(User.id) = ann || opaque(stored)); exact false; strict never
+  !(owner && !opaque): !(owner(User.id) = ann && !opaque(stored)); exact false; strict !(owner(User.id) = ann)
+  !(owner && !(shared || !opaque)): !(owner(User.id) = ann && !(shared(User.id, nickName, public, ann) || !opaque(stored))); exact false; strict !(owner(User.id) = ann && !shared(User.id, nickName, public, ann))
+  owner || shared: owner(User.id) = ann || shared(User.id, nickName, public, ann); exact true; strict owner(User.id) = ann || shared(User.id, nickName, public, ann)
+conditions of NegatedSections and their strict forms:
+  ann, Note.text (writing): !(owner(Note.authorId) = ann && !opaque(long)); strict !(owner(Note.authorId) = ann)
+  ann, MailTemplate.subject (reading): !opaque(stored); strict never
+  ann, MailTemplate.subject (writing): always; strict always
+  ann, MailTemplate.builtIn (reading): !opaque(stored); strict never
+  admin, Note.text (writing): !(owner(Note.authorId) = admin && !opaque(long)); strict !(owner(Note.authorId) = admin)
+  admin, MailTemplate.subject (reading): always; strict always
+  admin, MailTemplate.subject (writing): opaque(stored); strict never
+  admin, MailTemplate.builtIn (reading): !opaque(stored); strict never

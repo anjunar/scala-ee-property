@@ -123,7 +123,7 @@ private[policy] object Builder:
                     case None    => fail(s"${rs.owner.show}.$name, which is no logical property")
                 case _ => fail("a collection")
             }
-            if ok then section.owner = OwnerPath(path.render, steps.toArray[LogicalProperty[?] | Null])
+            if ok then section.owner = OwnerPath(path, steps.toArray[LogicalProperty[?] | Null])
           catch
             case e: RuntimeException => problems += s"$label: $shown: the path does not resolve: ${e.getMessage}"
 
@@ -324,6 +324,23 @@ private[policy] object Builder:
 
     val byClass = new java.util.HashMap[String, ClassTable]()
     tables.foreach(t => byClass.put(t.descriptor.id.value, t))
+
+    // 7. what a condition cannot tell apart on rows of a type (9.1, the first limit): a rule or an owner path that
+    // differs in a described subtype. Rules are compared as compiled, one per rule value, so an inherited grant is the
+    // same rule.
+    tables.foreach { t =>
+      val below = registry.subtypesOf(using new TypeToken[Any](Type.Class(t.descriptor.id))).flatMap(s => Option(byClass.get(s.id.value)))
+      if below.nonEmpty then
+        t.ownerVaries = below.exists(u => u.ownerPath ne t.ownerPath)
+        t.model.properties.foreach { p =>
+          val e = t.byName.get(p.name)
+          below.foreach { u =>
+            val f = u.byName.get(p.name)
+            if f == null || !(f.read.rule eq e.read.rule) then t.readVaries += p.name
+            if f == null || !(f.write.rule eq e.write.rule) then t.writeVaries += p.name
+          }
+        }
+    }
     val referenceClasses = new java.util.HashSet[Class[?]]()
     if references ne ReferenceSupport.none then
       registry.classes.foreach(c => if references.isReference(c) then referenceClasses.add(c.runtimeClass))

@@ -1,5 +1,6 @@
 package com.anjunar.scalaee.property.policy.internal
 
+import com.anjunar.scalaee.property.path.PropertyPath
 import com.anjunar.scalaee.property.policy.{Fact, Managed, ReferenceSupport, Uncovered}
 import com.anjunar.scalaee.property.resolution.{LogicalProperty, PropertyModel, PropertyResolver}
 import com.anjunar.scalaee.reflection.ClassDescriptor
@@ -16,8 +17,12 @@ private[policy] object Decided:
 /** A property's two decisions in one class (15.1). */
 private[policy] final class Entry(val property: LogicalProperty[?], val read: Decided, val write: Decided)
 
-/** A resolved `ownedBy` path (5.5): the scalar and plain properties to read, `null` for a dereferencing step (5.8). */
-private[policy] final class OwnerPath(val text: String, steps: Array[LogicalProperty[?] | Null]):
+/** A resolved `ownedBy` path (5.5): the canonical path as written, which a condition appends to the path that leads to the
+  * object (9.1), and the scalar and plain properties to read, `null` for a dereferencing step (5.8).
+  */
+private[policy] final class OwnerPath(val path: PropertyPath[?, ?], steps: Array[LogicalProperty[?] | Null]):
+  val text: String = path.render
+
   /** The owner of `target`, or `null` where the path yields no value (F16). One read per step; `Option` looked through. */
   def read(target: AnyRef, references: ReferenceSupport): Any =
     var v: Any = target
@@ -55,6 +60,13 @@ private[policy] final class ClassTable(
 
   /** The entry of `property`, or `null` where it is no property of this class. */
   def entry(property: LogicalProperty[?]): Entry | Null = entries.get(property.member)
+
+  // What a condition cannot tell apart on rows of this type (9.1, the first limit), set once by the build: the
+  // properties whose read or write rule differs in a described subtype, and whether a described subtype finds its owner
+  // otherwise. Written before the policy is published, never after.
+  private[internal] var readVaries: Set[String]  = Set.empty
+  private[internal] var writeVaries: Set[String] = Set.empty
+  private[internal] var ownerVaries: Boolean     = false
 
 /** A built policy: the tables by class, the number of caller slots, and what sessions need to enter objects. */
 private[policy] final class Compiled(

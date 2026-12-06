@@ -196,5 +196,13 @@ object Sections:
     readable(v.visibility); writable(v.visibility, administrator)
   }
 
+  /** Added for PP3 (9.1): owned through a reference; the owner of a member's property lies beyond a collection. */
+  val teams: TypeRules[Caller, UUID] = rules[Team] { t =>
+    ownedBy(t.leader.get.get.id)
+    readable(t.leader)
+    readable(t.members, member)
+    readable(t.name); writable(t.name, owner || administrator)
+  }
+
   val all: Seq[TypeRules[Caller, UUID]] = Seq(entities, stamped, users, admins, infos, addresses, emails, commissions,
-    answers, gifts, notes, drafts, posts, ghostPosts, rulebooks, seats, tags, templates, audios, videos)
+    answers, gifts, notes, drafts, posts, ghostPosts, rulebooks, seats, tags, templates, audios, videos, teams)

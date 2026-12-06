@@ -247,7 +247,7 @@ object Main:
       val p = Policy.build(resolver, Access, TestReferences)(rules[MailTemplate] { t => readable(t.builtIn); readable(t.subject, counted) },
         Sections.entities, Sections.users, Sections.stamped, Sections.admins, Sections.infos, Sections.addresses,
         Sections.emails, Sections.commissions, Sections.answers, Sections.gifts, Sections.posts, Sections.ghostPosts,
-        Sections.rulebooks, Sections.seats, Sections.tags, Sections.audios, Sections.videos)
+        Sections.rulebooks, Sections.seats, Sections.tags, Sections.audios, Sections.videos, Sections.teams)
       val subject = prop[MailTemplate]("subject")
       println(s"not yet constructed: ${p.session(asAnn).root(null, model[MailTemplate], State.New).mayRead(subject)}, calls $calls")
       println(s"constructed: ${p.session(asAnn).root(MailTemplate(), model[MailTemplate], State.New).mayRead(subject)}, calls $calls")
@@ -257,7 +257,7 @@ object Main:
       val q = Policy.build(resolver, Access, TestReferences)(rules[MailTemplate] { t => readable(t.builtIn, countedCaller); readable(t.subject, countedCaller) },
         Sections.entities, Sections.users, Sections.stamped, Sections.admins, Sections.infos, Sections.addresses,
         Sections.emails, Sections.commissions, Sections.answers, Sections.gifts, Sections.posts, Sections.ghostPosts,
-        Sections.rulebooks, Sections.seats, Sections.tags, Sections.audios, Sections.videos)
+        Sections.rulebooks, Sections.seats, Sections.tags, Sections.audios, Sections.videos, Sections.teams)
       val session = q.session(asAnn)
       (1 to 5).foreach(_ => session.on(MailTemplate()).mayRead(subject))
       session.on(MailTemplate()).mayRead(prop[MailTemplate]("builtIn"))
@@ -302,8 +302,9 @@ object Main:
       println(s"bob reads a tag's label: ${d1.mayRead(prop[Tag]("label"))}, writes it: ${d1.mayWrite(prop[Tag]("label"))}")
     }
 
-    // phase PP2: managed visibility, facts, prepare; the asynchronous scenario last (ManagedScenarios)
-    Platform.finish(ManagedScenarios.run(resolver))
+    // phase PP2: managed visibility, facts, prepare; phase PP3: conditions (ConditionScenarios); the asynchronous
+    // scenario of PP2 last (ManagedScenarios)
+    Platform.finish(ManagedScenarios.run(resolver, () => ConditionScenarios.run(resolver)))
 
 /** A second vocabulary object of the same types: its sections are refused by a policy built with `Access` (F21). */
 object Other extends PolicyDsl[Caller, UUID]:

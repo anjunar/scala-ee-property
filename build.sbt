@@ -24,7 +24,7 @@
 //   javafxCheck         24.7, criterion (2): the bridge's conformance program on the JVM and as a native image, compared
 //   policyForbiddenApiCheck  policy 3 (Q-PP1): the Property Policy against 22.4; Reflection's api only, no Jakarta, no
 //                       framework above it
-//   policyCheck         policy 18 (PP1, PP2): the policy's conformance program on the JVM, Node.js and as a native image, compared
+//   policyCheck         policy 18 (PP1 to PP3): the policy's conformance program on the JVM, Node.js and as a native image, compared
 //   apiCheck            phase 5: MiMa and TASTy-MiMa (project/ApiCheck.scala); SCALA_EE_API_BASELINE names the published
 //                       release to compare with (unset before 1.0)
 //
@@ -292,10 +292,26 @@ lazy val policyBenchMatrix = projectMatrix
   )
   .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmSettings ++ Seq(run / fork := true))
 
+// The policy's conformance kit for adapters (docs/policy/ARCHITECTURE.md 4.1, 9.5; PP3): a small model of its own,
+// described by Reflection's plugin, generated worlds, and the check that an adapter's store and its translation of
+// conditions agree with the decisions; the reference interpreter as an adapter. JVM and Scala.js rows; like the policy,
+// not published before its freeze (PP5).
+lazy val policyTestkitMatrix = projectMatrix
+  .in(file("policy-testkit"))
+  .withId("scalaEePropertyPolicyTestkit")
+  .dependsOn(policyMatrix)
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .settings(
+    name              := "scala-ee-property-policy-testkit",
+    reflectionInclude := Seq("com.anjunar.scalaee.property.policy.testkit.model.**")
+  )
+  .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmSettings)
+  .jsPlatform(scalaVersions = Seq(scalaV), settings = jsSettings)
+
 lazy val policyTestsMatrix = projectMatrix
   .in(file("policy-tests"))
   .withId("scalaEePropertyPolicyTests")
-  .dependsOn(policyMatrix)
+  .dependsOn(policyMatrix, policyTestkitMatrix)
   .enablePlugins(ScalaEeReflectionPlugin)
   .settings(
     name                := "scala-ee-property-policy-tests",
@@ -404,6 +420,8 @@ lazy val policy: ProjectReference            = LocalProject("scalaEePropertyPoli
 lazy val policyJS: ProjectReference          = LocalProject("scalaEePropertyPolicyJS")
 lazy val policyTests: ProjectReference       = LocalProject("scalaEePropertyPolicyTests")
 lazy val policyTestsJS: ProjectReference     = LocalProject("scalaEePropertyPolicyTestsJS")
+lazy val policyTestkit: ProjectReference     = LocalProject("scalaEePropertyPolicyTestkit")
+lazy val policyTestkitJS: ProjectReference   = LocalProject("scalaEePropertyPolicyTestkitJS")
 
 // JMH on HotSpot (17.4): `benchmarks/Jmh/run -prof gc` (commands: docs/phase1/report.md). Not aggregated.
 lazy val benchmarks = project
@@ -455,7 +473,8 @@ lazy val publishedProjects = Seq(
 lazy val root = project
   .in(file("."))
   .aggregate(core, coreJS, coreNative, tests, testsJS, path, pathJS, pathNative, resolution, resolutionJS, resolutionNative,
-    resolutionTests, resolutionTestsJS, pilots, pilotsJS, javafx, javafxTests, policy, policyJS, policyTests, policyTestsJS)
+    resolutionTests, resolutionTestsJS, pilots, pilotsJS, javafx, javafxTests, policy, policyJS, policyTestkit, policyTestkitJS, policyTests,
+    policyTestsJS)
   .settings(
     name           := "scala-ee-property-root",
     publish / skip := true,
@@ -568,9 +587,14 @@ lazy val root = project
       ForbiddenApiScan.run((policy / Compile / classDirectory).value, out / "forbidden-api-scan-policy.txt",
         streams.value.log, subject = "the Property Policy's class files (JVM row)",
         exempt = Set("com/anjunar/scalaee/reflection/"), extra = extra)
+      // the test kit (PP3, 9.5) under the same rules, its model's generated code included
+      val _ = (policyTestkit / Compile / compile).value
+      ForbiddenApiScan.run((policyTestkit / Compile / classDirectory).value, out / "forbidden-api-scan-policy-testkit.txt",
+        streams.value.log, subject = "the policy test kit's class files (JVM row)",
+        exempt = Set("com/anjunar/scalaee/reflection/"), extra = extra)
       ()
     },
-    // Phases PP1 and PP2 (docs/policy/ARCHITECTURE.md 18): the policy's conformance program on the JVM, Node.js (fastLinkJS,
+    // Phases PP1 to PP3 (docs/policy/ARCHITECTURE.md 18): the policy's conformance program on the JVM, Node.js (fastLinkJS,
     // fullLinkJS) and as a native image; every log compared with policy-tests/golden/.
     Checks.policyCheck := Def.uncached {
       val conv    = fileConverter.value
@@ -587,7 +611,7 @@ lazy val root = project
         (ThisBuild / baseDirectory).value / "policy-tests" / "golden",
         (ThisBuild / baseDirectory).value / "target" / "policy" / "conformance",
         streams.value.log,
-        title = "Policy conformance check (docs/policy/ARCHITECTURE.md 18, phases PP1 and PP2): one program, its log per scenario compared with policy-tests/golden/"
+        title = "Policy conformance check (docs/policy/ARCHITECTURE.md 18, phases PP1 to PP3): one program, its log per scenario compared with policy-tests/golden/"
       )
     },
     // Phase 6c, criterion (9): the pilots' program linked with Scala Native, run and compared with pilots/golden/.
