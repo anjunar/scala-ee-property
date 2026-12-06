@@ -1,0 +1,135 @@
+E-PP9: the budget of phase PP3, B-PP7, and the faults of A-PP8 (docs/policy/ARCHITECTURE.md 15.2, 17.2; report
+sections 5 and 7), 2026-12-06.
+Windows 11, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1) on HotSpot, sbt 2.1.2. Times are information, from one machine,
+which ran other builds at the same time.
+
+== 1. B-PP7: session.condition(path) (information)
+
+policy-tests/src/test/scalajvm/.../PolicyAllocationSuite.scala, test "B-PP7 (information): session.condition(path)",
+run inside the verification of E-PP8 (sbt --batch "scalaEePropertyPolicyTests/testFull").
+The allocation counter of the running thread (com.sun.management.ThreadMXBean) over 200,000 conditions after 20,000
+for warm-up, in turn on four paths of the test model's policy (ManagedSections), for a caller with a principal (ann):
+  User.nickName                     one step, managed
+  User.info.get.firstName           two steps through a holder, the owner inherited along containment
+  Post.author.get.get.nickName      three steps through a declared reference, the owner on the target
+  Team.members[*].nickName          a step into a collection, the owner beyond it (an opaque leaf, 9.1)
+Each call builds the condition anew: there is no cache of conditions, and none is planned before an adapter asks for
+one (9.3: an adapter caches statements by the condition's shape).
+
+== Scala 3.9.0, in the verification (E-PP8)
+[policy] B-PP7: 200,000 conditions of 4 paths (one to three steps; a holder, a reference, a collection): 301003976 bytes, 603,7 ns each, 1505 bytes each
+
+== Scala 3.10.1, in the verification (E-PP8)
+[policy] B-PP7: 200,000 conditions of 4 paths (one to three steps; a holder, a reference, a collection): 305452352 bytes, 754,7 ns each, 1527 bytes each
+
+The first measurement, in a run of the suite on 3.9.0 before the verification: 807.1 ns and 1621 bytes per condition.
+
+Reading: a condition costs 0.6 to 0.8 us and about 1.5 KB on this machine. Each call walks the path's steps,
+translates their compiled rules, builds the owner paths it needs and simplifies the result. B-PP7 is
+information; a query (PP4) asks for one condition per path and statement, and an adapter caches its statements by the
+condition's shape (9.3). The other budgets of the suite were run as well and keep their directions (B-PP1 0 bytes,
+13 to 19 ns; managed 0 bytes, 20 to 24 ns; B-PP2 0 bytes for a shared tag, one object of 48 bytes otherwise; B-PP4
+ratio 0.56 and 0.64; -Xint unchanged against E-PP7). Their times move against E-PP7 (B-PP1 13 to 19 ns
+against 16; a shared tag 46 to 48 ns against 22 to 33) on a machine that ran other builds at the same time.
+
+== 2. A-PP8: twelve faults, each alone
+
+Each fault is one substitution in the policy's source, applied alone to the phase's code before its commit (each
+substitution applies unchanged to 6307966 and 3df3bb1), followed by
+  sbt --batch "scalaEePropertyPolicyTests/testOnly com.anjunar.scalaee.property.policy.tests.ConditionSuite com.anjunar.scalaee.property.policy.tests.KitSuite"
+on Scala 3.9.0 and HotSpot; the file was restored from a copy after each run. "Fails" lists the tests that failed;
+every other test of the two suites passed. The three tests on generated worlds are the three "9.5: ..." tests of
+ConditionSuite whose names begin "the test model's policy", "the same for rules with !" and "the same for 40 policies".
+
+Condition.scala = policy/src/main/scala/com/anjunar/scalaee/property/policy/Condition.scala
+Conditions.scala = policy/src/main/scala/com/anjunar/scalaee/property/policy/internal/Conditions.scala
+
+Fault 1, a Never ends an Or (Condition.scala, combine):
+  case Never()  => if conjunction then ends = true      becomes   case Never()  => ends = true
+  fails: KitSuite "the kit passes against the reference interpreter"; ConditionSuite: the three tests on generated
+  worlds; "on 5,000 random conditions, the simplified one means the unsimplified one"; "strict is exact and admits no
+  row the condition may refuse"; "owner is OwnerIs with the caller's principal"; "test and asks are opaque; &&, || and
+  ! are simplified"; "9.1: the conjunction along the path"; "the interpreter reads owner paths as the decisions do".
+
+Fault 2, a wrong De Morgan, !(a && b) as !a && !b (Condition.scala, not):
+  case Not(part) => part / case other => Not(other)     gains     case And(ps) => and(ps.map(not))   between them
+  fails: ConditionSuite: "the same for 40 policies with random rules" (the only test on generated worlds that finds
+  it); "on 5,000 random conditions, the simplified one means the unsimplified one"; "strict is exact and admits no row
+  the condition may refuse".
+
+Fault 3, repeated parts found by their kind of node (Condition.scala, combine):
+  if !seen.contains(other) then                         becomes   if !seen.exists(_.getClass eq other.getClass) then
+  fails: ConditionSuite: the three tests on generated worlds; "on 5,000 random conditions ..."; "strict is exact ...".
+
+Fault 4, an Or flattened into an And (Condition.scala, combine):
+  after   case And(ps) if conjunction => ps.foreach(add)   the line   case Or(ps) if conjunction => ps.foreach(add)
+  fails: KitSuite "the kit passes ..."; ConditionSuite: the three tests on generated worlds; "on 5,000 random
+  conditions ..."; "strict is exact ..."; "managed is OwnerIs or Shared for a principal ..."; "test and asks are
+  opaque ..."; "9.1: the conjunction along the path ..."; "9.1: the two limits give an opaque condition ...".
+
+Fault 5, the empty conjunction is Never (Condition.scala, combine):
+  case 0 => if conjunction then Always() else Never()   becomes   case 0 => Never()
+  fails: KitSuite "the kit passes ..."; ConditionSuite: the three tests on generated worlds; "on 5,000 random
+  conditions ..."; "strict is exact ..."; "everyone, nobody and the caller rules are answered by the session"; "test
+  and asks are opaque ..."; "9.1: the two limits give an opaque condition ...".
+
+Fault 6, strict ignores the polarity (Condition.scala, strict):
+  case Opaque(_)  => if negated then Always() else Never()   becomes   case Opaque(_)  => Never()
+  fails: KitSuite "the kit passes ..."; ConditionSuite: "the same for rules with ! ..."; "the same for 40 policies
+  ..."; "strict is exact and admits no row the condition may refuse".
+
+Fault 7, the owner path without the path to its type (Conditions.scala, the owner state along the path):
+  OwnerAlong(PropertyPath.fromSteps(root, (prefix ++ t.ownerPath.nn.path.steps)*))
+  becomes OwnerAlong(PropertyPath.fromSteps(root, t.ownerPath.nn.path.steps*))
+  fails: KitSuite "the kit passes ..."; ConditionSuite: the three tests on generated worlds; "9.1: the conjunction
+  along the path ...".
+
+Fault 8, no limit beyond a collection (Conditions.scala):
+  if collection != null then OwnerUnknown               becomes   if false then OwnerUnknown
+  fails: ConditionSuite: the three tests on generated worlds; "9.1: the two limits give an opaque condition ...".
+
+Fault 9, no limit for another rule in a described subtype (Conditions.scala):
+  else if varies then parts                             becomes   else if false then parts
+  fails: ConditionSuite: the three tests on generated worlds; "9.1: the two limits give an opaque condition ...".
+  The first run of this fault was not found by the tests on generated worlds: their root AbstractEntity had no rows
+  of a subtype with another rule. The worlds now hold UserInfo rows under that root, and the fault is found.
+
+Fault 10, whileNew is Always on a stored row (Conditions.scala, the table of 9.2):
+  case CompiledRule.NewLeaf    => Condition.Never()     becomes   ... => Condition.Always()
+  fails: ConditionSuite: the three tests on generated worlds; "owner is OwnerIs with the caller's principal ...";
+  "whileNew is never on a stored row"; "the interpreter reads owner paths as the decisions do ...".
+
+Fault 11, managed is Never for every anonymous caller (Conditions.scala, the table of 9.2):
+  case _ if principal == null && !setting.public => Condition.Never()
+  becomes case _ if principal == null => Condition.Never()
+  fails: KitSuite "the kit passes ..."; ConditionSuite: the three tests on generated worlds; "managed is OwnerIs or
+  Shared for a principal, Shared without a viewer for anonymous where public, else never".
+
+Fault 12, the interpreter forgets public settings (Conditions.scala, holds):
+  case None         => setting.public)                  becomes   case None         => false)
+  fails: KitSuite "the kit passes ..."; ConditionSuite: the three tests on generated worlds.
+
+Reading: every fault fails at least one of the three tests on generated worlds, so A-PP8 holds [V]. The wrong De
+Morgan (fault 2) is found only by the policies with random rules, since the test model's rules and NegatedSections
+put no `!` over an `&&` of two exact parts; the algebra's own tests on 5,000 random conditions find it as well. The
+kit (KitSuite) finds seven of the twelve. The other five change what its policy (KitPolicy) does not contain: no
+whileNew, no path into a collection and no subtype (faults 10, 8 and 9), no `!` over an `&&` (fault 2), and no `&&` or
+`||` with two different parts of one kind (fault 3). The kit is there to check adapters; the simplifier and the
+translation are checked by ConditionSuite.
+
+The perl script that applied them, kept beside the evidence of the phase as written:
+  my %mutants = (
+    1  => [$cond,  sub { s/case Never\(\)  => if conjunction then ends = true/case Never()  => ends = true/ }],
+    2  => [$cond,  sub { s/    case Not\(part\) => part\n    case other     => Not\(other\)/    case Not(part) => part\n    case And(ps)   => and(ps.map(not))\n    case other     => Not(other)/ }],
+    3  => [$cond,  sub { s/if !seen.contains\(other\) then/if !seen.exists(_.getClass eq other.getClass) then/ }],
+    4  => [$cond,  sub { s/(          case And\(ps\) if conjunction  => ps.foreach\(add\)\n)/$1          case Or(ps) if conjunction => ps.foreach(add)\n/ }],
+    5  => [$cond,  sub { s/case 0 => if conjunction then Always\(\) else Never\(\)/case 0 => Never()/ }],
+    6  => [$cond,  sub { s/case Opaque\(_\)  => if negated then Always\(\) else Never\(\)/case Opaque(_)  => Never()/ }],
+    7  => [$conds, sub { s/OwnerAlong\(PropertyPath.fromSteps\(root, \(prefix \+\+ t.ownerPath.nn.path.steps\)\*\)\)/OwnerAlong(PropertyPath.fromSteps(root, t.ownerPath.nn.path.steps*))/ }],
+    8  => [$conds, sub { s/if collection != null then OwnerUnknown/if false then OwnerUnknown/ }],
+    9  => [$conds, sub { s/else if varies then parts/else if false then parts/ }],
+    10 => [$conds, sub { s/case CompiledRule.NewLeaf    => Condition.Never\(\)/case CompiledRule.NewLeaf    => Condition.Always()/ }],
+    11 => [$conds, sub { s/case _ if principal == null && !setting.public => Condition.Never\(\)/case _ if principal == null => Condition.Never()/ }],
+    12 => [$conds, sub { s/          case None         => setting.public\)/          case None         => false)/ }],
+  );
+  (read the file into $_ as one string, apply the substitution, die if it changed nothing, write it back)

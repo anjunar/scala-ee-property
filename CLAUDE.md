@@ -42,9 +42,9 @@ Everything starts from `docs/ARCHITECTURE.md`. Read at least sections 1,
 questions (Q-Pn), assumptions (A-Pn), risks (R-Pn), budgets (B-Pn), requirements on Reflection (RR-Pn) and evidence
 (E-Pn) by id. Appendix C lists what each draft changed and why.
 
-## The Property Policy (phases PP1 and PP2 built, committed locally, not pushed)
+## The Property Policy (phases PP1 to PP3 built, committed locally, not pushed)
 
-`docs/policy/ARCHITECTURE.md`, draft 0.6 of 2026-12-06, is the architecture of the Property Policy (23.5, Q-P52), written
+`docs/policy/ARCHITECTURE.md`, draft 0.7 of 2026-12-06, is the architecture of the Property Policy (23.5, Q-P52), written
 at the owner's order (step (b) of his answer to the JSON mapper's Q-J3), with his requirement of managed visibility
 (`ManagedProperty` of the application). His second requirement of that day, a mode in which everything is allowed so
 that the client uses the mapper without a policy, is met by the mapper's own `permitAll`; the policy gets no such mode
@@ -74,8 +74,15 @@ E-PP7, draft 0.6). Nothing is pushed. PP2 added facts and loaders (`Fact`, `Fact
 case by case against `ManagedRule.isVisible` written down in `policy-tests/…/Profiles.scala`), and
 `session.describe(target, state, owner)`. Its one design finding (report 4.1): `managed` and `asks` are no on every
 object with `State.New`, without reading the fact (8.2 row 0), because a new object's owner can come from the document;
-a `test` keeps F17. The next phase is PP3, conditions for queries (section 9, 18.2), when the owner says so; the
-pilot in `pilots/…/policy/` stays as it is.
+a `test` keeps F17. Phase PP3 followed on the owner's "dann mal los" (`docs/policy/pp3/report.md`, E-PP8, E-PP9, draft
+0.7): conditions for queries (`Condition`, `session.condition(path, mode)`, `strict`), the reference interpreter
+`Policy.holds`, and the conformance kit, the module `policy-testkit/` (artifact `scala-ee-property-policy-testkit`, JVM
+and Scala.js, a Reflection-described model of its own). Its code is the local commit `6307966` (the owner's "oh ja
+mache das mal", so that the mapper's thread could `publishLocal` the policy for J5b); `Policy.resolver`, which the
+mapper's bridge asked for (XR-PP1 point 7), is `3df3bb1`, published locally the same way; its documents a commit after
+them.
+The next phase, PP4, is the consumers', each in its own repository: the mapper's bridge (J5b) and one store and
+condition adapter that passes the kit against PostgreSQL. The pilot in `pilots/…/policy/` stays as it is.
 
 ## The owner's binding rules
 
@@ -170,6 +177,20 @@ pilot in `pilots/…/policy/` stays as it is.
   exist); the ratio moves between runs (0.6 to 0.9 on this machine), so read it as a direction.
 * In a selector, `V` is the type the engine reaches (Q-P61); every new shape the selector accepts needs a row in the
   `paths-value-types` scenario that resolves it, and every shape it rejects a test with its message.
+* In a selector through a holder, write the holder's `.get` before the next step (`_.info.get.firstName`); a `Ref`'s
+  own `get` is a real step, so the owner of `p.author.get.get.id` renders as `Post.author.get.id` (policy PP3 report,
+  4.4).
+* The policy is closed (Q-PP2): a new entity class in the policy's test model needs a section in PP1's `Sections` and
+  the class in `Main`'s explicit section lists, and it changes four PP1 golden files (`assumptions`, `coverage`,
+  `describe`, `failures`). Edit exactly those lines.
+* `policyCheck` counts every line that contains `FAIL` as an unmet expectation. A scenario that prints a failure on
+  purpose (the kit's wrong adapters) must word it otherwise: `KitReport` says "not passed".
+* The policy's later scenarios run before PP2's asynchronous one: `ManagedScenarios.run(resolver, before)` calls
+  `before` first, and `Main` passes the condition scenarios there. Add a later phase's scenarios to that function.
+* A-PP8 is checked by faults: each fault is one substitution in `Condition.scala` or `internal/Conditions.scala`
+  (listed in E-PP9), applied alone, then `testOnly …ConditionSuite …KitSuite`, then the file restored. Every one must
+  fail a test; a fault no test finds means the generated worlds miss a case (the `UserInfo` rows under `AbstractEntity`
+  came from such a fault).
 
 ## Decisions that are the owner's
 

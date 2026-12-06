@@ -1,0 +1,230 @@
+E-PP8: verification of phase PP3 (docs/policy/pp3/report.md, section 6), 2026-12-06.
+Windows 11, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt 2.1.2, Node.js 26.4.0; Scala 3.9.0 and 3.10.1.
+The code verified is the local commit 3df3bb1 (6307966 and Policy.resolver).
+Command, from PowerShell in the repository root (for 3.10.1 after sbt shutdown, with $env:SCALA_EE_SCALA_VERSION="3.10.1"):
+  sbt --batch "policyForbiddenApiCheck; policyCheck; scalaEePropertyPolicyTests/testFull; scalaEePropertyPolicyTestsJS/testFull"
+Both runs exited with 0. The golden files are policy-tests/golden/ (24 scenarios). The five of PP3 (conditions-table,
+conditions-paths, conditions-strict, conditions-interpreter, kit) were written once with SCALA_EE_UPDATE_GOLDEN=1 on
+3.9.0 and read line by line; kit was deleted and written again after its reports changed their wording ("not passed",
+report 4.4). Four of PP1 (assumptions, coverage, describe, failures) were edited by hand for the line of the new class
+Team (report 4.4). Every later run compares with them. PP2's scenario async still runs last.
+
+== 1. policyCheck, Scala 3.9.0 (target/policy/conformance/summary.txt)
+Policy conformance check (docs/policy/ARCHITECTURE.md 18, phases PP1 to PP3): one program, its log per scenario compared with policy-tests/golden/
+java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+jvm: 24 scenarios (0 with per-platform golden files), 878 lines, identical to the golden files
+js-fastLinkJS: 24 scenarios (0 with per-platform golden files), 878 lines, identical to the golden files
+js-fullLinkJS: 24 scenarios (0 with per-platform golden files), 878 lines, identical to the golden files
+native-image: 24 scenarios (0 with per-platform golden files), 878 lines, identical to the golden files
+raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS, native-image (the [per-platform] scenarios differ by design)
+result: PASS
+
+== 2. policyCheck, Scala 3.10.1
+Policy conformance check (docs/policy/ARCHITECTURE.md 18, phases PP1 to PP3): one program, its log per scenario compared with policy-tests/golden/
+java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+jvm: 24 scenarios (0 with per-platform golden files), 878 lines, identical to the golden files
+js-fastLinkJS: 24 scenarios (0 with per-platform golden files), 878 lines, identical to the golden files
+js-fullLinkJS: 24 scenarios (0 with per-platform golden files), 878 lines, identical to the golden files
+native-image: 24 scenarios (0 with per-platform golden files), 878 lines, identical to the golden files
+raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS, native-image (the [per-platform] scenarios differ by design)
+result: PASS
+
+== 3. policyForbiddenApiCheck, Scala 3.9.0 (target/policy/forbidden-api-scan-policy.txt and -policy-testkit.txt)
+Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the Property Policy's class files (JVM row)
+exempt for these class files: com/anjunar/scalaee/reflection/
+forbidden in addition: com/anjunar/scalaee/reflection/spi/, com/anjunar/scalaee/reflection/internal/, com/anjunar/scalaee/reflection/intercept/, com/anjunar/scalaee/property/internal/, jakarta/, javax/, com/anjunar/scalaee/json/, com/anjunar/scalaee/orm/, com/anjunar/scalaee/cdi/, com/anjunar/scalaee/validation/, com/anjunar/scalaee/servlet/
+directory: classes; 121 class files, 4159 references checked, 282 invokedynamic constants
+  package com/anjunar/scalaee/property/policy: 78 class files
+  package com/anjunar/scalaee/property/policy/internal: 43 class files
+packages referenced outside the core: com/anjunar/scalaee/reflection, java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/concurrent, scala/deriving, scala/math, scala/reflect, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util/control, scala/util/hashing
+result: PASS (0 violations)
+Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the policy test kit's class files (JVM row)
+exempt for these class files: com/anjunar/scalaee/reflection/
+forbidden in addition: com/anjunar/scalaee/reflection/spi/, com/anjunar/scalaee/reflection/internal/, com/anjunar/scalaee/reflection/intercept/, com/anjunar/scalaee/property/internal/, jakarta/, javax/, com/anjunar/scalaee/json/, com/anjunar/scalaee/orm/, com/anjunar/scalaee/cdi/, com/anjunar/scalaee/validation/, com/anjunar/scalaee/servlet/
+directory: classes; 36 class files, 1383 references checked, 62 invokedynamic constants
+  package com/anjunar/scalaee/property/policy/testkit: 31 class files
+  package com/anjunar/scalaee/property/policy/testkit/model: 5 class files
+packages referenced outside the core: com/anjunar/scalaee/reflection, java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/math, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util, scala/util/hashing
+result: PASS (0 violations)
+
+== 4. policyForbiddenApiCheck, Scala 3.10.1
+Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the Property Policy's class files (JVM row)
+exempt for these class files: com/anjunar/scalaee/reflection/
+forbidden in addition: com/anjunar/scalaee/reflection/spi/, com/anjunar/scalaee/reflection/internal/, com/anjunar/scalaee/reflection/intercept/, com/anjunar/scalaee/property/internal/, jakarta/, javax/, com/anjunar/scalaee/json/, com/anjunar/scalaee/orm/, com/anjunar/scalaee/cdi/, com/anjunar/scalaee/validation/, com/anjunar/scalaee/servlet/
+directory: classes; 121 class files, 4145 references checked, 282 invokedynamic constants
+  package com/anjunar/scalaee/property/policy: 78 class files
+  package com/anjunar/scalaee/property/policy/internal: 43 class files
+packages referenced outside the core: com/anjunar/scalaee/reflection, java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/concurrent, scala/deriving, scala/math, scala/reflect, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util/control, scala/util/hashing
+result: PASS (0 violations)
+Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the policy test kit's class files (JVM row)
+exempt for these class files: com/anjunar/scalaee/reflection/
+forbidden in addition: com/anjunar/scalaee/reflection/spi/, com/anjunar/scalaee/reflection/internal/, com/anjunar/scalaee/reflection/intercept/, com/anjunar/scalaee/property/internal/, jakarta/, javax/, com/anjunar/scalaee/json/, com/anjunar/scalaee/orm/, com/anjunar/scalaee/cdi/, com/anjunar/scalaee/validation/, com/anjunar/scalaee/servlet/
+directory: classes; 36 class files, 1377 references checked, 62 invokedynamic constants
+  package com/anjunar/scalaee/property/policy/testkit: 31 class files
+  package com/anjunar/scalaee/property/policy/testkit/model: 5 class files
+packages referenced outside the core: com/anjunar/scalaee/reflection, java/io, java/lang, java/lang/invoke, java/util, scala, scala/collection, scala/collection/immutable, scala/collection/mutable, scala/deriving, scala/math, scala/runtime, scala/runtime/function, scala/runtime/java8, scala/util, scala/util/hashing
+result: PASS (0 violations)
+
+== 5. MUnit, Scala 3.9.0: test cases passed per suite (JVM: KitSuite 3, ManagedSuite 9, PolicySuite 34, ConditionSuite 16, PolicyAllocationSuite 6, PolicyCompileSuite 7; Node.js: ConditionSuite 16, KitSuite 3, PolicySuite 34, ManagedSuite 9); failures: 0
+(On Node.js the suites' lines interleave; its 62 cases are, as a set, exactly the JVM's cases of its four suites, listed under each suite below.)
+JVM, KitSuite:
+  + 9.5: the kit passes against the reference interpreter, with exact and strict conditions among its cases
+  + 9.5: the kit finds an adapter whose translation of Shared is wrong, and one whose store loses sharings
+  + 9.5: the kit's worlds are the same for a seed
+JVM, ManagedSuite:
+  + 8.2: every case of isVisible's inputs, and the fact is read exactly where isVisible reads its stored row
+  + 8.2: an administrator gets no exception; a setting is found by owner and name, shared by two classes (8.1)
+  + B-PP3: one loader call per fact with open questions, whatever the size of the graph
+  + B-PP3: no loader call where no rule on the way reads a fact
+  + 10: a description decides as mayRead and mayWrite, and names a setting for its owner and for nobody else
+  + 7.2: after prepare, a walk within the same bounds never meets a fact that is not loaded (output)
+  + 7.2, F3: an object reached under two owners is prepared for both
+  + 7.2, F2: after prepare with Mode.Input, a merge within the same bounds never meets a fact that is not loaded
+  + 7.3: OnMissing.Deny refuses and counts, Load loads one question at a time, Fail names fact, question and property
+JVM, PolicySuite:
+  + A-PP1: an ownedBy path through holders, an Option, a plain member and a reference builds as written
+  + A-PP1: the owner is read from the object; no value on the way means no owner (F16)
+  + A-PP5: a section for a described trait applies to the classes that implement it
+  + A-PP6: the registry lists the described subtypes, and a subtype without rules fails the build
+  + 5.7: the test application's policy builds
+  + 5.7: a path that does not resolve
+  + 5.7: a grant of more than one step
+  + 5.7: writable on a property that cannot be written
+  + 5.7: two sections for one type, also for two applications of one generic class
+  + 5.7: two entries for one property and access; a contradiction is not settled by order
+  + 5.7: a test of another type
+  + 5.7: an owner path through a collection
+  + 5.7, F11: an ownedBy in a subtype of a type that has one
+  + 5.7: a class that Reflection does not describe
+  + 5.7, F21: a section written with another vocabulary object
+  + 5.7: one default and one ownedBy per type
+  + 5.7: a property nobody decided, and a default that states one access decides nothing (F5)
+  + 5.7: a default of a subtype does not decide inherited members, and the message says where to decide them
+  + 5.7: all problems of one build are reported together, the message lists them
+  + closed: a class without rules, a property without a grant and an object that is not described are refused
+  + an anonymous caller reads what is public only, and is not the owner of an object without an owner (F21)
+  + F10: an existing object placed under a holder that does not hold it gets no owner there
+  + F10: containment in a collection, below and above the linear limit
+  + F17: a test on an object that does not exist yet is no without being called
+  + a caller rule is evaluated once per session, and a function that throws leaves the call (14.1, row 2)
+  + F1: a property that may be written and not read
+  + whileNew, the owner and the caller: the application's rule classes admit and refuse (RQ11)
+  + a decision by a path of one step; other paths are refused
+  + explain names the rule, its source and each leaf
+  + F14: decisions are shared only for classes whose rules read neither the object nor its owner
+  + a policy never changes: built twice from the same sections, it describes itself and decides the same
+  + coverage lists the described classes outside the policy
+  + 5.7: classes without rules below a base type that has them, and what their messages name
+  + 5.7, 5.8: a step through a reference wrapper that is not declared fails the build
+JVM, ConditionSuite:
+  + 9.5: the test model's policy: an exact condition holds where the decisions admit, a strict one only there
+  + 9.5: the same for rules with ! over caller rules, owner and tests (F15)
+  + 9.5: the same for 40 policies with random rules, every kind of leaf, &&, || and !, each on 3 worlds
+  + 9.5: the generated worlds hold rows whose owner path yields no value, and the callers one without a principal (F16, F21)
+  + 9.2: on 5,000 random conditions, the simplified one means the unsimplified one, on every row and every answer of its opaque parts
+  + 9.2, F15: strict is exact and admits no row the condition may refuse, for every answer of its opaque parts
+  + 9.2: everyone, nobody and the caller rules are answered by the session
+  + 9.2: owner is OwnerIs with the caller's principal; never for an anonymous caller and where no type has an owner
+  + 9.2: whileNew is never on a stored row
+  + 9.2: managed is OwnerIs or Shared for a principal, Shared without a viewer for anonymous where public, else never
+  + 9.2: test and asks are opaque; &&, || and ! are simplified
+  + 9.1: the conjunction along the path, the owner after the path to the nearest type with one, no rule for a dereference
+  + 9.1: the two limits give an opaque condition: the owner beyond a collection, another rule in a described subtype
+  + 9.1: a class without rules gives never; Mode.Input is refused; holds refuses an opaque condition
+  + 9.5: the interpreter reads owner paths as the decisions do: Option, a loaded reference, none through an unloaded one (F16)
+  + 5.8: an owner path through the wrapper's own id finds the owner of an unloaded reference, for both evaluations
+JVM, PolicyAllocationSuite:
+  + B-PP1: a decision allocates nothing, whatever its rule reads
+  + B-PP1: a decision of managed with its sharing loaded allocates nothing (A-PP4); an asks for information
+  + B-PP4: prepare of a page of 50 users is cheaper than the walk that decides and renders the page
+  + B-PP2: entering an object of a shareable class allocates nothing, any other one object
+  + B-PP7 (information): session.condition(path)
+  + B-PP1 and B-PP2 in the interpreter (-Xint): exactly nothing, and exactly one object
+JVM, PolicyCompileSuite:
+  + the DSL used correctly compiles: the test sees the compiler's verdict
+  + writable on a holder declared read-only: the policy's own message
+  + an ownedBy path that does not end at the principal's type or an Option of it: the policy's own message
+  + the section's parameter used outside a path: the capture protocol's message
+  + a path that starts at another lambda's parameter: the capture protocol's message
+  + a rule of a vocabulary with another caller type does not type-check
+  + a section of a vocabulary with another caller type cannot be passed to build
+Node.js, ConditionSuite:
+  + 9.5: the test model's policy: an exact condition holds where the decisions admit, a strict one only there
+  + 9.5: the same for rules with ! over caller rules, owner and tests (F15)
+  + 9.5: the same for 40 policies with random rules, every kind of leaf, &&, || and !, each on 3 worlds
+  + 9.5: the generated worlds hold rows whose owner path yields no value, and the callers one without a principal (F16, F21)
+  + 9.2: on 5,000 random conditions, the simplified one means the unsimplified one, on every row and every answer of its opaque parts
+  + 9.2, F15: strict is exact and admits no row the condition may refuse, for every answer of its opaque parts
+  + 9.2: everyone, nobody and the caller rules are answered by the session
+  + 9.2: owner is OwnerIs with the caller's principal; never for an anonymous caller and where no type has an owner
+  + 9.2: whileNew is never on a stored row
+  + 9.2: managed is OwnerIs or Shared for a principal, Shared without a viewer for anonymous where public, else never
+  + 9.2: test and asks are opaque; &&, || and ! are simplified
+  + 9.1: the conjunction along the path, the owner after the path to the nearest type with one, no rule for a dereference
+  + 9.1: the two limits give an opaque condition: the owner beyond a collection, another rule in a described subtype
+  + 9.1: a class without rules gives never; Mode.Input is refused; holds refuses an opaque condition
+  + 9.5: the interpreter reads owner paths as the decisions do: Option, a loaded reference, none through an unloaded one (F16)
+  + 5.8: an owner path through the wrapper's own id finds the owner of an unloaded reference, for both evaluations
+Node.js, KitSuite:
+  + 9.5: the kit passes against the reference interpreter, with exact and strict conditions among its cases
+  + 9.5: the kit finds an adapter whose translation of Shared is wrong, and one whose store loses sharings
+  + 9.5: the kit's worlds are the same for a seed
+Node.js, PolicySuite:
+  + A-PP1: an ownedBy path through holders, an Option, a plain member and a reference builds as written
+  + A-PP1: the owner is read from the object; no value on the way means no owner (F16)
+  + A-PP5: a section for a described trait applies to the classes that implement it
+  + A-PP6: the registry lists the described subtypes, and a subtype without rules fails the build
+  + 5.7: the test application's policy builds
+  + 5.7: a path that does not resolve
+  + 5.7: a grant of more than one step
+  + 5.7: writable on a property that cannot be written
+  + 5.7: two sections for one type, also for two applications of one generic class
+  + 5.7: two entries for one property and access; a contradiction is not settled by order
+  + 5.7: a test of another type
+  + 5.7: an owner path through a collection
+  + 5.7, F11: an ownedBy in a subtype of a type that has one
+  + 5.7: a class that Reflection does not describe
+  + 5.7, F21: a section written with another vocabulary object
+  + 5.7: one default and one ownedBy per type
+  + 5.7: a property nobody decided, and a default that states one access decides nothing (F5)
+  + 5.7: a default of a subtype does not decide inherited members, and the message says where to decide them
+  + 5.7: all problems of one build are reported together, the message lists them
+  + closed: a class without rules, a property without a grant and an object that is not described are refused
+  + an anonymous caller reads what is public only, and is not the owner of an object without an owner (F21)
+  + F10: an existing object placed under a holder that does not hold it gets no owner there
+  + F10: containment in a collection, below and above the linear limit
+  + F17: a test on an object that does not exist yet is no without being called
+  + a caller rule is evaluated once per session, and a function that throws leaves the call (14.1, row 2)
+  + F1: a property that may be written and not read
+  + whileNew, the owner and the caller: the application's rule classes admit and refuse (RQ11)
+  + a decision by a path of one step; other paths are refused
+  + explain names the rule, its source and each leaf
+  + F14: decisions are shared only for classes whose rules read neither the object nor its owner
+  + a policy never changes: built twice from the same sections, it describes itself and decides the same
+  + coverage lists the described classes outside the policy
+  + 5.7: classes without rules below a base type that has them, and what their messages name
+  + 5.7, 5.8: a step through a reference wrapper that is not declared fails the build
+Node.js, ManagedSuite:
+  + 8.2: every case of isVisible's inputs, and the fact is read exactly where isVisible reads its stored row
+  + 8.2: an administrator gets no exception; a setting is found by owner and name, shared by two classes (8.1)
+  + B-PP3: one loader call per fact with open questions, whatever the size of the graph
+  + B-PP3: no loader call where no rule on the way reads a fact
+  + 10: a description decides as mayRead and mayWrite, and names a setting for its owner and for nobody else
+  + 7.2: after prepare, a walk within the same bounds never meets a fact that is not loaded (output)
+  + 7.2, F3: an object reached under two owners is prepared for both
+  + 7.2, F2: after prepare with Mode.Input, a merge within the same bounds never meets a fact that is not loaded
+  + 7.3: OnMissing.Deny refuses and counts, Load loads one question at a time, Fail names fact, question and property
+
+== 6. MUnit, Scala 3.10.1: test cases passed per suite (the same counts); failures: 0
+The same cases as on 3.9.0, in the same order on the JVM: yes. On Node.js the same 62 cases: yes.
+
+== 7. The golden files of PP3 (lines), and the four of PP1 that Team changed
+  conditions-table.log: 122
+  conditions-paths.log: 59
+  conditions-strict.log: 37
+  conditions-interpreter.log: 59
+  kit.log: 14
+  assumptions.log: 24
+  coverage.log: 5
+  describe.log: 213
+  failures.log: 40

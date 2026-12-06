@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.6: phase PP2 is built and verified (`docs/policy/pp2/report.md`, E-PP6, E-PP7): facts and loaders in both forms, `prepare` and `prepareAsync` with `Mode.Input`, `OnMissing`, managed visibility with a store in memory, and descriptions for clients, on Scala 3.9.0 and 3.10.1, on HotSpot, in a native image and on Node.js. The table of 8.2 agrees with `ManagedRule.isVisible` in every case, and the property of 7.2 holds on random graphs, bounds and documents. One finding of the build refined 5.2 and 8.2: a rule on a fact is no on every object the call creates (row 0). On the owner's word of 2026-12-06 ("ja mach das mal weiter und committe mal alles") PP1 and the documents were committed locally, and PP2 after it; nothing is pushed. No decision of the owner is reopened; the budgets PP2 measured are proposed for him to set (15.2). Draft 0.5: phase PP1 is built and verified (`docs/policy/pp1/report.md`, E-PP4, E-PP5): the module `policy/` with its conformance program, test suites and API scan, on Scala 3.9.0 and 3.10.1, on HotSpot, in a native image and on Node.js. One finding of the build sharpened 5.5, 5.7 and 5.8: an owner path reads stored values only. No decision of the owner is reopened. Draft 0.4 was approved by the owner on 2026-12-06 after his review ("Ist okay so...", E-PP2). Q-PP5 to Q-PP10 and Q-PP12 stay open, their recommendations the working assumptions PP1 was built on. His earlier answer "Alles ja so..." of the same day decided the mapper's Q-J17 and Q-J18, which settle XR-PP1 points 1 and 4 (11.2). Draft 0.4: the independent review of draft 0.3 (Q-PP11; `docs/policy/review.md`, E-PP3) found 21 points, three of them high: an object without an owner of its own took the owner of wherever a document placed it (F10), a property that may be written and not read cannot be written through the mapper as built (F1), and a merge needs the facts of read rules, also on objects the mapper's resolver finds (F2). All are worked in (Appendix C). None asks to decide Q-PP1 to Q-PP4 again; the two that touch the effect of a `default` under Q-PP2 (F5, F6) are settled in the sense of that decision (17.3.2). What the mapper has to do for them is gathered in XR-PP1 (11.2). Draft 0.3: written on paper, as the owner ordered the work on 2026-12-06 (step (b) of his answer to the JSON mapper's Q-J3). Nothing is implemented. The owner decided on 2026-12-06 ("Alle Punkte freigegeben") the four questions that shape the design, each as recommended: where the module lives (Q-PP1), what applies to a property that no rule mentions (Q-PP2), the model of managed visibility and who stores it (Q-PP3), and what a search may do with a property the caller sees on some rows only (Q-PP4); and that this document is reviewed independently before anything is built (Q-PP11). Each is recorded with its options, the decision and the words the owner was shown (17.3). What the sibling documents fixed is marked **[D]** with its citation; everything else this document adds is still a proposal **[P]**. No experiment was run for it: it rests on readings of source, on the policy pilot of Property's phase 6 (E-P64), on the bridge of the mapper's proof of concept (E-J3) and on one text count (E-PP1). Draft 0.2 recorded the owner's requirement of the same day that the client uses the mapper with everything allowed and without a policy (RQ12, 2.6): the mapper has that mode as built, and the policy gets none. |
+| Status | Draft 0.7: phase PP3 is built and verified (`docs/policy/pp3/report.md`, E-PP8, E-PP9): conditions for queries (the algebra of 9.2, `session.condition(path)`, its simplifications and `strict`), the reference interpreter `Policy.holds`, and the conformance kit `scala-ee-property-policy-testkit`, on Scala 3.9.0 and 3.10.1, on HotSpot, in a native image and on Node.js. The property of 9.5 holds on generated worlds for three kinds of policy, and twelve faults put into it one at a time each failed it (A-PP8). One observation for PP4: an owner path through an unloaded reference gives no owner in memory, while an adapter that compares the foreign key finds one; the kit cannot see it, and 5.8 names the owner path that avoids it. The code was committed locally as `6307966` on the owner's word ("oh ja mache das mal"), so that the mapper's thread could publish the policy locally for J5b, and `Policy.resolver`, which the mapper's bridge asked for (11.2 point 7), as `3df3bb1`, published locally the same way; nothing is pushed. No decision of the owner is reopened. Draft 0.6: phase PP2 is built and verified (`docs/policy/pp2/report.md`, E-PP6, E-PP7): facts and loaders in both forms, `prepare` and `prepareAsync` with `Mode.Input`, `OnMissing`, managed visibility with a store in memory, and descriptions for clients, on Scala 3.9.0 and 3.10.1, on HotSpot, in a native image and on Node.js. The table of 8.2 agrees with `ManagedRule.isVisible` in every case, and the property of 7.2 holds on random graphs, bounds and documents. One finding of the build refined 5.2 and 8.2: a rule on a fact is no on every object the call creates (row 0). On the owner's word of 2026-12-06 ("ja mach das mal weiter und committe mal alles") PP1 and the documents were committed locally, and PP2 after it; nothing is pushed. No decision of the owner is reopened; the budgets PP2 measured are proposed for him to set (15.2). Draft 0.5: phase PP1 is built and verified (`docs/policy/pp1/report.md`, E-PP4, E-PP5): the module `policy/` with its conformance program, test suites and API scan, on Scala 3.9.0 and 3.10.1, on HotSpot, in a native image and on Node.js. One finding of the build sharpened 5.5, 5.7 and 5.8: an owner path reads stored values only. No decision of the owner is reopened. Draft 0.4 was approved by the owner on 2026-12-06 after his review ("Ist okay so...", E-PP2). Q-PP5 to Q-PP10 and Q-PP12 stay open, their recommendations the working assumptions PP1 was built on. His earlier answer "Alles ja so..." of the same day decided the mapper's Q-J17 and Q-J18, which settle XR-PP1 points 1 and 4 (11.2). Draft 0.4: the independent review of draft 0.3 (Q-PP11; `docs/policy/review.md`, E-PP3) found 21 points, three of them high: an object without an owner of its own took the owner of wherever a document placed it (F10), a property that may be written and not read cannot be written through the mapper as built (F1), and a merge needs the facts of read rules, also on objects the mapper's resolver finds (F2). All are worked in (Appendix C). None asks to decide Q-PP1 to Q-PP4 again; the two that touch the effect of a `default` under Q-PP2 (F5, F6) are settled in the sense of that decision (17.3.2). What the mapper has to do for them is gathered in XR-PP1 (11.2). Draft 0.3: written on paper, as the owner ordered the work on 2026-12-06 (step (b) of his answer to the JSON mapper's Q-J3). Nothing is implemented. The owner decided on 2026-12-06 ("Alle Punkte freigegeben") the four questions that shape the design, each as recommended: where the module lives (Q-PP1), what applies to a property that no rule mentions (Q-PP2), the model of managed visibility and who stores it (Q-PP3), and what a search may do with a property the caller sees on some rows only (Q-PP4); and that this document is reviewed independently before anything is built (Q-PP11). Each is recorded with its options, the decision and the words the owner was shown (17.3). What the sibling documents fixed is marked **[D]** with its citation; everything else this document adds is still a proposal **[P]**. No experiment was run for it: it rests on readings of source, on the policy pilot of Property's phase 6 (E-P64), on the bridge of the mapper's proof of concept (E-J3) and on one text count (E-PP1). Draft 0.2 recorded the owner's requirement of the same day that the client uses the mapper with everything allowed and without a policy (RQ12, 2.6): the mapper has that mode as built, and the policy gets none. |
 | Project | Scala EE Property Policy: who may read and write which logical property. Decided (Q-PP1, 2026-12-06): a module of the repository `scala-ee-property`, directory `policy/`, artifact `scala-ee-property-policy`, organisation `com.anjunar`, package `com.anjunar.scalaee.property.policy` |
 | Date | 2026-12-06 |
 | Responds to | The owner's requests, in the original: *"Wir haben extra für SQL und die Property Policy scala-ee-property erweitert. Also über die Properties soll die Property Policy laufen."* (2026-12-05); *"Nicht nur readable und writeable brauchen wir, auch eine MangedProperty wie im anjunar stack backend. Das kannst du sehen bei User Entity dort ist es defininiert"* (2026-12-06); and his order of work, *"Ja, genauso machen, ohne alternative"* (2026-12-06): the mapper's CDI modules, then this architecture on paper, then the policy, then the bridge in the mapper. After draft 0.1: *"Wir brauchen noch einen Modus in dem alles erlaubt ist damit wir im client auch den mapper nutzen können, dort brauchen wir aber keine policy"* (2026-12-06). And the JSON mapper's requirement XR-J5, thirteen points (JM 11.3) |
@@ -487,6 +487,7 @@ trait ReferenceSupport:
 * **A dereferencing step is transparent.** No rule is asked for it, and it changes no owner: the target's own type decides, with its own `ownedBy` or the owner of the holder of the reference.
 * **`prepare` follows loaded targets only**, through `target`. An unloaded reference is not walked; the mapper does not reach its target either.
 * **Owner paths and conditions** compose through the target (`Post.author.get.id`); a store adapter that can compare a foreign key without a join translates that step (ORM 7.2; XR-PP2). An owner path that ends at the reference's own id (`Ref.id`) is a member of the wrapper and needs no dereferencing.
+* **An unloaded reference gives no owner in memory** (F16), for the decision and for the reference interpreter alike **[V]** (E-PP8). A store adapter that compares the foreign key finds the owner on the same row, so for an object whose reference was not loaded the decision refuses what the condition admits (the stricter side is the decision's, so nothing leaks, but the two evaluations differ, R-PP1). The kit's graphs load every reference, so it cannot see this (PP3, report 4.2). An application whose ORM loads references lazily writes the owner path through the wrapper's own id (`ownedBy(p.author.get.refId)`, the line above), on which both evaluations agree.
 * The mapper's reference SPI is still open (JM 16.4); when it reaches a target, it calls `nested` at the same position, so that the decision sees the same owner as here (XR-PP1).
 * **A wrapper that is not declared** cannot be recognised by the build: Property resolves its step `get` as a member like any other (Prop. 23.3), and draft 0.4's promise that such a step fails the build had no mechanism (PP1, report 4.1). It fails through the rule of 5.5 instead: a wrapper's `get` reaches a target that may not be loaded, so it computes its value, and an owner path reads stored values only **[V]** (E-PP4):
 
@@ -798,6 +799,23 @@ A third limit of draft 0.3, for an owner path that yields no value, is gone with
 
 `session.condition(path, Mode.Write)` gives the write rule in the same way; `whileNew` is never on a stored row.
 
+**As built (PP3)** **[V]** (E-PP8). Each step of the path is taken in the type that declares it, as the engine resolves
+the path; the owner of that step is the type's `ownedBy` after the path to it, or the owner carried from the step
+before. The details the paragraphs above leave open:
+
+* **A limit makes only the leaves opaque that need the owner.** `Team.members[*].id` stays exact where its rules read
+  the caller alone; `Team.members[*].nickName` (`managed`) is opaque. The opaque leaf names its rule and the limit:
+  `opaque(managed(nickName, public): User has an owner of its own beyond Team.members)`.
+* **Another rule in a described subtype** is found when the policy is built: a property whose compiled rule in some
+  described subtype is not the declared type's, by identity, or that a subtype hides. Subtypes that inherit their rules
+  (`Admin`, `GhostPost`) change nothing.
+* **A class without rules** gives `Never` for its steps, as every decision on it refuses (5.7); `Opaque` where a
+  described subtype has rules.
+* **`Mode.Input` is refused**: it is what a walk loads, not a question about a row (12.1).
+* **Paths render as the engine names their steps**: the selector's `.get` on a holder is notation (Prop. 23.3), the
+  reference's `get` is a step, so the owner of `PropertyPath[Post](_.author.get.get.nickName)` renders as
+  `Post.author.get.id`, and a step into a collection as `[*]`.
+
 ### 9.2 The algebra
 
 ```scala
@@ -847,9 +865,25 @@ Translating a condition needs two things the policy does not have: the query lan
 
 One rule, two evaluations: that is the design's largest risk (R-PP1), and it is met by construction and by test:
 
-* **A reference interpreter** in the policy evaluates a condition on an object in memory: `condition.holds(root, sharings)`. It defines what each node means.
+* **A reference interpreter** in the policy evaluates a condition on an object in memory: `policy.holds(condition, root, sharings)` (draft 0.6 wrote `condition.holds`; 12.1). It defines what each node means.
 * **A property of the policy's own tests**: for generated graphs, callers and sharings, and for every path with an exact condition, the decision of the session on the object equals the interpreter's answer for its row. Every simplification of 9.2 is covered by it. For every condition that is not exact, the strict condition admits no row the decision refuses, including below one and two `Not`s (F15). The generated graphs include objects whose owner path yields no value, and callers without a principal (F16, F21).
 * **The conformance kit** (`-testkit`) gives an adapter the same generated cases as data: it stores them, runs its translated condition and its store against its database, and compares the selected rows and the loaded sharings with the decisions. An adapter that has not passed the kit is not an adapter.
+
+**As built (PP3)** **[V]** (E-PP8, E-PP9; PP3 report 5):
+
+* **The property** runs in `ConditionSuite` on the JVM and on Node.js: the test model's policy and one with `!` over
+  caller rules, `owner` and tests on 30 generated worlds each, and 40 policies with random rules (every kind of leaf
+  of 9.2, with `&&`, `||` and `!`) on 3 worlds each; seven callers, one of them anonymous; 37 paths, each for reading
+  and for writing, through holders, `Option`, references loaded, unloaded and missing, and collections. The decisions
+  are those of a walk along the path from the row (`PathDecisions.along`, in the kit); a row the path cannot reach (a
+  `null`, an unloaded reference, an empty collection) is not compared. A second test checks every simplification on
+  5,000 random conditions against the meaning of the unsimplified tree, and `strict` under every answer of the opaque
+  parts, with opaque parts below none, one and two `Not`s.
+* **A-PP8**: twelve faults put into the simplifier, `strict`, the translation and the interpreter, one at a time, each
+  failed the property on generated worlds (E-PP9).
+* **The kit** (12.1) passes against the interpreter (`InterpreterAdapter`) and reports three adapters that are wrong on
+  purpose. Its graphs load every reference; what an unloaded one means for an adapter that compares foreign keys is in
+  5.8.
 
 ---
 
@@ -927,7 +961,7 @@ What the mapper's document can revise against this one: the paragraph of JM 11.2
 4. **The holder's write grant.** JM 11.1 says that changing a nested object's own properties needs no `mayWrite` on the holder; refinement 1 compares the subtree of a holder that may not be written and does not decode it, as the old mapper did **(src)** (`Reader.scala`, `BeanDeserializer.scala`). **[D]** Decided as built (JM Q-J17, 2026-12-06): a grant on a nested object's property needs a write grant on its holder (5.3, 11.6; F19).
 5. **A resolver and inherited owners.** The policy keeps inherited owners to containment as it is before the call (5.5), so row 5 of 14.1 holds whatever a resolver answers. Recommended besides: a resolver answers `Existing` for a type that inherits its owner only where the position holds the object; the policy can list those types (F10).
 6. **References.** When the mapper's reference SPI reaches a loaded target, it calls `nested` at the position of the reference, so that the decision sees the owner the policy computes (5.8; F12).
-7. **One resolver** for mapper and policy, checked by the bridge (point 3; F13).
+7. **One resolver** for mapper and policy, checked by the bridge (point 3; F13). The policy gives the one it was built with as `policy.resolver` (PP3, 12.1).
 8. A decision whether the access field of JM 13.3 carries `SettingRef`s, which would need one more question in the SPI, or whether links stay the glue's.
 
 ### 11.3 The ORM
@@ -1002,7 +1036,7 @@ The schema classes disappear with the old mapper (JM 16.5). Their rule classes b
 
 ## 12. Public API
 
-All of this section is **[P]**; it collects what sections 5 to 10 introduce. Signatures are settled in the phase that builds them: what PP1 and PP2 built is settled (12.1, after the block), conditions in PP3.
+All of this section is **[P]**; it collects what sections 5 to 10 introduce. Signatures are settled in the phase that builds them: what PP1 to PP3 built is settled (12.1, after the block).
 
 ### 12.1 Overview
 
@@ -1039,6 +1073,7 @@ final class Policy[C, K]:                               // immutable, shared (6.
   def session(caller: C): PolicySession
   def describe: String
   def coverage(classes: Iterable[ClassDescriptor[?]]): Seq[Uncovered]
+  def holds[E](condition: Condition[E], root: E, sharings: SharingKey[K] => Option[Sharing[K]]): Boolean   // 9.5
 object Policy:
   def build[C, K](resolver: PropertyResolver, dsl: PolicyDsl[C, K],
                   references: ReferenceSupport = ReferenceSupport.none)(sections: TypeRules[C, K]*): Policy[C, K]
@@ -1057,7 +1092,7 @@ trait PolicySession:                                    // one per caller and re
   def misses: Int
 
 trait ObjectDecisions                                   // 6.2; mayRead, mayWrite, nested, describe
-enum Condition[E]                                       // 9.2: isExact, strict, holds
+enum Condition[E]                                       // 9.2: &&, ||, !, isExact, strict, render
 final case class PropertyAccess(…);  final case class SettingRef(…)         // 10
 final class PolicyException;  final class FactNotLoaded                     // "[scala-ee-property-policy] …"
 ```
@@ -1119,6 +1154,62 @@ final class FactNotLoaded(val fact: String, val question: Any, val property: Str
 ```
 
 `loadAsync` is new: on Node.js a glue that knows its questions loads them without a walk (7.2, 7.4). `Bounds` is the policy's own class, which the bridge computes from its bindings (11.2). `Asked.target` is never null, since an object that does not exist before the call never reaches an `asks` (5.2). `prepare` and `prepareAsync` take a page as a collection, an array or an `Option`. Every loader `prepare` calls must be a `FactLoader`; an `AsyncFactLoader` there fails with a message that names `prepareAsync`. The condition of 9 remains PP3's.
+
+**Settled in PP3** (report 3). The algebra of 9.2 as in its block, with these members, and the reference interpreter on
+`Policy`:
+
+```scala
+enum Condition[E]:                                      // the cases of 9.2
+  def &&(other: Condition[E]): Condition[E]             // simplified as condition(path) simplifies (9.2)
+  def ||(other: Condition[E]): Condition[E]
+  def unary_! : Condition[E]
+  def isExact: Boolean                                  // nothing opaque anywhere
+  def strict: Condition[E]                              // every opaque part by polarity; exact (F15)
+  def render(show: Any => String): String               // for logs and tests: owner(User.id) = ann || shared(…)
+  def render: String
+object Condition:
+  def and[E](parts: Seq[Condition[E]]): Condition[E];  def or[E](parts: Seq[Condition[E]]): Condition[E]
+  def not[E](c: Condition[E]): Condition[E]
+
+final class Policy[C, K]:
+  def holds[E](condition: Condition[E], root: E, sharings: SharingKey[K] => Option[Sharing[K]]): Boolean
+  def resolver: PropertyResolver                        // the one the policy was built with (11.2 point 7; F13)
+
+trait PolicySession:
+  def condition[E, V](path: PropertyPath[E, V], mode: Mode = Mode.Read): Condition[E]   // Mode.Input is refused
+```
+
+9.5 wrote the interpreter as `condition.holds(root, sharings)`. It is `policy.holds(condition, root, sharings)`: it reads
+owner paths with the policy's resolver and its `ReferenceSupport`, exactly as the decisions do, and a condition is a
+plain value that carries neither. `holds` on a condition that is not exact throws; its `strict` form has an answer on
+every row. `condition(path, Mode.Input)` throws as well: `Input` is what a walk loads, not a question about a row.
+`resolver` was added at the mapper's request for J5b: the bridge checks at startup that mapper and policy resolve paths
+through the same `PropertyResolver` (11.2 point 7; F13).
+
+The kit is the module `scala-ee-property-policy-testkit` (`policy-testkit/`, JVM and Scala.js), package
+`…policy.testkit`:
+
+```scala
+trait ConditionAdapter:                                 // what an adapter gives the kit
+  def store(world: KitWorld): Unit                      // its members, profiles, groups and sharings, replacing the last
+  def select[E](root: KitRoot[E], condition: Condition[E]): Set[UUID]   // the ids its translation selects; exact
+  def sharings: FactLoader[SharingKey[UUID], Sharing[UUID]]             // its store as the loader of `sharing`
+object PolicyKit:
+  def check(adapter: ConditionAdapter, seeds: Range = 1 to 30): KitReport
+final case class KitReport(seeds: Int, conditions: Int, exact: Int, strict: Int, rows: Int, failures: Vector[String]):
+  def passed: Boolean;  def summary(shown: Int = 5): String
+final class InterpreterAdapter extends ConditionAdapter  // the reference: in memory, selects with Policy.holds
+object PathDecisions:                                   // the decisions along a path from an object, as a walk makes them
+  def along(session: PolicySession, resolver: PropertyResolver, references: ReferenceSupport, root: AnyRef,
+            path: PropertyPath[?, ?], mode: Mode): Set[Boolean]
+```
+
+with the kit's own model (`KitMember`, `KitProfile`, `KitGroup`, `KitRef`, described by Reflection's plugin in the
+kit), its policy (`KitPolicy`, `KitAccess`, `KitSettings`, `KitReferences`), its roots and paths (`KitRoot`,
+`KitPaths`) and its generated worlds (`KitWorld`, `KitWorlds.generate(seed)`, the same for a seed on every platform).
+An adapter maps the kit's model to its own tables; the kit gives it the strict form of a condition that is not exact,
+and compares, for every caller and path of every world, the rows it selects and the sharings its store answers with
+the decisions.
 
 ### 12.2 An example from end to end
 
@@ -1290,6 +1381,8 @@ Benchmarks live in a module of their own, are run on demand and are not part of 
 
 **Measured in PP2** (E-PP7; PP2 report 7), on HotSpot, Scala 3.9.0 and 3.10.1. B-PP1 for `managed`, rows 2 to 5 of 8.2 with the sharings loaded: 0 bytes per decision, also in the interpreter; 20 to 21 ns. B-PP3 holds as a test for pages of 1, 10 and 200 users (E-PP6). B-PP4: `prepare` of the reference page costs 0.56 to 0.71 of the walk that decides and renders it, in five runs; the walk is the suite's stand-in for the mapper's `write`, since the bridge is J5b's. The first measurement was 1.04, before `prepare` found nested tables by class (PP2 report 4.2).
 
+**Measured in PP3** (E-PP9; PP3 report 7), on HotSpot, Scala 3.9.0 and 3.10.1. B-PP7: `session.condition(path)` costs 0.6 to 0.8 µs and about 1.5 KB per condition, on four paths of one to three steps through a holder, a reference and a collection. A condition is built anew on each call; a query asks for one per path and statement, and an adapter caches its statements by the condition's shape (9.3), so no cache is proposed. The budgets of PP1 and PP2, run again, keep their directions.
+
 **Proposed budgets** [P], each asserted by the suites as written here, for the owner to set (at the latest with PP5, 18.2): B-PP1, 0 bytes per decision whatever its rule reads among the caller, the owner, the state, the object and a loaded sharing, checked in the interpreter; B-PP2, 0 bytes for entering an object of a shareable class and one object otherwise; B-PP3, the count as stated; B-PP4, `prepare` below the walk it precedes, measured again against the mapper's `write` in J5b. Times stay information.
 
 ---
@@ -1393,7 +1486,7 @@ Each record states the decision and the alternatives that lost. ADR-PP04, ADR-PP
 
 | Id | Risk | Likelihood, impact | Mitigation |
 |---|---|---|---|
-| R-PP1 | One rule has two evaluations. If the condition admits a row the decision refuses, a search finds by what the caller may not see; if it refuses one the decision admits, results are missing | Medium, high | Both come from one value (5.2); a reference interpreter defines every node; a property over generated cases in the policy's tests; a conformance kit every adapter must pass against its database (9.5); an opaque part never widens (9.2) |
+| R-PP1 | One rule has two evaluations. If the condition admits a row the decision refuses, a search finds by what the caller may not see; if it refuses one the decision admits, results are missing | Medium, high | Both come from one value (5.2); a reference interpreter defines every node; a property over generated cases in the policy's tests; a conformance kit every adapter must pass against its database (9.5); an opaque part never widens (9.2). Built in PP3 (E-PP8, E-PP9): the interpreter, the property, the kit; twelve faults found (A-PP8). Open: an adapter passing the kit against its database (PP4, A-PP7), and owner paths through an unloaded reference, which the kit cannot see (5.8) |
 | R-PP2 | The ORM is an undecided draft. The store, the array column for principals, `Ref` in owner paths and the operator for conditions are designed against it | High, medium | The policy depends on nothing of the ORM: a loader is one method, a condition eight kinds of node. The application's adapter on JPA proves both before the ORM exists (11.3); XR-PP2 goes to the ORM's architecture |
 | R-PP3 | The walk that prepares and the walk that decides reach different objects, so a decision meets a fact that was not loaded | High until XR-PP1 point 2 is built, then medium; medium | The bridge computes the bounds from the bindings: view, narrowings and `@JsonAlways` (7.2, 11.2; F3). `prepare` keys its visits by object, owner and state, so an object reached under two owners is prepared for both (F3). A merge prepares the facts of read and write rules (`Mode.Input`); the objects the resolver finds are prepared per round on the JVM and before the call on Node.js (7.2; F2). Until the mapper gives the bridge that turn, a merge that reaches a resolved object with a rule on a fact fails closed, and the application has such a merge: the users of a setting, sent back with the owner's document (`ManagedProperty.users`). `OnMissing.Fail` is the default, so a gap shows in the first test and not as a missing field (7.3); a property over random graphs, views and documents (18.4), **[V]** in PP2 for output, for objects under two owners and for merges with `Mode.Input`, with four deliberate faults of `prepare` each caught (E-PP6). It does not cover the mapper's resolver, which is J5b's |
 | R-PP4 | A type's `default` decides for members that are added to that type later | Low, high | A default decides a property by itself only where it states both accesses; one that states one access only completes properties decided otherwise (5.7; F5). It covers only what its own type declares (5.4); `policy.describe` as a golden file shows the new line in a review (6.3); the alternative without defaults is option (c) of Q-PP2 |
@@ -1419,7 +1512,7 @@ Each record states the decision and the alternatives that lost. ADR-PP04, ADR-PP
 | A-PP5 | `ClassDescriptor.baseTypes` lists described traits in linearisation order, so that a section for a trait applies to its implementations | **[V]** PP1 (E-PP4): `rules[Stamped]` decides `User.stamp` and `Admin.stamp` on every platform |
 | A-PP6 | `registry.subtypesOf` gives every described subtype of a type with rules on every platform, so that the completeness check is complete. The mapper verified the same for its subtype tables (A-J2) | **[V]** PP1 (E-PP4): `Admin` below `User`, sixteen entities below `AbstractEntity`; a policy without `rules[Admin]` fails |
 | A-PP7 | `Shared` has one translation with one meaning in JPA criteria and in the ORM's SQL, whether the principals are a join table or an array column | PP4: each adapter passes the kit |
-| A-PP8 | Generated graphs, callers and sharings find a disagreement between decision and condition, if every kind of node and every simplification occurs among the cases | PP3: a deliberately wrong simplification must fail the property |
+| A-PP8 | Generated graphs, callers and sharings find a disagreement between decision and condition, if every kind of node and every simplification occurs among the cases | **[V]** PP3 (E-PP9): twelve faults in the simplifier, `strict`, the translation and the interpreter, put in one at a time, each failed the property on generated worlds |
 | A-PP9 | Reading the owner on entering an object triggers no load. True for holders and `Ref.id` (ORM 3.2); on today's Hibernate entities a path through a lazy reference would load, so there the owner path ends at a foreign key the entity holds | PP4, on the application's model |
 | A-PP10 | The application has no subtype with an `ownedBy` of its own below a type that has one, so that the build's refusal of such a subtype (5.7) costs it nothing (F11). Not checked by the review either | **[V]** by reading in PP1 (report 4.4): the nine classes of `anjunar-stack` (`38b80ce8`) that implement `OwnerProvider` extend `AbstractEntity` directly, and none has a subclass. Building the application's policy when it migrates is the final check |
 
@@ -1560,7 +1653,7 @@ There is no proof of concept of its own. The pilot **[V]** (E-P64) and the bridg
 |---|---|---|---|
 | PP1 | The module and its build. The vocabulary object; rules of the kinds everyone, nobody, caller, owner, `whileNew` and `test`, and their combinations; grants, `hidden`, `default`, `ownedBy`; `Policy.build` with every failure of 5.7; the lookup of 5.4; sessions and decisions; `policy.describe`, `explain`, `coverage` | Q-PP1, Q-PP2; Property and Reflection as they are | First A-PP1, A-PP5 and A-PP6 as tests; a failure returns to this document before anything else is built. Then: the pilot's four scenarios (E-P64) on the module; every failure of 5.7 as a negative test with its message, the compile errors by running the compiler; the application's rule classes as grants on a test model, each with a caller it admits and one it refuses (RQ11; the managed one in PP2); conformance logs identical on HotSpot, in a native image and on Node.js after `fastLinkJS` and `fullLinkJS`, on Scala 3.9.0 and 3.10.1; the scan of the class files; B-PP1, B-PP2, B-PP6. **Done** on 2026-12-06 (`docs/policy/pp1/report.md`, E-PP4, E-PP5), all of it except the row of 5.7 that needs `managed`, which PP2 adds |
 | PP2 | Facts and loaders in both forms; `prepare` and `prepareAsync` with `Mode.Input`; `OnMissing`; `managed`, settings, sharings and a store in memory; `session.describe(target, state, owner)` | PP1; Q-PP3, Q-PP5 | The table of 8.2 row by row, beside the cases of `ManagedRule.isVisible` written down from its source; B-PP3 as a test; on random graphs, bounds and documents, a walk after `prepare` within the same bounds never meets a fact that is not loaded, also for an object reached under two owners and for a merge (`Mode.Input`); a program on Node.js whose loader answers through a `Future`; a description names a setting for its owner and for nobody else; B-PP4. **Done** on 2026-12-06 (`docs/policy/pp2/report.md`, E-PP6, E-PP7), B-PP4 against the suite's stand-in for the mapper's `write`, which J5b replaces |
-| PP3 | Conditions: the algebra, `condition(path)`, the simplifications, `strict`, the reference interpreter; the test kit | PP2; Q-PP4 | The property of 9.5 on generated graphs, callers and sharings; a deliberately wrong simplification fails it (A-PP8); every row of the table of 9.2; the two limits of 9.1 give an opaque condition; `strict` admits no row the decision refuses, also below one and two `Not`s; the kit passes against the interpreter; B-PP7 |
+| PP3 | Conditions: the algebra, `condition(path)`, the simplifications, `strict`, the reference interpreter; the test kit | PP2; Q-PP4 | The property of 9.5 on generated graphs, callers and sharings; a deliberately wrong simplification fails it (A-PP8); every row of the table of 9.2; the two limits of 9.1 give an opaque condition; `strict` admits no row the decision refuses, also below one and two `Not`s; the kit passes against the interpreter; B-PP7. **Done** on 2026-12-06 (`docs/policy/pp3/report.md`, E-PP8, E-PP9); the code committed locally as `6307966`, `Policy.resolver` for the mapper's bridge as `3df3bb1` |
 | PP4 | The consumers, each in its own repository: the mapper's bridge (J5b); one adapter for the store and for conditions, the ORM's or the application's on JPA | PP3; the mapper; the ORM, or the application (JM Q-J5) | The mapper's own for J5b (JM 21.2), with A-PP2 and A-PP3; the adapter passes the kit against PostgreSQL (A-PP7); A-PP9; B-PP5 |
 | PP5 | The freeze: `apiCheck` for the module, a chapter of the guide, the budgets set | PP4. No freeze before the bridge and one adapter have run against the policy (R-PP10) | Every assumption verified or the design revised; every budget of 15.2 set or declared information; what the owner accepted marked **[D]** |
 
@@ -1603,8 +1696,10 @@ Rules by route (Q-PP7). Hiding elements or rows (3.3). Conditions for `test` and
 | E-PP5 | measurement | B-PP1 and B-PP2 with the thread's allocation counter, also with `-Xint`; B-PP6 on a generated policy of 141 types, cold and warm; the commands | `docs/policy/evidence/E-PP5-pp1-budgets.txt` |
 | E-PP6 | test | The verification of PP2 on Scala 3.9.0 and 3.10.1: `policyCheck` (19 scenarios, identical on HotSpot, in a native image and on Node.js after both links), `policyForbiddenApiCheck` (0 violations), the MUnit suites on the JVM and on Node.js with every case named, and the four faults put into `prepare` that the property of 7.2 caught | `docs/policy/evidence/E-PP6-pp2-verification.txt` |
 | E-PP7 | measurement | B-PP1 for `managed` and an `asks` with the thread's allocation counter, also with `-Xint`; B-PP4 against the suite's stand-in for the mapper's `write`, five runs | `docs/policy/evidence/E-PP7-pp2-budgets.txt` |
+| E-PP8 | test | The verification of PP3 on Scala 3.9.0 and 3.10.1: `policyCheck` (24 scenarios, identical on HotSpot, in a native image and on Node.js after both links), `policyForbiddenApiCheck` for the policy and its test kit (0 violations), the MUnit suites on the JVM and on Node.js with every case named | `docs/policy/evidence/E-PP8-pp3-verification.txt` |
+| E-PP9 | measurement, test | B-PP7 with the thread's allocation counter; the twelve faults of A-PP8, each with the tests it failed, and how to put them in | `docs/policy/evidence/E-PP9-pp3-budgets-and-faults.txt` |
 
-No draft up to 0.4 ran an experiment, and neither did the review; PP1's evidence is E-PP4 and E-PP5, its report `docs/policy/pp1/report.md`; PP2's is E-PP6 and E-PP7, its report `docs/policy/pp2/report.md`. The siblings' evidence it relies on, by id: E-P59 (the application's schema classes and their member declarations), E-P64 (the policy pilot and the final verification of Property's phase 6); E-J2 (the mapper's usage counts in the application), E-J3 (the mapper's proof of concept, with the pilot's policy behind the SPI), E-J8 (request-scoped access control and resolver behind CDI's proxies on three platforms).
+No draft up to 0.4 ran an experiment, and neither did the review; PP1's evidence is E-PP4 and E-PP5, its report `docs/policy/pp1/report.md`; PP2's is E-PP6 and E-PP7, its report `docs/policy/pp2/report.md`; PP3's is E-PP8 and E-PP9, its report `docs/policy/pp3/report.md`. The siblings' evidence it relies on, by id: E-P59 (the application's schema classes and their member declarations), E-P64 (the policy pilot and the final verification of Property's phase 6); E-J2 (the mapper's usage counts in the application), E-J3 (the mapper's proof of concept, with the pilot's policy behind the SPI), E-J8 (request-scoped access control and resolver behind CDI's proxies on three platforms).
 
 ## Appendix B — Sources
 
@@ -1633,3 +1728,4 @@ Read on 2026-12-06, all in the owner's working directory; none was changed.
 | 0.4 | 2026-12-06 | The independent review of draft 0.3 (E-PP3, `docs/policy/review.md`), all 21 findings worked in; the sources of nine of them re-read first. **High:** F10, an existing object inherits its holder's owner only along containment as it is before the call (5.5, 6.2, 14.1 row 5, 14.2, 15.1, 11.6, 18.4; XR-PP1, XR-PP2, XR-PP6 recommend the same of resolvers); F1, the mapper as built cannot write a property that may not be read: a change of its refinement 2 is asked, with the policy's fallback (11.2 point 1, 11.6, R-PP14, XR-PP1); F2, a merge needs the facts of read and write rules (`Mode.Input`), and objects the resolver finds are prepared per round or before the call (7.2, 7.4, 11.2, R-PP3, ADR-PP06). **Medium:** F3, visits keyed by object, owner and state, bounds computed by the bridge from view, narrowings and `@JsonAlways` (5.5, 7.2, 11.2); F4, 24 rule classes and 717 uses, three with a `test` (1, 2.2, RQ11, 11.6, E-PP1 recount); F5, a `default` decides a property only where it states both accesses (5.7, 12.2, R-PP4, ADR-PP04, 17.3.2); F6, no section for the base class during migration (5.7, 11.6, R-PP7); F11, an `ownedBy` in a subtype of a type with one fails the build (5.7, 9.1, A-PP10); F12, reference wrappers through a `ReferenceSupport` (new 5.8, 7.2, 9.1, XR-PP1, XR-PP2). **Low:** F7 (2.3, 12.2: `UserInfo` keeps today's visibility of `id` and its inherited members; `links` and `tenant` in the example), F8 (6.2, 12.2), F9 (11.6), F13 (11.2, 11.4), F14 (6.2, 15.1, B-PP2), F15 (9.2, 9.5), F16 (5.5; the third limit of 9.1 removed), F17 (5.2), F18 (6.3, 10, 12.1, 18.3), F19 (5.3, 11.6, XR-PP1), F20 (1, 2.2, 17.3.2 option (d), ADR-PP04, E-PP2), F21 (the policy's enum `Access` renamed `Mode`; `TypeRules[C, K]`; catch-all overloads for `ownedBy`; the SQL of 9.4; two-valued nodes; the anonymous caller; `Deny` on input; the servlet citations of 7.4; described base classes and generic roots in 5.4). No decision of the owner is reopened: F5 and F6 are settled in the sense of Q-PP2 (17.3.2). |
 | 0.5 | 2026-12-06 | Phase PP1 built and verified after the owner's approval of draft 0.4 ("Ist okay so...", E-PP2): `docs/policy/pp1/report.md`, E-PP4, E-PP5. Status. A-PP1, A-PP4 (for PP1's rules), A-PP5 and A-PP6 verified on HotSpot, in a native image and on Node.js, on 3.9.0 and 3.10.1; A-PP10 by reading (17.2; R-PP12). **Finding:** draft 0.4's "without a `ReferenceSupport`, a step through a wrapper fails the build" had no mechanism, since the step `get` resolves as a member; an owner path now reads stored values only, and a `def`, `lazy val` or Java bean getter fails it unless it is a declared dereference (5.5, 5.7, 5.8). The 5.7 table: the unresolvable path as it arises, two applications of one generic class, a section of another vocabulary (F21), "two settings" marked PP2; the messages for undecided properties (5.7). 12: what PP1 settled, `Rule[-C]` contravariant, the signatures of `PolicySession`, `ObjectDecisions`, `PolicyException` and `Uncovered`. 15.1: tables keyed by Reflection's member, so F13's case cannot occur. 15.2: B-PP1, B-PP2 and B-PP6 measured. 18.2: PP1 done. Appendix A: E-PP4, E-PP5. No decision of the owner is reopened. |
 | 0.6 | 2026-12-06 | Phase PP2 built and verified after the owner's word to go on and to commit ("ja mach das mal weiter und committe mal alles"): `docs/policy/pp2/report.md`, E-PP6, E-PP7. PP1 and the documents were committed locally first, PP2 after it; nothing is pushed. Status. **Finding:** a rule on a fact cannot be prepared for an object the call creates, whose owner may come from the document; `managed` and `asks` are now no on every object with `State.New`, constructed or not, without reading the fact; a `test` keeps F17 (5.2, 8.2 row 0, 12.1 on `Asked.target`). 5.7: two facts with one name and a `managed` of another vocabulary fail the build. 7.1: a loader for a fact no rule reads is never called. 7.2: what `prepare` walks (pages; classes without rules are not walked). 8.2: the table **[V]** against `ManagedRule.isVisible` in 1,344 cases. 12: what PP2 settled, `loadAsync` new (`using`, `onMissing`, `prepare`, `prepareAsync`, `load`, `loadAsync`, `forget`, `describe`, `misses`, `Bounds`, `Asked`, `PropertyAccess`, `FactNotLoaded`). 15.1: `managed` allocates nothing **[V]**. 15.2: B-PP1 for `managed`, B-PP3 and B-PP4 measured; budgets proposed for the owner to set. 17.1: R-PP3's property verified in PP2, the resolver remaining J5b's. 17.2: A-PP4 **[V]** for sharings. 18.2: PP2 done. Appendix A: E-PP6, E-PP7. No decision of the owner is reopened. |
+| 0.7 | 2026-12-06 | Phase PP3 built and verified after the owner's word to start it ("dann mal los"): `docs/policy/pp3/report.md`, E-PP8, E-PP9. Its code was committed locally as `6307966` on his word of the same evening ("oh ja mache das mal"), for the mapper's local publication, and `Policy.resolver`, which the mapper's bridge asked for, as `3df3bb1`; the documents after it; nothing is pushed. Status. 5.8: an unloaded reference gives no owner in memory, for the decision and the interpreter; an adapter that compares the foreign key finds one; the kit cannot see it; an owner path through the wrapper's own id avoids it **[V]**. 9.1: as built, the limits make only the leaves opaque that need the owner, another rule in a subtype is found when the policy is built, a class without rules gives `Never`, `Mode.Input` is refused, how paths render. 9.5: the interpreter is `policy.holds(condition, root, sharings)`, not `condition.holds`; the property, A-PP8 and the kit as built. 11.2 point 7: the policy gives its resolver. 12: what PP3 settled (`Condition` and its members, `Policy.holds`, `Policy.resolver`, `condition`; the kit's API). 15.2: B-PP7 measured. 17.1: R-PP1 as built, two open points. 17.2: A-PP8 **[V]**. 18.2: PP3 done. Appendix A: E-PP8, E-PP9. No decision of the owner is reopened. |
