@@ -1,0 +1,26 @@
+callers: anonymous, ann (the owner), bob, admin, operator
+  defaultRule                read yyyyy  write -----  write new -----
+  defaultWritableRule        read yyyyy  write yyyyy  write new yyyyy
+  administratorRule          read yyyyy  write ---yy  write new ---yy
+  accountAdministratorRule   read yyyyy  write ---yy  write new ---yy
+  administratorOnlyRule      read ---yy  write ---yy  write new ---yy
+  administratorReadOnly      read ---yy  write -----  write new -----
+  administratorSecretRule    read -----  write ---yy  write new ---yy
+  administratorCreateRule    read yyyyy  write -----  write new ---yy
+  mailTemplateIdentityRule   read yyyyy  write -----  write new ---yy
+  publicCreateRule           read yyyyy  write ---yy  write new yyyyy
+  operatorAdministrator      read yyyyy  write ----y  write new ----y
+  operatorReadOnlyRule       read ----y  write -----  write new -----
+  operatorSecretRule         read -----  write ----y  write new ----y
+  moduleOfferRule            read ---yy  write ----y  write new ----y
+  moduleOfferIdentityRule    read ---yy  write -----  write new ----y
+  ownerRule                  read yyyyy  write -y---  write new yyyyy
+  ownerOrAdministratorRule   read yyyyy  write -y-yy  write new yyyyy
+  privateOwnerRule           read -y---  write -----  write new -----
+  grantReadRule              read -y-yy  write -----  write new -----
+  CommissionBuyerRule  read -y-yy
+  GroupBuyerRule       read --yyy
+  GroupRecordRule      read --yyy  write ---yy
+  MailTemplateStoredRule read, stored yyyyy, built in -----
+  AudioLibraryRule     write, in the library ---yy, outside -----, not yet constructed -----
+  VideoLibraryRule     write, in the library ---yy, outside -----

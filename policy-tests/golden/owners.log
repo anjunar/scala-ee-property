@@ -1,0 +1,11 @@
+ann's info under ann: ann
+bob's address under bob: bob
+ann's address placed under bob: none; bob may write its street: false
+bob's own address: bob may write its street: true
+a new address under bob: bob; not yet constructed: bob
+an existing address under a new user: none
+ann's 21st e-mail: ann; her first: ann; bob's under ann: none
+a user without id: none; ann reads its e-mails: false
+anonymous reads ann's e-mails: false; ann does: true
+ann's info as a root without owner: none; with ann: ann
+a post's author entered through the reference: bob

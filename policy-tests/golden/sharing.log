@@ -1,0 +1,5 @@
+classes whose decisions are shared: AbstractEntity, Stamped, Tag
+ok   two tags entered in one session share one decisions object
+ok   a new tag has another
+ok   two users do not share
+bob reads a tag's label: true, writes it: false

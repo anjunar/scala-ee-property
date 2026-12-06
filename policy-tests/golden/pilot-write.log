@@ -1,0 +1,10 @@
+ann sets her nickName -> written
+bob sets ann's nickName -> refused
+admin sets ann's nickName (owner is the owner alone, 5.2) -> refused
+ann sets her id -> refused
+ann sets her password, write-only -> written
+ann reads her password -> false
+ann sets her birth date, nested -> written
+bob sets ann's birth date, nested -> refused
+admin sets ann's roles -> allowed; a set property is changed by its own operations
+ann's nickName annie, password s3cret, birth date 1980-02-04; bob's nickName bob

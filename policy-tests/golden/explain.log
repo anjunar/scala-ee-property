@@ -1,0 +1,17 @@
+User.nickName, an existing object:
+  read: yes, rule everyone
+  write: no, rule whileNew || owner (default); whileNew: no (an existing object); owner: no (the caller is not the object's owner)
+User.emails, an existing object:
+  read: no, rule owner; owner: no (the caller is not the object's owner)
+  write: no, rule nobody
+User.locked, an existing object:
+  read: no, rule hidden
+  write: no, rule hidden
+User.password, an existing object:
+  read: no, no grant and no default (5.4, step 3)
+  write: no, rule owner; owner: no (the caller is not the object's owner)
+Audio.name, a new object:
+  read: yes, rule everyone
+  write: no, rule administrator && library; administrator: yes; library: no (the object does not exist yet; the function is not called)
+Note.nickName, an existing object: refused; it is no property of Note
+Box.content, an existing object: refused; Box has no rules (5.7)

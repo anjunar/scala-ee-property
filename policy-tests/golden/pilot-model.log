@@ -1,0 +1,4 @@
+User.id: declared in AbstractEntity, read everyone (AbstractEntity)
+UserInfo.version: hidden, the subtype's hidden ends the inherited readable
+ok   the generic helper's paths for User are the selector's
+ok   the base section's paths are AbstractEntity's, unequal to User's

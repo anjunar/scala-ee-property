@@ -1,0 +1,3 @@
+writable on a read-only plain member: rules[User]: writable(User.handle): User.handle cannot be written: not a property type: the member's own value and writability (12.3) (and 37 properties not decided)
+a rule two steps deep: rules[User]: readable(User.info.firstName) names 2 steps; a grant names one property of the section's type, and the type of a nested object has rules of its own (5.3) (and 39 properties not decided)
+the same rules twice: rules[User]: User has a section already, rules[User]; a type has one section (5.3) (and 0 properties not decided)

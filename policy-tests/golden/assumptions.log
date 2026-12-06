@@ -1,0 +1,24 @@
+A-PP1, the owner paths as built:
+  Commission: ownedBy Commission.buyer.id
+  Gift: ownedBy Gift.giver.id
+  Note: ownedBy Note.authorId
+  Draft: ownedBy Draft.ownerId
+  Post: ownedBy Post.author.get.id
+A-PP1, owners read from objects:
+  a commission bought by ann: ann
+  a commission without buyer: none
+  a gift given by Some(bob): bob; by None: none
+  a note by carl: carl
+  a draft of Some(ann): ann; of None: none
+  a post with a loaded reference to bob: bob; with an unloaded one: none
+  a ghost post inherits Post's path: ann
+A-PP5, a section for a trait:
+  User's linearisation lists Stamped: true
+  User.stamp: read everyone (Stamped), write administrator (Stamped)
+  ann reads her stamp: true; writes it: false; admin writes it: true
+A-PP6, described subtypes:
+  of User: Admin
+  of AbstractEntity: Address, Admin, Audio, Commission, CommissionAnswer, EMail, GhostPost, Gift, GroupSeat, MailTemplate, Post, Rulebook, Tag, User, UserInfo, VideoAsset
+  a policy without rules[Admin] threw PolicyException:
+[scala-ee-property-policy] 1 property is not decided:
+  Admin.permissions (declared in Admin): Admin has no rules; it inherits those of User for 19 properties

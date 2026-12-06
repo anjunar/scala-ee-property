@@ -1,0 +1,86 @@
+E-PP1: the visibility rule classes of the existing application and how often each is named, 2026-12-06.
+
+The application was only read: anjunar/anjunar-stack at 38b80ce8 (the revision of E-P53, E-P59 and E-J2).
+Counted: occurrences of `classOf[<Rule>[` or `classOf[<Rule>]` in *.scala files outside target/, node_modules/ and
+test/ directories. A count is a text match and approximate. E-P59 counted 614 schema member declarations that name a
+rule class on the same line, in main and test sources; this count takes main sources only and also finds a rule named
+on a following line or outside a schema, so the sums differ.
+
+Command (PowerShell, in C:\Users\Patrick\IdeaProjects):
+
+  $root = 'anjunar\anjunar-stack'
+  $files = Get-ChildItem $root -Recurse -File -Filter *.scala |
+    Where-Object { $_.FullName -notmatch '\\target\\|\\node_modules\\|\\test\\' }
+  foreach ($r in $rules) {
+    $n = ($files | Select-String -Pattern ("classOf\[" + $r + "[\[\]]") -AllMatches |
+      ForEach-Object { $_.Matches.Count } | Measure-Object -Sum).Sum
+    "{0,5}  {1}" -f $n, $r
+  }
+
+with $rules the 21 rule classes of the application (19 lines `extends VisibilityRule`, E-J2, and the two subclasses
+ModuleOfferIdentityRule and OwnerOrAdministratorRule) and the two defaults of json-mapper 1.2.0.
+
+Output:
+
+   11  ManagedRule
+    4  OwnerRule
+    2  PrivateOwnerRule
+  459  AdministratorRule
+   54  AdministratorOnlyRule
+   43  AdministratorReadOnlyRule
+    1  AdministratorSecretRule
+    3  AdministratorCreateRule
+   14  PublicCreateRule
+   26  OperatorAdministratorRule
+    7  OperatorReadOnlyRule
+    3  OperatorSecretRule
+    5  AccountAdministratorRule
+   23  CommissionBuyerRule
+   29  GroupBuyerRule
+    8  GrantReadRule
+    2  ModuleOfferRule
+    1  ModuleOfferIdentityRule
+    3  MailTemplateIdentityRule
+    1  MailTemplateStoredRule
+    2  OwnerOrAdministratorRule
+    8  DefaultWritableRule
+    1  DefaultRule
+
+Sum: 710. AdministratorRule alone is 459 of them (65 %).
+
+The 11 uses of ManagedRule: User.Schema (nickName, image), UserInfo.Schema (id, firstName, lastName, birthDate),
+Address.Schema (street, number, zipCode, country) and BlogPostRows.BlogPostAuthorSummary.Schema (nickName), a row
+class that is no entity and names the same setting as User.nickName.
+
+What each rule reads, from its source (read on 2026-12-06): only ManagedRule reads data beyond the object and the
+caller (the owner's ManagedProperty row, through the request-scoped ManagedVisibilityContext). CommissionBuyerRule,
+GroupBuyerRule and GrantReadRule compare the caller with a member of the object or of the object it belongs to
+(commission.buyer, seat.buyer, entry.buyer, grant.user). MailTemplateStoredRule reads a member of the object
+(builtIn). The rules with "Create" or "Identity" in their name, OwnerRule and ManagedRule's write side read whether
+the object is new (version == -1, isNew()). Every other rule reads the caller only (authenticated, the role
+"Administrator", the operator's tenant).
+
+Recount, 2026-12-06 (after the independent review, docs/policy/review.md, finding F4). The list above was written
+by hand and missed three classes. This time the rule classes were found by search, not by list: every class whose name
+ends in "Rule" declared in a main source file of the application. Command (PowerShell, in C:\Users\Patrick\IdeaProjects):
+
+  $root = 'anjunar\anjunar-stack'
+  $files = Get-ChildItem $root -Recurse -File -Filter *.scala |
+    Where-Object { $_.FullName -notmatch '\target\|\node_modules\|\test\' }
+  $found = $files | Select-String -Pattern '^\s*(abstract |final )?class ([A-Za-z]+Rule)\b' |
+    ForEach-Object { $_.Matches[0].Groups[2].Value } | Sort-Object -Unique
+  $rules = @($found) + @('DefaultWritableRule','DefaultRule')
+  foreach ($r in $rules) { … the count of the first command … }
+
+Output: "rule classes found by search: 24"; the counts of the 21 classes above are unchanged, and three are new:
+
+    2  AudioLibraryRule      extends AccountAdministratorRule[Audio]; writable only if instance != null and
+                             instance.visibility != null (Audio.Schema: name, visibility)
+    2  VideoLibraryRule      extends AccountAdministratorRule[VideoAsset]; the same test (VideoAsset.Schema: name,
+                             visibility)
+    3  GroupRecordRule       extends GroupBuyerRule; read like the seat, written by administrators only
+                             (GroupSeat.Schema: contactName, contactEmail, paymentWay)
+
+Sum: 717 (24 classes and the two defaults). AdministratorRule is 459 of them (64 %). Rules that read a member of the
+object: MailTemplateStoredRule, AudioLibraryRule, VideoLibraryRule. The json-mapper 1.2.0 sources declare one more class
+of that name, ProjectionHiddenRule, which the application does not name.

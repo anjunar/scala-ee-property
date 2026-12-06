@@ -1,0 +1,203 @@
+AbstractEntity:                    owner of its holder
+AbstractEntity.id:                 read everyone, write -
+AbstractEntity.version:            read everyone, write -
+AbstractEntity.created:            read everyone, write -
+AbstractEntity.modified:           read everyone, write -
+AbstractEntity.links:              read everyone, write -
+AbstractEntity.tenant:             hidden
+Address:                           owner of its holder
+Address.street:                    read owner, write whileNew || owner (default)
+Address.zipCode:                   read everyone, write whileNew || owner (default)
+Address.country:                   read everyone, write whileNew || owner (default)
+Address.id:                        read everyone (AbstractEntity), write -
+Address.version:                   read everyone (AbstractEntity), write -
+Address.created:                   read everyone (AbstractEntity), write -
+Address.modified:                  read everyone (AbstractEntity), write -
+Address.links:                     read everyone (AbstractEntity), write -
+Address.tenant:                    hidden (AbstractEntity)
+Admin:                             ownedBy User.id (User)
+Admin.permissions:                 read administrator, write administrator
+Admin.nickName:                    read everyone (User), write whileNew || owner (default of User)
+Admin.image:                       read everyone (User), write whileNew || owner (default of User)
+Admin.password:                    read -, write owner (User)
+Admin.info:                        read everyone (User), write whileNew || owner (default of User)
+Admin.address:                     read everyone (User), write whileNew || owner (default of User)
+Admin.manager:                     read everyone (User), write whileNew || owner (default of User)
+Admin.tags:                        read everyone (User), write whileNew || owner (default of User)
+Admin.emails:                      read owner (User), write nobody (User)
+Admin.roles:                       read administrator (User), write administrator (User)
+Admin.locked:                      hidden (User)
+Admin.stamp:                       read everyone (Stamped), write administrator (Stamped)
+Admin.score:                       read everyone (User), write -
+Admin.handle:                      read everyone (User), write -
+Admin.id:                          read everyone (AbstractEntity), write -
+Admin.version:                     read everyone (AbstractEntity), write -
+Admin.created:                     read everyone (AbstractEntity), write -
+Admin.modified:                    read everyone (AbstractEntity), write -
+Admin.links:                       read everyone (AbstractEntity), write -
+Admin.tenant:                      hidden (AbstractEntity)
+Audio:                             owner of its holder
+Audio.name:                        read everyone, write administrator && library
+Audio.visibility:                  read everyone, write administrator
+Audio.id:                          read everyone (AbstractEntity), write -
+Audio.version:                     read everyone (AbstractEntity), write -
+Audio.created:                     read everyone (AbstractEntity), write -
+Audio.modified:                    read everyone (AbstractEntity), write -
+Audio.links:                       read everyone (AbstractEntity), write -
+Audio.tenant:                      hidden (AbstractEntity)
+Commission:                        ownedBy Commission.buyer.id
+Commission.buyer:                  read administrator || owner, write whileNew
+Commission.title:                  read administrator || owner, write whileNew || owner
+Commission.price:                  read administrator || owner, write administrator
+Commission.answers:                read administrator || owner, write whileNew || owner
+Commission.id:                     read everyone (AbstractEntity), write -
+Commission.version:                read everyone (AbstractEntity), write -
+Commission.created:                read everyone (AbstractEntity), write -
+Commission.modified:               read everyone (AbstractEntity), write -
+Commission.links:                  read everyone (AbstractEntity), write -
+Commission.tenant:                 hidden (AbstractEntity)
+CommissionAnswer:                  owner of its holder
+CommissionAnswer.text:             read administrator || owner, write whileNew || owner
+CommissionAnswer.id:               read everyone (AbstractEntity), write -
+CommissionAnswer.version:          read everyone (AbstractEntity), write -
+CommissionAnswer.created:          read everyone (AbstractEntity), write -
+CommissionAnswer.modified:         read everyone (AbstractEntity), write -
+CommissionAnswer.links:            read everyone (AbstractEntity), write -
+CommissionAnswer.tenant:           hidden (AbstractEntity)
+Draft:                             ownedBy Draft.ownerId
+Draft.ownerId:                     read owner, write -
+Draft.body:                        read owner, write whileNew || owner
+EMail:                             owner of its holder
+EMail.value:                       read owner, write whileNew || owner (default)
+EMail.id:                          read everyone (AbstractEntity), write -
+EMail.version:                     read everyone (AbstractEntity), write -
+EMail.created:                     read everyone (AbstractEntity), write -
+EMail.modified:                    read everyone (AbstractEntity), write -
+EMail.links:                       read everyone (AbstractEntity), write -
+EMail.tenant:                      hidden (AbstractEntity)
+GhostPost:                         ownedBy Post.author.get.id (Post)
+GhostPost.writer:                  read everyone, write -
+GhostPost.author:                  read everyone (Post), write -
+GhostPost.title:                   read everyone (Post), write whileNew || owner (Post)
+GhostPost.id:                      read everyone (AbstractEntity), write -
+GhostPost.version:                 read everyone (AbstractEntity), write -
+GhostPost.created:                 read everyone (AbstractEntity), write -
+GhostPost.modified:                read everyone (AbstractEntity), write -
+GhostPost.links:                   read everyone (AbstractEntity), write -
+GhostPost.tenant:                  hidden (AbstractEntity)
+Gift:                              ownedBy Gift.giver.id
+Gift.giver:                        read everyone, write -
+Gift.note:                         read owner, write owner
+Gift.id:                           read everyone (AbstractEntity), write -
+Gift.version:                      read everyone (AbstractEntity), write -
+Gift.created:                      read everyone (AbstractEntity), write -
+Gift.modified:                     read everyone (AbstractEntity), write -
+Gift.links:                        read everyone (AbstractEntity), write -
+Gift.tenant:                       hidden (AbstractEntity)
+GroupSeat:                         ownedBy GroupSeat.buyer.id
+GroupSeat.buyer:                   read administrator || owner, write -
+GroupSeat.seats:                   read administrator || owner, write -
+GroupSeat.contactName:             read administrator || owner, write administrator
+GroupSeat.id:                      read everyone (AbstractEntity), write -
+GroupSeat.version:                 read everyone (AbstractEntity), write -
+GroupSeat.created:                 read everyone (AbstractEntity), write -
+GroupSeat.modified:                read everyone (AbstractEntity), write -
+GroupSeat.links:                   read everyone (AbstractEntity), write -
+GroupSeat.tenant:                  hidden (AbstractEntity)
+MailTemplate:                      owner of its holder
+MailTemplate.builtIn:              read administrator, write -
+MailTemplate.subject:              read stored, write administrator
+MailTemplate.id:                   read everyone (AbstractEntity), write -
+MailTemplate.version:              read everyone (AbstractEntity), write -
+MailTemplate.created:              read everyone (AbstractEntity), write -
+MailTemplate.modified:             read everyone (AbstractEntity), write -
+MailTemplate.links:                read everyone (AbstractEntity), write -
+MailTemplate.tenant:               hidden (AbstractEntity)
+Note:                              ownedBy Note.authorId
+Note.authorId:                     read everyone, write -
+Note.text:                         read owner, write owner
+Post:                              ownedBy Post.author.get.id
+Post.author:                       read everyone, write -
+Post.title:                        read everyone, write whileNew || owner
+Post.id:                           read everyone (AbstractEntity), write -
+Post.version:                      read everyone (AbstractEntity), write -
+Post.created:                      read everyone (AbstractEntity), write -
+Post.modified:                     read everyone (AbstractEntity), write -
+Post.links:                        read everyone (AbstractEntity), write -
+Post.tenant:                       hidden (AbstractEntity)
+Rulebook:                          ownedBy Rulebook.ownerId
+Rulebook.ownerId:                  read administrator, write -
+Rulebook.defaultRule:              read everyone, write -
+Rulebook.defaultWritableRule:      read everyone, write everyone
+Rulebook.administratorRule:        read everyone, write administrator
+Rulebook.accountAdministratorRule: read everyone, write administrator
+Rulebook.administratorOnlyRule:    read administrator, write administrator
+Rulebook.administratorReadOnly:    read administrator, write -
+Rulebook.administratorSecretRule:  read -, write administrator
+Rulebook.administratorCreateRule:  read everyone, write whileNew && administrator
+Rulebook.mailTemplateIdentityRule: read everyone, write whileNew && administrator
+Rulebook.publicCreateRule:         read everyone, write whileNew || administrator
+Rulebook.operatorAdministrator:    read everyone, write operator
+Rulebook.operatorReadOnlyRule:     read operator, write -
+Rulebook.operatorSecretRule:       read -, write operator
+Rulebook.moduleOfferRule:          read administrator, write operator
+Rulebook.moduleOfferIdentityRule:  read administrator, write whileNew && operator
+Rulebook.ownerRule:                read everyone, write whileNew || owner
+Rulebook.ownerOrAdministratorRule: read everyone, write whileNew || owner || administrator
+Rulebook.privateOwnerRule:         read owner, write -
+Rulebook.grantReadRule:            read administrator || owner, write -
+Rulebook.id:                       read everyone (AbstractEntity), write -
+Rulebook.version:                  read everyone (AbstractEntity), write -
+Rulebook.created:                  read everyone (AbstractEntity), write -
+Rulebook.modified:                 read everyone (AbstractEntity), write -
+Rulebook.links:                    read everyone (AbstractEntity), write -
+Rulebook.tenant:                   hidden (AbstractEntity)
+Stamped:                           owner of its holder
+Stamped.stamp:                     read everyone, write administrator
+Tag:                               owner of its holder
+Tag.label:                         read everyone, write administrator
+Tag.id:                            read everyone (AbstractEntity), write -
+Tag.version:                       read everyone (AbstractEntity), write -
+Tag.created:                       read everyone (AbstractEntity), write -
+Tag.modified:                      read everyone (AbstractEntity), write -
+Tag.links:                         read everyone (AbstractEntity), write -
+Tag.tenant:                        hidden (AbstractEntity)
+User:                              ownedBy User.id
+User.nickName:                     read everyone, write whileNew || owner (default)
+User.image:                        read everyone, write whileNew || owner (default)
+User.password:                     read -, write owner
+User.info:                         read everyone, write whileNew || owner (default)
+User.address:                      read everyone, write whileNew || owner (default)
+User.manager:                      read everyone, write whileNew || owner (default)
+User.tags:                         read everyone, write whileNew || owner (default)
+User.emails:                       read owner, write nobody
+User.roles:                        read administrator, write administrator
+User.locked:                       hidden
+User.stamp:                        read everyone (Stamped), write administrator (Stamped)
+User.score:                        read everyone, write -
+User.handle:                       read everyone, write -
+User.id:                           read everyone (AbstractEntity), write -
+User.version:                      read everyone (AbstractEntity), write -
+User.created:                      read everyone (AbstractEntity), write -
+User.modified:                     read everyone (AbstractEntity), write -
+User.links:                        read everyone (AbstractEntity), write -
+User.tenant:                       hidden (AbstractEntity)
+UserInfo:                          owner of its holder
+UserInfo.firstName:                read everyone, write whileNew || owner (default)
+UserInfo.lastName:                 read everyone, write whileNew || owner (default)
+UserInfo.birthDate:                read owner, write whileNew || owner (default)
+UserInfo.id:                       read owner, write -
+UserInfo.version:                  hidden
+UserInfo.created:                  hidden
+UserInfo.modified:                 hidden
+UserInfo.links:                    hidden
+UserInfo.tenant:                   hidden (AbstractEntity)
+VideoAsset:                        owner of its holder
+VideoAsset.name:                   read everyone, write administrator && library
+VideoAsset.visibility:             read everyone, write administrator
+VideoAsset.id:                     read everyone (AbstractEntity), write -
+VideoAsset.version:                read everyone (AbstractEntity), write -
+VideoAsset.created:                read everyone (AbstractEntity), write -
+VideoAsset.modified:               read everyone (AbstractEntity), write -
+VideoAsset.links:                  read everyone (AbstractEntity), write -
+VideoAsset.tenant:                 hidden (AbstractEntity)

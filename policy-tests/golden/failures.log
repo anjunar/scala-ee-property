@@ -1,0 +1,39 @@
+a path that does not resolve:
+  rules[Note]: readable(Note.internal): the path does not resolve: [scala-ee-property] Note.internal, step 1 (internal): Note has no logical property internal (23.3)
+a grant of more than one step:
+  rules[Commission]: readable(Commission.buyer.nickName) names 2 steps; a grant names one property of the section's type, and the type of a nested object has rules of its own (5.3)
+writable on a property that cannot be written:
+  rules[Note]: writable(Note.authorId): Note.authorId cannot be written: not a property type: the member's own value and writability (12.3)
+two sections for one type:
+  rules[Note]: Note has a section already, rules[Note]; a type has one section (5.3)
+two sections for one generic class:
+  rules[Box[Post]]: Box has a section already, rules[Box[User]]; a type has one section (5.3)
+two entries for one property and access:
+  rules[Note]: two entries for reading Note.text, readable(Note.text) and hidden(Note.text); a contradiction is not settled by order (5.3)
+a test of another type:
+  rules[Note]: readable(Note.text): the rule stored is a test of MailTemplate, and Note is not one (5.2)
+an owner path through a collection:
+  rules[Commission]: ownedBy(Commission.answers[*].id) passes through the list property Commission.answers; an owner path passes scalar holders, plain members and Option only (5.5)
+an ownedBy in a subtype of a type that has one (F11):
+  rules[GhostPost]: ownedBy(GhostPost.writer.id): GhostPost is a Post, which has ownedBy(Post.author.get.id) already; an object has one owner path (5.7, F11)
+a class that is not described:
+  rules[Caller]: Caller is not described by Scala EE Reflection; a class named by a section must be (5.4)
+a section of another vocabulary object:
+  rules[Note] was written with another vocabulary object than the one the policy is built with (F21)
+two ownedBy and two defaults:
+  rules[Note]: 2 defaults; a type has one (5.3)
+  rules[Note]: 2 ownedBy; an object has one owner path (5.5)
+a property nobody decided:
+  Note.text (declared in Note): add readable, writable or hidden to rules[Note], or a default
+a subtype without rules:
+  Admin.permissions (declared in Admin): Admin has no rules; it inherits those of User for 19 properties
+a default that states one access decides nothing (F5):
+  Note.text (declared in Note): add readable, writable or hidden to rules[Note], or a default
+a default that states both decides (5.7): built
+all problems of one build together:
+  rules[Note]: writable(Note.authorId): Note.authorId cannot be written: not a property type: the member's own value and writability (12.3)
+  rules[Commission]: readable(Commission.buyer.nickName) names 2 steps; a grant names one property of the section's type, and the type of a nested object has rules of its own (5.3)
+  rules[Caller]: Caller is not described by Scala EE Reflection; a class named by a section must be (5.4)
+  Note.text (declared in Note): add readable, writable or hidden to rules[Note], or a default
+a step through a reference wrapper that is not declared:
+  rules[Post]: ownedBy(Post.author.get.id) reads Ref[User].get, a def, which computes its value; an owner path reads stored values only, and the step through a reference wrapper is declared by a ReferenceSupport (5.5, 5.8)

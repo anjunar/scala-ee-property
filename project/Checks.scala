@@ -13,4 +13,6 @@ object Checks {
   @transient val pilotsNativeCheck = taskKey[Unit]("Phase 6c (criterion 9): links the pilots' program with Scala Native, runs it and compares its logs")
   @transient val javafxForbiddenApiCheck = taskKey[Unit]("Phase 7 (22.4, Q-P64): the JavaFX bridge's class files against the forbidden APIs: javafx-base's javafx.beans, javafx.collections and javafx.util only, no weak listeners, the core's public API only")
   @transient val javafxCheck = taskKey[Unit]("Phase 7 (24.7, criterion 2): runs the JavaFX bridge's conformance program on the JVM and as a native image and compares every log with its golden file")
+  @transient val policyForbiddenApiCheck = taskKey[Unit]("Phase PP1 (policy 3, 18): the Property Policy's class files against the forbidden APIs: Reflection's api only, no Jakarta, no sibling framework")
+  @transient val policyCheck = taskKey[Unit]("Phase PP1 (policy 18): runs the policy's conformance program on the JVM, Node.js and as a native image and compares every log with its golden file")
 }
