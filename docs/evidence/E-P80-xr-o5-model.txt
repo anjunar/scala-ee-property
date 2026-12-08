@@ -1,0 +1,93 @@
+E-P80: XR-O5, the containment hook (architecture 7.10), modelled before it is built. 2026-12-08.
+
+Model: a copy of the core of v1.0.0 with the hook (spikes/xr-o5-containment/prototype.patch; the prototype's
+`contain` is 7.10's `containment`) and a scala-cli program of 17 scenarios with checks
+(spikes/xr-o5-containment/Model.scala). The patch also adds `internal.XrO5.reportFirst`, a switch for scenario 15
+only: with it set, the hook runs before the operation's commit (version, queue, marking) instead of after it.
+
+Commands (Git Bash, then PowerShell; scala-cli 1.16.0, Scala 3.9.0, Scala.js 1.22.0):
+
+  mkdir -p <dir> && git archive v1.0.0 core/src/main/scala | tar -x -C <dir>
+  cd <dir> && git apply --ignore-whitespace <repo>/spikes/xr-o5-containment/prototype.patch
+  scala-cli run <repo>/spikes/xr-o5-containment/Model.scala core/src/main/scala --server=false
+  scala-cli run <repo>/spikes/xr-o5-containment/Model.scala core/src/main/scala --server=false --js
+
+Result: all checks passed on HotSpot and on Node.js; the two outputs are identical line by line (PowerShell's
+Compare-Object reports no difference). G1 to G3 (8.2) are what scenarios 2, 3, 4, 5, 9 and 16 check: each listener
+receives one delivery per drain, relative to its own baseline, after the outermost operation, and a hot derived value
+recomputes once over a consistent state; the list invariant of 7.3 is checked in scenario 8 (the change delivered
+inserts what the list holds) and by the list contents in 5, 6 and 16.
+
+Output on HotSpot (the output on Node.js is the same):
+
+== 1 add, nothing observed: the owner is right when add returns
+  ok   owner set at return
+  ok   hook called once
+  ok   context idle
+== 2 add, list and owner observed: listeners after the operation, the list's first
+  ok   both listeners ran, list first, each saw the other's state
+== 3 inside Property.batch: add then remove, the owner listener sees no change
+  ok   owner set inside the batch
+  ok   hook +a -a
+  ok   no owner delivery (coalesced to its baseline)
+== 4 inside another property's listener: the write is queued, the owner already right
+  ok   owner right right after add, listener later in the same drain
+== 5 setAll that reorders: left and entered for the moved, no owner delivery
+  ok   all owners set
+  info hook calls for [a,b,c] -> [c,a,b]: -c +c
+  ok   no owner delivery
+== 6 move and sortInPlace: no hook calls
+  ok   no calls
+  ok   order
+== 7 fill and the loader's filling: no hook calls; a write after a load: calls
+  ok   only +b
+  ok   a's owner untouched by fill
+== 8 the hook throws on the second element of addAll: stored, delivered, rethrown
+  ok   rethrown
+  ok   all three stored
+  ok   the list's change delivered
+  ok   a set, b and c not
+  ok   context idle
+== 9 a hot derived value over the list and the owners: one consistent recomputation (G3)
+  ok   one delivery, owners included
+== 10 a hooked, otherwise unobserved list written inside a computed body
+  info plain ok, hooked refused
+  ok   a hooked list counts as observed (5.4)
+== 11 to-one holder: set, replace, clear
+  ok   set
+  ok   replace
+  ok   clear
+  ok   calls
+== 12 set: add, an equal add, remove, setAll, clear
+  ok   owners after setAll
+  ok   calls
+  ok   owners after clear
+== 13 a child twice in a list: removing one occurrence reports it as left
+  info list a, a:-, calls +a +a -a
+  ok   documented limitation: owner cleared although still contained
+== 14 a second hook is refused
+  ok   refused
+== 15 where the hook runs: a cold derived value over the list, read inside the hook
+  info hook after the commit reads count = 1 (list size 1)
+  ok   after the commit the hook reads the new content through a derived value
+  info hook before the commit reads count = 0 (list size 1)
+  ok   before the commit a derived value would be stale (why the hook runs after it)
+== 16 a hook that writes into another hooked collection (a grandchild moves with its parent)
+  ok   nested hooks ran inside the call
+  ok   each listener once, after the operation (two adds, two steps)
+  ok   context idle
+== 17 a hooked collection that is not loaded, read first inside a computed body: the load works (7.9)
+  ok   loaded inside the body, no hook call
+  ok   context idle
+== all checks passed
+
+The ORM thread's answer to the proposed shape (relayed by the project's coordinator, 2026-12-08 13:10 UTC), verbatim:
+
+  Antwort vom ORM zu XR-O5: Das passt so, bitte weiterbauen. Eine Bedingung muss gelten: Innerhalb von
+  `Property.batch` läuft der Hook sofort bei der Mutation, nicht erst am Ende des Batches, wenn die Listener zugestellt
+  werden. Das @Owner-Feld muss auch im Batch sofort gesetzt sein (ORM 14.3). Zur Info, ohne Änderungsbedarf bei dir:
+  Das doppelte Melden beim umordnenden setAll ist in Ordnung. Das ORM löscht den Owner-Zeiger in `left` nur, wenn er
+  noch auf diesen Besitzer zeigt. Und dass nach einer Exception im Hook der Rest nicht mehr gemeldet wird, ist
+  akzeptabel.
+
+The condition is scenario 3: inside `Property.batch` the owner is set when `add` returns.

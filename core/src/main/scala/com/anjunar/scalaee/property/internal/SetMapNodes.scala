@@ -65,12 +65,12 @@ final class SetNode(initial: IterableOnce[Any]) extends CollectionNode:
     if modCount != mc then concurrentModification()
     if present then false
     else
-      mutation {
+      reported({
         val entry = prepared(SetEntry(true, element))
         elements.update(element, element)
         touched()
         if entry != null then log(entry)
-      }
+      }, hook.entered(element))
       true
 
   def remove(element: Any): Boolean =
@@ -80,12 +80,12 @@ final class SetNode(initial: IterableOnce[Any]) extends CollectionNode:
     stored match
       case None => false
       case Some(s) =>
-        mutation {
+        reported({
           val entry = prepared(SetEntry(false, s))
           elements.remove(element)
           touched()
           if entry != null then log(entry)
-        }
+        }, hook.left(s))
         true
 
   /** Adds the elements absent now, the first of equal ones, in the argument's order. */
@@ -156,7 +156,13 @@ final class SetNode(initial: IterableOnce[Any]) extends CollectionNode:
       applyPlan(plan)
 
   /** One operation: the plan's entries in order, each stored, then logged; the log is reserved before the first store. */
-  private def applyPlan(plan: ArrayBuffer[SetEntry]): Unit = mutation(storePlan(plan))
+  private def applyPlan(plan: ArrayBuffer[SetEntry]): Unit = reported(storePlan(plan), reportPlan(plan))
+
+  private def reportPlan(plan: ArrayBuffer[SetEntry]): Unit =
+    var i = 0
+    while i < plan.length do { if !plan(i).added then hook.left(plan(i).element); i += 1 }
+    i = 0
+    while i < plan.length do { if plan(i).added then hook.entered(plan(i).element); i += 1 }
 
   /** The plan's entries in order, each stored, then logged while the set logs; the log is reserved first. */
   private def storePlan(plan: ArrayBuffer[SetEntry]): Unit =

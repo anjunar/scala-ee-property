@@ -1,0 +1,127 @@
+E-P81: XR-O5, the containment hook (architecture 7.10), built for 1.1 and verified. 2026-12-08.
+
+What was built: `Containment[-A]` (core/.../Containment.scala) and `containment(hook)` on `ListProperty`,
+`SetProperty` and `Property`, called inside each operation that changes the holder's content, after the version
+moved and before any listener runs (7.10). The scalar node's unobserved fast path checks the hook field too
+(`&& hook == null`); a write with a hook takes the context path. Conformance scenarios `containment-*` (seven golden
+files in tests/golden/), `ContainmentSuite`, and a hooked property in `CollectionPropertySuite`. The rules are those
+modelled in E-P80; the build changed none of them.
+
+1. Verification of the tree
+
+Command (Git Bash, repository root; sbt launcher 2.1.2, Scala 3.9.0, JDK 25.0.4.1, Node.js 26.4.0, LLVM 23.1.6):
+
+  export LLVM_BIN='C:/Program Files/LLVM/bin' SCALA_EE_API_BASELINE=1.0.0
+  sbt --server -batch shutdown
+  sbt --server -batch "conformanceCheck; nativeLinkCheck; scalaEePropertyTests/testFull; scalaEePropertyTestsJS/testFull; apiCheck"
+
+(The seven golden files `containment-*.log` were written first with SCALA_EE_UPDATE_GOLDEN=1 and read line by line.)
+
+Result: exit 0, every check PASS (lines from the log):
+
+  [conformance] java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+  [conformance] jvm: 105 scenarios (1 with per-platform golden files), 1365 lines, identical to the golden files
+  [conformance] js-fastLinkJS: 105 scenarios (1 with per-platform golden files), 1365 lines, identical to the golden files
+  [conformance] js-fullLinkJS: 105 scenarios (1 with per-platform golden files), 1365 lines, identical to the golden files
+  [conformance] native-image: 105 scenarios (1 with per-platform golden files), 1364 lines, identical to the golden files
+  [conformance] raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS (the [per-platform] scenarios differ by design)
+  [conformance] result: PASS
+  [native] scala-native: 105 scenarios (1 with per-platform golden files), 1364 lines, identical to the golden files
+  [native] result: PASS
+  scalaEePropertyTests/testFull (JVM): 10 suites, 78 tests, passed: total 10, failed 0, errors 0
+  scalaEePropertyTestsJS/testFull (Node.js): 8 suites, 67 tests, passed: total 8, failed 0, errors 0
+  [api] core-release: MiMa 0, TASTy-MiMa 0 problem(s)
+  [api] resolution-release, path-release, javafx-release, policy-release, policy-testkit-release: MiMa 0, TASTy-MiMa 0
+  [api] fixture: MiMa 3, TASTy-MiMa 3 problem(s) (the self-test, expected)
+  [api] result: PASS
+
+The suites of the hook, on both platforms:
+
+  com.anjunar.scalaee.property.ContainmentSuite:
+    + (1) when: inside the call, before any listener, also inside a batch and inside a listener
+    + (2) what: entered and left for every mutation, every left first; nothing for a move; sets replace nothing
+    + (3) not for hydration: fill and the loader's fill report nothing, the write after the load does
+    + (4) the hook's own write is ordinary: notified, no load, not refused under inPropagation
+    + (5) a holder without a hook: the write check and the context as in 1.0
+    + registration: one hook, not null, not on a bound property, and a hooked property cannot be bound
+    + a failing hook: the change stays and is delivered, the throwable propagates, the rest is not reported
+  com.anjunar.scalaee.property.CollectionPropertySuite:
+    + mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log
+    + with containment hooks (7.10): the hooks' mirrors, called before every listener, no glitch, and the above
+
+`apiCheck` compares with the published 1.0.0: the hook is an addition (a new trait, a new method on three final
+classes), so MiMa and TASTy-MiMa find no problem; master is 1.1.0-SNAPSHOT.
+
+2. Cost: an A/B of the budgets against v1.0.0
+
+What: JMH 1.37 on HotSpot C2 (-XX:-UseJVMCICompiler), JDK 25.0.4.1 (Oracle GraalVM 25.3.4.1), -prof gc,
+1 fork of 5 warm-up and 5 measured iterations of 1 s, -p n=100. A is `git archive v1.0.0 | tar -x` of this
+repository, B this tree. The script runs A and B alternately, round by round, on the performance cores of the
+reference machine (process affinity 0xFFFF, inherited by sbt and the forks), each in its own sbt server, shut down
+after each run; the benchmark set is the budgets the hook can touch (B-P2, B-P3, B-P6, B-P7, B-P8, B-P11) with their
+baselines, and on B the new `Hooked` benchmarks (benchmarks/.../ContainmentBenchmarks.scala), which have no A.
+
+Commands (PowerShell, as one load run under IdeaProjects\LOADRUN.lock, 14:28 to 15:04):
+
+  spikes/xr-o5-containment/ab/ab.ps1 -A <v1.0.0 tree> -B <this tree> -Out <out> -Rounds 2
+  spikes/xr-o5-containment/ab/ab.ps1 -A <v1.0.0 tree> -B <this tree> -Out <out> -Rounds 2 -First 3
+  node spikes/xr-o5-containment/ab/ab-compare.mjs <out> 3 4
+
+Rounds 1 and 2 are not used: another process loaded the machine during them (round 1 A: the plain field write
+1.79 ns against 0.84 ns in every later run; round 2 A: 0.96 ns). Rounds 3 and 4 followed at once; their baselines
+agree within 1 % between A and B.
+
+Rounds 3 and 4, median of five iterations in ns/op; allocation per operation from -prof gc:
+
+| Benchmark | A3 | B3 | B/A 3 | A4 | B4 | B/A 4 | alloc A (B/op) | alloc B (B/op) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hooked.hookedListAddAndRemoveLast |  | 56.27 |  |  | 54.18 |  | n/a | 272.0 |
+| Hooked.hookedListAddAndRemoveLastNoListener |  | 14.02 |  |  | 14.12 |  | n/a | 0.0 |
+| Hooked.hookedSetAddAndRemove |  | 58.28 |  |  | 58.97 |  | n/a | 216.0 |
+| Hooked.hookedSetAllTwoEdits |  | 501.49 |  |  | 492.65 |  | n/a | 1920.0 |
+| Hooked.hookedSetNoListener |  | 6.99 |  |  | 6.99 |  | n/a | 0.0 |
+| Hooked.hookedSetWithOneListener |  | 17.24 |  |  | 17.13 |  | n/a | 0.0 |
+| ListMutation.baselineArrayBufferAddRemoveWithDirectCalls (n=100) | 4.24 | 4.26 | 1.006 | 4.19 | 4.15 | 0.991 | 0.0 | 0.0 |
+| ListMutation.bp6AddAndRemoveLast (n=100) | 54.84 | 57.84 | 1.055 | 55.93 | 54.37 | 0.972 | 272.0 | 272.0 |
+| ListMutation.bp6Update (n=100) | 30.27 | 30.65 | 1.012 | 30.54 | 30.55 | 1.000 | 176.0 | 176.0 |
+| ListSetAll.bp7SetAllTwoEdits (n=100) | 456.33 | 451.81 | 0.990 | 467.73 | 470.27 | 1.005 | 1760.0 | 1760.0 |
+| ListSetAll.bp7SetAllUnchanged (n=100) | 77.13 | 77.37 | 1.003 | 76.95 | 76.46 | 0.994 | 0.0 | 0.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnList (l=0) | 8.11 | 7.78 | 0.960 | 7.82 | 7.71 | 0.985 | 64.0 | 64.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnList (l=10) | 23.65 | 23.92 | 1.012 | 23.47 | 23.43 | 0.998 | 160.0 | 160.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnList (l=100) | 81.31 | 77.21 | 0.950 | 77.42 | 82.67 | 1.068 | 880.0 | 880.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnList (l=1000) | 793.12 | 800.90 | 1.010 | 794.84 | 799.29 | 1.006 | 8080.0 | 8080.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar (l=0) | 7.98 | 7.97 | 1.000 | 8.09 | 7.93 | 0.980 | 64.0 | 64.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar (l=10) | 25.85 | 24.16 | 0.935 | 24.04 | 23.56 | 0.980 | 160.0 | 160.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar (l=100) | 90.50 | 89.86 | 0.993 | 93.00 | 91.41 | 0.983 | 880.0 | 880.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar (l=1000) | 799.92 | 801.93 | 1.003 | 813.28 | 798.65 | 0.982 | 8080.0 | 8080.0 |
+| Scalar.baselineFieldWrite | 0.84 | 0.85 | 1.010 | 0.84 | 0.84 | 1.006 | 0.0 | 0.0 |
+| Scalar.baselineWriteAndDirectListenerCall | 1.35 | 1.30 | 0.968 | 1.30 | 1.30 | 1.000 | 0.0 | 0.0 |
+| Scalar.bp2SetUnobservedEffective | 3.79 | 4.45 | 1.174 | 3.77 | 4.42 | 1.171 | 0.0 | 0.0 |
+| Scalar.bp2SetUnobservedSuppressed | 0.68 | 0.69 | 1.013 | 0.68 | 0.69 | 1.010 | 0.0 | 0.0 |
+| Scalar.bp3SetWithOneListener | 17.65 | 17.17 | 0.973 | 17.79 | 17.51 | 0.985 | 0.0 | 0.0 |
+| SetMapMutation.baselineLinkedHashSetAddRemoveWithDirectCalls (n=100) | 20.34 | 20.30 | 0.998 | 20.07 | 20.43 | 1.018 | 40.0 | 40.0 |
+| SetMapMutation.bp11SetAddAndRemove (n=100) | 59.13 | 61.21 | 1.035 | 58.46 | 59.29 | 1.014 | 216.0 | 216.0 |
+
+Reading:
+
+* B-P2 (an unobserved `set`, <= 5 ns, 0 B): an effective write went from 3.79/3.77 to 4.45/4.42 ns, +0.65 ns or
+  17 %, the same in both rounds and in round 2 (4.11 to 4.75 ns). That is the hook field read that 7.10 predicted on
+  the fast path (`&& hook == null`), which the JIT does not fold into the existing checks of the listener and
+  dependent fields. The budget stays met, with a margin of 0.58 ns (12 %). A suppressed write (an equal value) does not
+  reach the check: 0.68 against 0.69 ns. Kept as built: restructuring the 1.0 fast path to fold the three fields
+  into one would touch every write path of the core for 0.65 ns inside the budget.
+* B-P3, B-P6, B-P7, B-P8 and B-P11: every ratio between 0.935 and 1.068, with no direction common to both rounds;
+  the run's noise is of that size (B-P8 with 100 listeners on a list: 0.950 in round 3, 1.068 in round 4).
+* Allocation: identical on every benchmark that A and B share. The hook allocates nothing of its own; a list's
+  `setAll` with a hook collects the elements that leave (`hookedSetAllTwoEdits`, 1920 B against 1760 B without hook).
+* With a hook: an unobserved `set` takes 7.0 ns (the context path, 0 B), with one listener 17.2 ns, about what a write
+  with a listener costs without hook (B-P3); a list's `add` and `remove` at the end (1000 elements; position and
+  size do not matter for that pair) without a listener 14 ns and 0 B, with one listener 54 to 56 ns, as without hook
+  at 100 elements; a set's `add` and `remove` (10 elements) with one listener 58 to 59 ns, as B-P11 without hook at
+  100 elements. The `Hooked` class has no parameter `n`; its sizes are those of its setup.
+* B-P12 (a bound write) was not measured again: it goes through `store()`, which B-P3 and the hooked benchmarks
+  cover, and through no fast path the hook changed.
+
+Decision: Q-P71, the shape and the rules of 7.10, decided as recommended under the owner's delegation of
+2026-12-08 ("Kläre so viel wie möglich selbst ... nur wenn es wirklich harte entscheidungen sind bitte fragen"),
+with the ORM's thread's agreement of E-P80. The B-P2 cost is recorded in 7.10 and 17.3.

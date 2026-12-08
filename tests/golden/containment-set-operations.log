@@ -1,0 +1,32 @@
+#1 -- add(2/two)
+#2 hook entered 2/two
+#3 set [1/one, 2/two]
+#4 -- add(1/other) equal: no change
+#5 set [1/one, 2/two]
+#6 -- addAll(2/x, 3/three, 4/four, 3/y)
+#7 hook entered 3/three
+#8 hook entered 4/four
+#9 set [1/one, 2/two, 3/three, 4/four]
+#10 -- remove(1/z): the stored 1/one leaves
+#11 hook left 1/one
+#12 set [2/two, 3/three, 4/four]
+#13 -- remove(9/z) absent
+#14 set [2/two, 3/three, 4/four]
+#15 -- removeAll(2/z, 9/z)
+#16 hook left 2/two
+#17 set [3/three, 4/four]
+#18 -- removeIf(key > 3)
+#19 hook left 4/four
+#20 set [3/three]
+#21 -- setAll(3/w, 5/five, 6/six)
+#22 hook entered 5/five
+#23 hook entered 6/six
+#24 set [3/three, 5/five, 6/six]
+#25 -- clear()
+#26 hook left 3/three
+#27 hook left 5/five
+#28 hook left 6/six
+#29 set []
+#30 -- clear() empty
+#31 set []
+#32 ok context empty at the end = true

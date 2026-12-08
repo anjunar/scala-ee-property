@@ -86,12 +86,12 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
 
   def insert(index: Int, element: Any): Unit =
     checkInsertionIndex(index)
-    mutation {
+    reported({
       val step = prepared(ListStep.Inserted(index, one(element)))
       elements.insert(index, element)
       touched()
       if step != null then log(step)
-    }
+    }, hook.entered(element))
 
   def add(element: Any): Unit = insert(elements.length, element)
 
@@ -102,23 +102,23 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
     val es = Vector.from(source)
     checkInsertionIndex(index)
     if es.nonEmpty then
-      mutation {
+      reported({
         val step = prepared(ListStep.Inserted(index, es))
         elements.insertAll(index, es)
         touched()
         if step != null then log(step)
-      }
+      }, reportEntered(es))
 
   def addAll(source: IterableOnce[Any]): Unit =
     val es = Vector.from(source)
     if es.nonEmpty then
       val index = elements.length
-      mutation {
+      reported({
         val step = prepared(ListStep.Inserted(index, es))
         elements.insertAll(index, es)
         touched()
         if step != null then log(step)
-      }
+      }, reportEntered(es))
 
   /** `list(i) = e`: none if `e` equals the old element by the list's equality (7.3); the old element then stays. */
   def update(index: Int, element: Any): Unit =
@@ -128,34 +128,35 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
     val equal = equality.equal(old, element)
     if modCount != mc then concurrentModification()
     if !equal then
-      mutation {
+      reported({
         val step = prepared(ListStep.Replaced(index, one(old), one(element)))
         elements(index) = element
         touched()
         if step != null then log(step)
-      }
+      }, { hook.left(old); hook.entered(element) })
 
   def removeAt(index: Int): Any =
     checkIndex(index)
     val old = elements(index)
-    mutation {
+    reported({
       val step = prepared(ListStep.Removed(index, one(old)))
       elements.remove(index)
       touched()
       if step != null then log(step)
-    }
+    }, hook.left(old))
     old
 
   def removeRange(from: Int, until: Int): Unit =
     if from < 0 || until > elements.length || from > until then
       throw IndexOutOfBoundsException(s"range [$from, $until) out of bounds for $describe")
     if from < until then
-      mutation {
+      val gone = if hook != null then slice(from, until) else null
+      reported({
         val step = prepared(ListStep.Removed(from, slice(from, until)))
         elements.remove(from, until - from)
         touched()
         if step != null then log(step)
-      }
+      }, reportLeft(gone))
 
   /** The first occurrence by the list's equality; the stored element is reported (7.3). */
   def remove(element: Any): Boolean =
@@ -183,7 +184,14 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
       if modCount != mc then concurrentModification()
       i += 1
     if count > 0 then
-      mutation {
+      var gone: ArrayBuffer[Any] = null
+      if hook != null then
+        gone = ArrayBuffer.empty
+        var g = 0
+        while g < n do
+          if marks(g) then gone += elements(g)
+          g += 1
+      reported({
         if logging then reserve(runs)
         var hi = n - 1
         while hi >= 0 do
@@ -196,7 +204,7 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
             if step != null then log(step)
             hi = lo - 1
           else hi -= 1
-      }
+      }, reportLeft(gone))
     count
 
   /** `Moved(from, to)`: the element at `from` is taken out and inserted so that its index in the resulting list is
@@ -274,7 +282,19 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
           minimalHunks(target, prefix, oldCount, newCount, mc)
         else null
       val hunks = if minimal != null && minimal.length > 0 then minimal else Array(prefix, oldCount, prefix, newCount)
-      mutation {
+      var goneL: ArrayBuffer[Any] = null
+      var cameL: ArrayBuffer[Any] = null
+      if hook != null then
+        goneL = ArrayBuffer.empty
+        cameL = ArrayBuffer.empty
+        var h = 0
+        while h < hunks.length do
+          var k = 0
+          while k < hunks(h + 1) do { goneL += elements(hunks(h) + k); k += 1 }
+          k = 0
+          while k < hunks(h + 3) do { cameL += target(hunks(h + 2) + k); k += 1 }
+          h += 4
+      reported({
         // The steps of all hunks, before anything is stored (8.7). A hunk's index is its start in the new list: the
         // hunks before it have already made the list equal to the target up to there.
         var steps: Array[AnyRef] = null
@@ -330,7 +350,7 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
                 elements.insertAll(ns, target.slice(ns, ns + nc))
                 touched()
           j += 4
-      }
+      }, { reportLeft(goneL); reportEntered(cameL) })
 
   /** The hunks of a minimal diff of the middles: `oldCount` stored elements and `newCount` elements of `target`, both
     * from `from`. Myers' greedy algorithm, which finds a shortest edit script in O((N + M) D) time, with the furthest
@@ -411,12 +431,13 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
 
   def clear(): Unit =
     if elements.nonEmpty then
-      mutation {
+      val gone = if hook != null then slice(0, elements.length) else null
+      reported({
         val step = prepared(ListStep.Removed(0, slice(0, elements.length)))
         elements.clear()
         touched()
         if step != null then log(step)
-      }
+      }, reportLeft(gone))
 
   // ------------------------------------------------------------------------------------------------------------------
   // Delivery (7.3)

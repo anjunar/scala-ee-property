@@ -1,0 +1,18 @@
+#1 hook entered a
+#2 hook entered b
+#3 lines [Inserted(0, [a, b, c])]
+#4 addAll(a, b, c) threw Boom(1)
+#5 list [a, b, c], a:P b:- c:-
+#6 ok context empty after addAll = true
+#7 -- inside a batch
+#8 hook left b
+#9 lines [Removed(1, [b])]
+#10 batch { removeAt(1); add(d) } threw Boom(1)
+#11 list [a, c]
+#12 -- a scalar holder
+#13 one left None
+#14 one entered Some(a)
+#15 one (None, Some(a)) get=Some(a)
+#16 set(Some(a)) threw Boom(2)
+#17 ok one = Some(a)
+#18 ok context empty at the end = true

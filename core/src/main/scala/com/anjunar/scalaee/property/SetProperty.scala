@@ -103,6 +103,13 @@ final class SetProperty[T] private (private[property] val node: SetNode) extends
     */
   def fill(elements: IterableOnce[T]): Unit = node.fill(elements)
 
+  /** Sets this holder's containment hook (7.10, 1.1): from now on every operation that changes its content calls it,
+    * inside the operation, with the elements that left and entered. One for the holder's life: a second is a
+    * `PropertyException`, `null` a `NullPointerException`. A holder with a hook counts as observed for the write check
+    * of 5.4, except for `fill`.
+    */
+  def containment(hook: Containment[T]): Unit = node.containment(hook.asInstanceOf[Containment[Any]])
+
   override def toString: String = node.describe
 
 object SetProperty:

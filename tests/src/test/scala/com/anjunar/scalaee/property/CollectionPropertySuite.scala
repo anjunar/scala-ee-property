@@ -21,6 +21,13 @@ import com.anjunar.scalaee.property.internal.Context
   * mirror before and after; no closed listener is called; a derived value read inside a listener equals the value
   * recomputed from the collections (no glitch, 8.4). After every top-level operation: G2 for every open listener, the
   * derived value equals the oracle, the context is empty, and no log entry is retained (5.9).
+  *
+  * The second property runs the same with containment hooks on the list and the set (7.10). Each hook keeps a mirror
+  * of its own from its calls alone (a multiset for the list, a set for the set) and writes a count; the oracles add:
+  * a list's `left` names an element its mirror holds, a set's `left` one it holds and the set no longer holds, an
+  * `entered` one the holder holds now; every listener sees the count equal to the holders' sizes (the hook ran before
+  * any listener); a derived value over the holders and the count never delivers (the hook's write is part of the
+  * operation, 8.4); after every top-level operation the mirrors equal the holders.
   */
 class CollectionPropertySuite extends ScalaCheckSuite:
 
@@ -134,7 +141,7 @@ class CollectionPropertySuite extends ScalaCheckSuite:
     val mb = multiset(b)
     multiset(a).map((k, n) => k -> (n - mb.getOrElse(k, 0))).filter(_._2 > 0)
 
-  private final class Harness:
+  private final class Harness(hooked: Boolean = false):
     val failures = ArrayBuffer.empty[String]
     val list     = ListProperty[Int](1, 2)
     val set      = SetProperty[Int](1)
@@ -161,6 +168,42 @@ class CollectionPropertySuite extends ScalaCheckSuite:
       summaryLast = n
     }
 
+    // 7.10: the hooks, their mirrors, the count they write and a derived value that must stay 0.
+    val listHooked  = scala.collection.mutable.HashMap.empty[Any, Int]
+    val setHooked   = scala.collection.mutable.HashSet.empty[Any]
+    val hookedCount = Property(list.size + set.size)
+    val balance: ReadOnlyProperty[Int] = computed(list().size + set().size - hookedCount())
+    if hooked then
+      list.snapshot.foreach(e => listHooked(e) = listHooked.getOrElse(e, 0) + 1)
+      setHooked ++= set.snapshot
+      list.containment(new Containment[Int]:
+        def left(e: Int): Unit =
+          listHooked.get(e) match
+            case Some(n) => if n == 1 then listHooked.remove(e) else listHooked(e) = n - 1
+            case None    => failures += s"list hook: left $e, which its mirror does not hold"
+          hookedCount.modify(_ - 1)
+        def entered(e: Int): Unit =
+          if !list.contains(e) then failures += s"list hook: entered $e, which the list does not hold"
+          listHooked(e) = listHooked.getOrElse(e, 0) + 1
+          hookedCount.modify(_ + 1)
+      )
+      set.containment(new Containment[Int]:
+        def left(e: Int): Unit =
+          if !setHooked.remove(e) then failures += s"set hook: left $e, which its mirror does not hold"
+          if set.contains(e) then failures += s"set hook: left $e, which the set still holds"
+          hookedCount.modify(_ - 1)
+        def entered(e: Int): Unit =
+          if !setHooked.add(e) then failures += s"set hook: entered $e, which its mirror holds already"
+          if !set.contains(e) then failures += s"set hook: entered $e, which the set does not hold"
+          hookedCount.modify(_ + 1)
+      )
+      balance.onChange((o, n) => failures += s"glitch: the hook's count was behind its holders ($o, $n)")
+      var countLast = hookedCount.get
+      hookedCount.onChange { (o, n) =>
+        if o != countLast then failures += s"G1 count: got ($o, $n), last saw $countLast"
+        countLast = n
+      }
+
     final class Listener(val id: Int, val target: Int, reentrant: Int, inner: Option[Op]):
       var open: Boolean               = true
       var sub: Subscription           = null
@@ -175,6 +218,8 @@ class CollectionPropertySuite extends ScalaCheckSuite:
 
       private def common(what: String): Unit =
         if !open then failures += s"closed listener $id called with $what"
+        if hooked && hookedCount.get != list.size + set.size then
+          failures += s"listener $id ran before a hook: count ${hookedCount.get}, sizes ${list.size + set.size}"
         if summary.get != expectedSummary then
           failures += s"glitch: inside listener $id summary=${summary.get} expected $expectedSummary"
 
@@ -295,10 +340,27 @@ class CollectionPropertySuite extends ScalaCheckSuite:
       if summaryLast != summary.get then failures += s"G2 summary: last saw $summaryLast, get=${summary.get} after $after"
       for (name, n) <- Seq("list" -> list.node.retainedLog, "set" -> set.node.retainedLog, "map" -> map.node.retainedLog) do
         if n > 0 then failures += s"the $name retains $n log entries after $after (5.9)"
+      if hooked then
+        if listHooked.toMap != multiset(list.snapshot) then
+          failures += s"list hook mirror ${listHooked.toMap}, list ${list.snapshot} after $after"
+        if setHooked.toSet != set.toSet.asInstanceOf[Set[Any]] then
+          failures += s"set hook mirror $setHooked, set ${set.snapshot} after $after"
+        if hookedCount.get != list.size + set.size then
+          failures += s"count ${hookedCount.get}, sizes ${list.size + set.size} after $after"
 
   property("mirror invariants (7.3, 7.5, 7.6), G1, G2, net changes, no glitches, no retained log") {
     Prop.forAll(genOps) { ops =>
       val h = Harness()
+      for op <- ops do
+        h.exec(op)
+        h.checkAtDrainEnd(op)
+      Prop(h.failures.isEmpty) :| h.failures.take(5).mkString("; ")
+    }
+  }
+
+  property("with containment hooks (7.10): the hooks' mirrors, called before every listener, no glitch, and the above") {
+    Prop.forAll(genOps) { ops =>
+      val h = Harness(hooked = true)
       for op <- ops do
         h.exec(op)
         h.checkAtDrainEnd(op)

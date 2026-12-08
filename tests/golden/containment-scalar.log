@@ -1,0 +1,22 @@
+#1 -- set(Some(a))
+#2 hook left None
+#3 hook entered Some("a")
+#4 -- set(Some(a)) equal: no change
+#5 -- set(Some(b))
+#6 hook left Some("a")
+#7 hook entered Some("b")
+#8 -- modify(_ => None)
+#9 hook left Some("b")
+#10 hook entered None
+#11 -- bindBidirectional(q): p adopts q's value
+#12 hook left None
+#13 hook entered Some("q")
+#14 -- q.set(Some(r)): the binding writes p
+#15 hook left Some("q")
+#16 hook entered Some("r")
+#17 ok p = Some("r")
+#18 ok bind a property with a hook threw PropertyException: Property(Some(r)) has a containment hook and cannot be bound (7.10)
+#19 ok a hook on a bound property threw PropertyException: Property(Some(r)) is bound: a bound property takes no containment hook (7.10)
+#20 ok a second hook threw PropertyException: Property(Some(r)) has a containment hook already (7.10)
+#21 ok a null hook threw Throwable
+#22 ok context empty at the end = true

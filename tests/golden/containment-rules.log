@@ -1,0 +1,20 @@
+#1 ok a second hook on a list threw PropertyException: ListProperty(size 0) has a containment hook already (7.10)
+#2 ok a null hook on a set threw Throwable
+#3 -- a write inside a derived value's body: refused before anything changes (5.4)
+#4 body plain written, hooked refused; hooked []
+#5 -- unload, fill and loading report nothing; the operation after a load reports
+#6 loaded entered "c"
+#7 loaded ["a", "b", "c"]
+#8 a hooked list nobody observes, loaded inside a derived value's body returned 1
+#9 observed added ["x"]
+#10 -- a hook that writes another hooked holder: its hook runs inside
+#11 outer entered m
+#12 inner entered "m"
+#13 outer entered n
+#14 inner entered "n"
+#15 inner [Inserted(0, ["m"]), Inserted(1, ["n"])]
+#16 outer left m
+#17 inner left "m"
+#18 inner [Removed(0, ["m"])]
+#19 outer ["n"], inner ["n"]
+#20 ok context empty at the end = true

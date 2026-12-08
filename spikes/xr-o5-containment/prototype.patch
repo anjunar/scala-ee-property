@@ -1,0 +1,368 @@
+diff --git a/core/src/main/scala/com/anjunar/scalaee/property/Containment.scala b/core/src/main/scala/com/anjunar/scalaee/property/Containment.scala
+new file mode 100644
+index 0000000..ea7b913
+--- /dev/null
++++ b/core/src/main/scala/com/anjunar/scalaee/property/Containment.scala
+@@ -0,0 +1,6 @@
++package com.anjunar.scalaee.property
++
++/** MODEL (XR-O5): told, inside the mutating call, which elements left and entered a holder. */
++trait Containment[-A]:
++  def left(element: A): Unit
++  def entered(element: A): Unit
+diff --git a/core/src/main/scala/com/anjunar/scalaee/property/ListProperty.scala b/core/src/main/scala/com/anjunar/scalaee/property/ListProperty.scala
+index 35e5905..ed3a822 100644
+--- a/core/src/main/scala/com/anjunar/scalaee/property/ListProperty.scala
++++ b/core/src/main/scala/com/anjunar/scalaee/property/ListProperty.scala
+@@ -65,6 +65,7 @@ trait ReadOnlyListProperty[+T] extends Observable:
+   * stores nothing (5.5, 7.2).
+   */
+ final class ListProperty[T] private (private[property] val node: ListNode) extends ReadOnlyListProperty[T]:
++  def contain(h: Containment[T]): Unit = node.contain(h.asInstanceOf[Containment[Any]])
+ 
+   /** `Inserted(size, [element])`. */
+   def add(element: T): Unit =
+diff --git a/core/src/main/scala/com/anjunar/scalaee/property/Property.scala b/core/src/main/scala/com/anjunar/scalaee/property/Property.scala
+index bdce236..4bfa515 100644
+--- a/core/src/main/scala/com/anjunar/scalaee/property/Property.scala
++++ b/core/src/main/scala/com/anjunar/scalaee/property/Property.scala
+@@ -14,6 +14,7 @@ final class Property[T] private (private[property] val node: ScalarNode) extends
+     * listener ran (8.7). `BoundPropertyException` if the property is bound.
+     */
+   def set(value: T): Unit = node.set(value)
++  def contain(h: Containment[T]): Unit = node.contain(h.asInstanceOf[Containment[Any]])
+ 
+   /** `set(f(get))`. */
+   def modify(f: T => T): Unit = node.set(f(get))
+diff --git a/core/src/main/scala/com/anjunar/scalaee/property/SetProperty.scala b/core/src/main/scala/com/anjunar/scalaee/property/SetProperty.scala
+index d4d4d92..12d2f82 100644
+--- a/core/src/main/scala/com/anjunar/scalaee/property/SetProperty.scala
++++ b/core/src/main/scala/com/anjunar/scalaee/property/SetProperty.scala
+@@ -56,6 +56,7 @@ trait ReadOnlySetProperty[T] extends Observable:
+   * `ConcurrentModificationException` and stores nothing (5.5, 7.2). Thread-confined.
+   */
+ final class SetProperty[T] private (private[property] val node: SetNode) extends ReadOnlySetProperty[T]:
++  def contain(h: Containment[T]): Unit = node.contain(h.asInstanceOf[Containment[Any]])
+   /** True and a change if no equal element was present. */
+   def add(element: T): Boolean =
+     node.ensureLoaded()
+diff --git a/core/src/main/scala/com/anjunar/scalaee/property/internal/CollectionNode.scala b/core/src/main/scala/com/anjunar/scalaee/property/internal/CollectionNode.scala
+index 4781abf..eec0318 100644
+--- a/core/src/main/scala/com/anjunar/scalaee/property/internal/CollectionNode.scala
++++ b/core/src/main/scala/com/anjunar/scalaee/property/internal/CollectionNode.scala
+@@ -190,10 +190,37 @@ abstract class CollectionNode extends Node:
+     * every throwable, also one from marking (a stack overflow on a deep chain), reaches `failedInBatch` and a fatal one
+     * resets the context; a commit that was entered is not repeated.
+     */
+-  protected inline def mutation(inline apply: Unit): Unit =
++  protected inline def mutation(inline apply: Unit): Unit = operation(apply, (), false)
++
++  // MODEL (XR-O5): the containment hook, at most one per holder; a holder with one always enters the context.
++  var containment: Containment[Any] = null
++
++  final def contain(h: Containment[Any]): Unit =
++    if h == null then throw NullPointerException("containment")
++    if containment != null then throw PropertyException(s"$describe has a containment hook already (XR-O5)")
++    containment = h
++
++  final def reportLeft(es: collection.IndexedSeq[Any]): Unit =
++    val h = containment
++    var i = 0
++    while i < es.length do
++      h.left(es(i))
++      i += 1
++
++  final def reportEntered(es: collection.IndexedSeq[Any]): Unit =
++    val h = containment
++    var i = 0
++    while i < es.length do
++      h.entered(es(i))
++      i += 1
++
++  protected inline def reported(inline apply: Unit, inline report: Unit): Unit = operation(apply, report, true)
++
++  // MODEL (XR-O5): `fill` goes through `mutation`, which neither calls the hook nor counts it as an observer (7.9).
++  protected inline def operation(inline apply: Unit, inline report: Unit, inline hooked: Boolean): Unit =
+     var ctx: Context = null
+     var outermost    = false
+-    if records != null || dependentCount > 0 then
++    if records != null || dependentCount > 0 || (hooked && containment != null) then
+       ctx = Context.current
+       ctx.checkWritable(this)
+       outermost = ctx.enterBatch()
+@@ -202,8 +229,10 @@ abstract class CollectionNode extends Node:
+     try
+       apply
+       if modCount != before then
++        if hooked && XrO5.reportFirst && containment != null then report
+         committed = true
+         commit(ctx)
++        if hooked && !XrO5.reportFirst && containment != null then report
+     catch
+       case t: Throwable =>
+         var thrown = t
+@@ -343,3 +372,7 @@ object StableOrder:
+       dst = t
+       width *= 2
+     src
++
++// MODEL (XR-O5): the probe's switch, the hook before the commit instead of after it.
++object XrO5:
++  var reportFirst = false
+diff --git a/core/src/main/scala/com/anjunar/scalaee/property/internal/ListNode.scala b/core/src/main/scala/com/anjunar/scalaee/property/internal/ListNode.scala
+index cb3bd8d..53483ca 100644
+--- a/core/src/main/scala/com/anjunar/scalaee/property/internal/ListNode.scala
++++ b/core/src/main/scala/com/anjunar/scalaee/property/internal/ListNode.scala
+@@ -86,12 +86,12 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
+ 
+   def insert(index: Int, element: Any): Unit =
+     checkInsertionIndex(index)
+-    mutation {
++    reported({
+       val step = prepared(ListStep.Inserted(index, one(element)))
+       elements.insert(index, element)
+       touched()
+       if step != null then log(step)
+-    }
++    }, containment.entered(element))
+ 
+   def add(element: Any): Unit = insert(elements.length, element)
+ 
+@@ -102,23 +102,23 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
+     val es = Vector.from(source)
+     checkInsertionIndex(index)
+     if es.nonEmpty then
+-      mutation {
++      reported({
+         val step = prepared(ListStep.Inserted(index, es))
+         elements.insertAll(index, es)
+         touched()
+         if step != null then log(step)
+-      }
++      }, reportEntered(es))
+ 
+   def addAll(source: IterableOnce[Any]): Unit =
+     val es = Vector.from(source)
+     if es.nonEmpty then
+       val index = elements.length
+-      mutation {
++      reported({
+         val step = prepared(ListStep.Inserted(index, es))
+         elements.insertAll(index, es)
+         touched()
+         if step != null then log(step)
+-      }
++      }, reportEntered(es))
+ 
+   /** `list(i) = e`: none if `e` equals the old element by the list's equality (7.3); the old element then stays. */
+   def update(index: Int, element: Any): Unit =
+@@ -128,34 +128,35 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
+     val equal = equality.equal(old, element)
+     if modCount != mc then concurrentModification()
+     if !equal then
+-      mutation {
++      reported({
+         val step = prepared(ListStep.Replaced(index, one(old), one(element)))
+         elements(index) = element
+         touched()
+         if step != null then log(step)
+-      }
++      }, { containment.left(old); containment.entered(element) })
+ 
+   def removeAt(index: Int): Any =
+     checkIndex(index)
+     val old = elements(index)
+-    mutation {
++    reported({
+       val step = prepared(ListStep.Removed(index, one(old)))
+       elements.remove(index)
+       touched()
+       if step != null then log(step)
+-    }
++    }, containment.left(old))
+     old
+ 
+   def removeRange(from: Int, until: Int): Unit =
+     if from < 0 || until > elements.length || from > until then
+       throw IndexOutOfBoundsException(s"range [$from, $until) out of bounds for $describe")
+     if from < until then
+-      mutation {
++      val gone = if containment != null then slice(from, until) else null
++      reported({
+         val step = prepared(ListStep.Removed(from, slice(from, until)))
+         elements.remove(from, until - from)
+         touched()
+         if step != null then log(step)
+-      }
++      }, reportLeft(gone))
+ 
+   /** The first occurrence by the list's equality; the stored element is reported (7.3). */
+   def remove(element: Any): Boolean =
+@@ -183,7 +184,14 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
+       if modCount != mc then concurrentModification()
+       i += 1
+     if count > 0 then
+-      mutation {
++      var gone: ArrayBuffer[Any] = null
++      if containment != null then
++        gone = ArrayBuffer.empty
++        var g = 0
++        while g < n do
++          if marks(g) then gone += elements(g)
++          g += 1
++      reported({
+         if logging then reserve(runs)
+         var hi = n - 1
+         while hi >= 0 do
+@@ -196,7 +204,7 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
+             if step != null then log(step)
+             hi = lo - 1
+           else hi -= 1
+-      }
++      }, reportLeft(gone))
+     count
+ 
+   /** `Moved(from, to)`: the element at `from` is taken out and inserted so that its index in the resulting list is
+@@ -274,7 +282,19 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
+           minimalHunks(target, prefix, oldCount, newCount, mc)
+         else null
+       val hunks = if minimal != null && minimal.length > 0 then minimal else Array(prefix, oldCount, prefix, newCount)
+-      mutation {
++      var goneL: ArrayBuffer[Any] = null
++      var cameL: ArrayBuffer[Any] = null
++      if containment != null then
++        goneL = ArrayBuffer.empty
++        cameL = ArrayBuffer.empty
++        var h = 0
++        while h < hunks.length do
++          var k = 0
++          while k < hunks(h + 1) do { goneL += elements(hunks(h) + k); k += 1 }
++          k = 0
++          while k < hunks(h + 3) do { cameL += target(hunks(h + 2) + k); k += 1 }
++          h += 4
++      reported({
+         // The steps of all hunks, before anything is stored (8.7). A hunk's index is its start in the new list: the
+         // hunks before it have already made the list equal to the target up to there.
+         var steps: Array[AnyRef] = null
+@@ -330,7 +350,7 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
+                 elements.insertAll(ns, target.slice(ns, ns + nc))
+                 touched()
+           j += 4
+-      }
++      }, { reportLeft(goneL); reportEntered(cameL) })
+ 
+   /** The hunks of a minimal diff of the middles: `oldCount` stored elements and `newCount` elements of `target`, both
+     * from `from`. Myers' greedy algorithm, which finds a shortest edit script in O((N + M) D) time, with the furthest
+@@ -411,12 +431,13 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
+ 
+   def clear(): Unit =
+     if elements.nonEmpty then
+-      mutation {
++      val gone = if containment != null then slice(0, elements.length) else null
++      reported({
+         val step = prepared(ListStep.Removed(0, slice(0, elements.length)))
+         elements.clear()
+         touched()
+         if step != null then log(step)
+-      }
++      }, reportLeft(gone))
+ 
+   // ------------------------------------------------------------------------------------------------------------------
+   // Delivery (7.3)
+diff --git a/core/src/main/scala/com/anjunar/scalaee/property/internal/ScalarNode.scala b/core/src/main/scala/com/anjunar/scalaee/property/internal/ScalarNode.scala
+index cbfc8ac..4e0f02e 100644
+--- a/core/src/main/scala/com/anjunar/scalaee/property/internal/ScalarNode.scala
++++ b/core/src/main/scala/com/anjunar/scalaee/property/internal/ScalarNode.scala
+@@ -13,6 +13,15 @@ final class ScalarNode(initial: Any, val equality: Equality[Any]) extends Node:
+   var bindingToken: Binding   = null
+   var bidis: Array[BidiBinding] = null
+ 
++  // MODEL (XR-O5): the containment hook of a to-one holder.
++  var containment: Containment[Any] = null
++
++  def contain(h: Containment[Any]): Unit =
++    if h == null then throw NullPointerException("containment")
++    if containment != null then throw PropertyException(s"$describe has a containment hook already (XR-O5)")
++    if bound then throw PropertyException(s"$describe is bound: a bound holder takes no containment hook (XR-O5)")
++    containment = h
++
+   def derivedMode: Boolean = bound
+ 
+   def equalValues(a: Any, b: Any): Boolean = equality.equal(a, b)
+@@ -31,7 +40,7 @@ final class ScalarNode(initial: Any, val equality: Equality[Any]) extends Node:
+   def set(v: Any): Unit =
+     if bound then throw BoundPropertyException(s"$describe is bound; unbind it first (9.1)")
+     if equality.equal(value, v) then return
+-    if records == null && dependentCount == 0 && bidis == null then
++    if records == null && dependentCount == 0 && bidis == null && containment == null then
+       // Unobserved: no context access (6.3, B-P2).
+       value = v
+       version += 1
+@@ -53,6 +62,7 @@ final class ScalarNode(initial: Any, val equality: Equality[Any]) extends Node:
+     if !equality.equal(value, v) then store(v, ctx)
+ 
+   private def store(v: Any, ctx: Context): Unit =
++    val old = value
+     value = v
+     version += 1
+     invalidations += 1
+@@ -66,6 +76,10 @@ final class ScalarNode(initial: Any, val equality: Equality[Any]) extends Node:
+       while i < bs.length do
+         bs(i).propagate(this, v, ctx)
+         i += 1
++    val h = containment
++    if h != null then
++      h.left(old)
++      h.entered(v)
+ 
+   // ------------------------------------------------------------------------------------------------------------------
+   // Unidirectional binding (5.8, 9.1)
+diff --git a/core/src/main/scala/com/anjunar/scalaee/property/internal/SetMapNodes.scala b/core/src/main/scala/com/anjunar/scalaee/property/internal/SetMapNodes.scala
+index 3f70e46..6d0c20c 100644
+--- a/core/src/main/scala/com/anjunar/scalaee/property/internal/SetMapNodes.scala
++++ b/core/src/main/scala/com/anjunar/scalaee/property/internal/SetMapNodes.scala
+@@ -65,12 +65,12 @@ final class SetNode(initial: IterableOnce[Any]) extends CollectionNode:
+     if modCount != mc then concurrentModification()
+     if present then false
+     else
+-      mutation {
++      reported({
+         val entry = prepared(SetEntry(true, element))
+         elements.update(element, element)
+         touched()
+         if entry != null then log(entry)
+-      }
++      }, containment.entered(element))
+       true
+ 
+   def remove(element: Any): Boolean =
+@@ -80,12 +80,12 @@ final class SetNode(initial: IterableOnce[Any]) extends CollectionNode:
+     stored match
+       case None => false
+       case Some(s) =>
+-        mutation {
++        reported({
+           val entry = prepared(SetEntry(false, s))
+           elements.remove(element)
+           touched()
+           if entry != null then log(entry)
+-        }
++        }, containment.left(s))
+         true
+ 
+   /** Adds the elements absent now, the first of equal ones, in the argument's order. */
+@@ -156,7 +156,13 @@ final class SetNode(initial: IterableOnce[Any]) extends CollectionNode:
+       applyPlan(plan)
+ 
+   /** One operation: the plan's entries in order, each stored, then logged; the log is reserved before the first store. */
+-  private def applyPlan(plan: ArrayBuffer[SetEntry]): Unit = mutation(storePlan(plan))
++  private def applyPlan(plan: ArrayBuffer[SetEntry]): Unit = reported(storePlan(plan), reportPlan(plan))
++
++  private def reportPlan(plan: ArrayBuffer[SetEntry]): Unit =
++    var i = 0
++    while i < plan.length do { if !plan(i).added then containment.left(plan(i).element); i += 1 }
++    i = 0
++    while i < plan.length do { if plan(i).added then containment.entered(plan(i).element); i += 1 }
+ 
+   /** The plan's entries in order, each stored, then logged while the set logs; the log is reserved first. */
+   private def storePlan(plan: ArrayBuffer[SetEntry]): Unit =

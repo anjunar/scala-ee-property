@@ -228,6 +228,42 @@ lines.add(line)   // a write to a collection that is not loaded loads it first, 
   again once the collection is loaded. Inside a derived value's body a collection that is already observed cannot be
   filled at all, since the fill is a write there: load it before.
 
+### Containment hooks (1.1)
+
+A holder can tell a hook, inside each of its operations, which elements left it and which entered it (7.10). A
+persistence layer keeps a child's pointer to its owner with it, so that the pointer is right the moment `add` returns,
+also inside a batch or a listener:
+
+```scala
+final class Line(val product: String):
+  val order = Property[Option[Order]](None)          // the owner pointer, kept by the hook
+
+final class Order:
+  val lines = ListProperty[Line]()
+  lines.containment(new Containment[Line]:
+    def left(l: Line): Unit    = if l.order.get.contains(this) then l.order.set(None)
+    def entered(l: Line): Unit = l.order.set(Some(this))
+  )
+
+order.lines.add(line)          // line.order is Some(order) when add returns
+Property.batch {
+  order.lines.remove(line)     // line.order is None at once; listeners run when the batch ends
+}
+```
+
+* `containment(hook)` exists on `ListProperty`, `SetProperty` and `Property` (for a `Property` the hook receives the
+  old and the new value). One hook per holder; a second one, or `null`, is refused. A bound `Property` takes none.
+* The hook runs after the operation stored its elements, before the operation returns and before any listener runs.
+  Its own writes are part of the operation: their listeners run afterwards, and a write and its undoing within one
+  batch reach nobody. Within one operation every `left` comes before every `entered`.
+* `move` and `sortInPlace` report nothing; a `setAll` that reorders reports an element it moves as left and entered.
+  A list reports occurrences: removing one of two equal elements reports `left`, and the hook can ask `contains`. A set
+  replaces nothing: adding an element equal to one present is no change.
+* `fill` and loading report nothing, so a persistence layer sets the pointer itself while it hydrates.
+* A holder with a hook counts as observed: writing it inside a derived value's body is refused, as for any observed
+  holder (section 3). If the hook throws, the operation's change stays and is delivered, and the throwable propagates
+  from the operation.
+
 ## 7. Failures
 
 | Exception | When |

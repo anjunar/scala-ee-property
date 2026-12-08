@@ -1,0 +1,76 @@
+#1 -- add(d)
+#2 hook entered "d"
+#3 list ["a", "b", "c", "d"]
+#4 -- addAll(e, f)
+#5 hook entered "e"
+#6 hook entered "f"
+#7 list ["a", "b", "c", "d", "e", "f"]
+#8 -- addAll() empty
+#9 list ["a", "b", "c", "d", "e", "f"]
+#10 -- insert(0, x)
+#11 hook entered "x"
+#12 list ["x", "a", "b", "c", "d", "e", "f"]
+#13 -- insertAll(1, y z)
+#14 hook entered "y"
+#15 hook entered "z"
+#16 list ["x", "y", "z", "a", "b", "c", "d", "e", "f"]
+#17 -- update(0, X)
+#18 hook left "x"
+#19 hook entered "X"
+#20 list ["X", "y", "z", "a", "b", "c", "d", "e", "f"]
+#21 -- update(0, X) equal: no change
+#22 list ["X", "y", "z", "a", "b", "c", "d", "e", "f"]
+#23 -- removeAt(0)
+#24 hook left "X"
+#25 list ["y", "z", "a", "b", "c", "d", "e", "f"]
+#26 -- removeRange(0, 2)
+#27 hook left "y"
+#28 hook left "z"
+#29 list ["a", "b", "c", "d", "e", "f"]
+#30 -- removeRange(1, 1) empty
+#31 list ["a", "b", "c", "d", "e", "f"]
+#32 -- remove(b)
+#33 hook left "b"
+#34 list ["a", "c", "d", "e", "f"]
+#35 -- remove(q) absent
+#36 list ["a", "c", "d", "e", "f"]
+#37 -- removeIf(> d)
+#38 hook left "e"
+#39 hook left "f"
+#40 list ["a", "c", "d"]
+#41 -- removeIf(== q) nothing
+#42 list ["a", "c", "d"]
+#43 -- move(0, 2)
+#44 list ["c", "d", "a"]
+#45 -- sortInPlace()
+#46 list ["a", "c", "d"]
+#47 -- setAll(d c a): a reordering
+#48 hook left "a"
+#49 hook left "c"
+#50 hook entered "c"
+#51 hook entered "a"
+#52 list ["d", "c", "a"]
+#53 -- setAll(c a b e)
+#54 hook left "d"
+#55 hook entered "b"
+#56 hook entered "e"
+#57 list ["c", "a", "b", "e"]
+#58 -- setAll(c a b e) equal: no change
+#59 list ["c", "a", "b", "e"]
+#60 -- setAll(p a q e r): two hunks
+#61 hook left "c"
+#62 hook left "b"
+#63 hook entered "p"
+#64 hook entered "q"
+#65 hook entered "r"
+#66 list ["p", "a", "q", "e", "r"]
+#67 -- clear()
+#68 hook left "p"
+#69 hook left "a"
+#70 hook left "q"
+#71 hook left "e"
+#72 hook left "r"
+#73 list []
+#74 -- clear() empty
+#75 list []
+#76 ok context empty at the end = true

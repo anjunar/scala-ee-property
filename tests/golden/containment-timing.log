@@ -1,0 +1,36 @@
+#1 -- nothing observed
+#2 hook entered a
+#3 after add: a:P
+#4 -- the list and the owner observed
+#5 hook entered a
+#6 lines [Inserted(0, [a])], a:P
+#7 a.owner (None, Some("P")), lines size 1
+#8 add returned
+#9 -- inside Property.batch: the hook runs at once, listeners at the end; add and remove coalesce
+#10 hook entered a
+#11 in the batch after add(a): a:P, inPropagation true
+#12 hook entered b
+#13 hook left a
+#14 in the batch after add(b), remove(a): a:- b:P
+#15 lines [Inserted(0, [a]), Inserted(1, [b]), Removed(0, [a])]
+#16 b.owner (None, Some("P"))
+#17 after the batch: a:- b:P
+#18 -- inside another property's listener: the hook at once, the owner's listener later in the drain
+#19 hook entered a
+#20 in trigger's listener after add: a:P
+#21 a.owner (None, Some("P"))
+#22 -- a reordering setAll: left and entered, the owner's listeners see no change
+#23 hook entered a
+#24 hook entered b
+#25 hook entered c
+#26 hook left c
+#27 hook entered c
+#28 after setAll: a:P b:P c:P
+#29 -- a hot derived value over the list and the owners: one consistent recomputation (8.4)
+#30 hook entered a
+#31 hook entered b
+#32 view ("", "a:P,b:P")
+#33 -- the hook reads a cold derived value over the list: it sees the new content
+#34 count before 0
+#35 hook entered a: count 1, size 1
+#36 ok context empty at the end = true

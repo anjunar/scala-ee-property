@@ -190,10 +190,22 @@ abstract class CollectionNode extends Node:
     * every throwable, also one from marking (a stack overflow on a deep chain), reaches `failedInBatch` and a fatal one
     * resets the context; a commit that was entered is not repeated.
     */
-  protected inline def mutation(inline apply: Unit): Unit =
+  protected inline def mutation(inline apply: Unit): Unit = operation(apply, (), false)
+
+  /** An operation that reports to the containment hook (7.10): `report` calls it with what `apply` changed, after the
+    * commit, so that the hook reads the new content and version; only if there is a hook and `apply` changed
+    * something. `fill` uses `mutation`: it reports nothing, and a hook does not make it observed (7.9).
+    */
+  protected inline def reported(inline apply: Unit, inline report: Unit): Unit = operation(apply, report, true)
+
+  /** `mutation` and `reported`. A holder with a hook enters the context for a reported operation as an observed one
+    * does (5.5 step 3), so that the hook's writes join the operation's implicit batch and the write check of 5.4
+    * applies (7.10).
+    */
+  protected inline def operation(inline apply: Unit, inline report: Unit, inline hooked: Boolean): Unit =
     var ctx: Context = null
     var outermost    = false
-    if records != null || dependentCount > 0 then
+    if records != null || dependentCount > 0 || (hooked && hook != null) then
       ctx = Context.current
       ctx.checkWritable(this)
       outermost = ctx.enterBatch()
@@ -204,6 +216,7 @@ abstract class CollectionNode extends Node:
       if modCount != before then
         committed = true
         commit(ctx)
+        if hooked && hook != null then report
     catch
       case t: Throwable =>
         var thrown = t
@@ -218,6 +231,31 @@ abstract class CollectionNode extends Node:
               else if !(u eq t) then t.addSuppressed(u)
         if ctx == null then throw thrown else ctx.failedInBatch(outermost, thrown)
     if ctx != null then ctx.exitBatch(outermost)
+
+  // ------------------------------------------------------------------------------------------------------------------
+  // The containment hook (7.10, 1.1)
+
+  /** The hook, or null; set once. */
+  var hook: Containment[Any] = null
+
+  final def containment(h: Containment[Any]): Unit =
+    if h == null then throw NullPointerException("hook")
+    if hook != null then throw PropertyException(s"$describe has a containment hook already (7.10)")
+    hook = h
+
+  final def reportLeft(es: collection.IndexedSeq[Any]): Unit =
+    val h = hook
+    var i = 0
+    while i < es.length do
+      h.left(es(i))
+      i += 1
+
+  final def reportEntered(es: collection.IndexedSeq[Any]): Unit =
+    val h = hook
+    var i = 0
+    while i < es.length do
+      h.entered(es(i))
+      i += 1
 
   /** 5.5 steps 4 to 6 for one operation: version and invalidation count, queueing, marking. */
   final def commit(ctx: Context): Unit =

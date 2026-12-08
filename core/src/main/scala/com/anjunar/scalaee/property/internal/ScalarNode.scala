@@ -13,6 +13,15 @@ final class ScalarNode(initial: Any, val equality: Equality[Any]) extends Node:
   var bindingToken: Binding   = null
   var bidis: Array[BidiBinding] = null
 
+  /** The containment hook (7.10, 1.1), or null; set once, never on a bound property. */
+  var hook: Containment[Any] = null
+
+  def containment(h: Containment[Any]): Unit =
+    if h == null then throw NullPointerException("hook")
+    if hook != null then throw PropertyException(s"$describe has a containment hook already (7.10)")
+    if bound then throw PropertyException(s"$describe is bound: a bound property takes no containment hook (7.10)")
+    hook = h
+
   def derivedMode: Boolean = bound
 
   def equalValues(a: Any, b: Any): Boolean = equality.equal(a, b)
@@ -31,7 +40,7 @@ final class ScalarNode(initial: Any, val equality: Equality[Any]) extends Node:
   def set(v: Any): Unit =
     if bound then throw BoundPropertyException(s"$describe is bound; unbind it first (9.1)")
     if equality.equal(value, v) then return
-    if records == null && dependentCount == 0 && bidis == null then
+    if records == null && dependentCount == 0 && bidis == null && hook == null then
       // Unobserved: no context access (6.3, B-P2).
       value = v
       version += 1
@@ -53,6 +62,7 @@ final class ScalarNode(initial: Any, val equality: Equality[Any]) extends Node:
     if !equality.equal(value, v) then store(v, ctx)
 
   private def store(v: Any, ctx: Context): Unit =
+    val old = value
     value = v
     version += 1
     invalidations += 1
@@ -66,6 +76,11 @@ final class ScalarNode(initial: Any, val equality: Equality[Any]) extends Node:
       while i < bs.length do
         bs(i).propagate(this, v, ctx)
         i += 1
+    // 5.5 step 7a: the containment hook, after the store, the marking and the partners, before any listener (7.10).
+    val h = hook
+    if h != null then
+      h.left(old)
+      h.entered(v)
 
   // ------------------------------------------------------------------------------------------------------------------
   // Unidirectional binding (5.8, 9.1)
@@ -74,6 +89,7 @@ final class ScalarNode(initial: Any, val equality: Equality[Any]) extends Node:
     if bound then throw PropertyException(s"$describe is already bound; unbind it first (9.1)")
     if bidis != null then
       throw PropertyException(s"$describe takes part in a bidirectional binding and cannot be bound (9.2)")
+    if hook != null then throw PropertyException(s"$describe has a containment hook and cannot be bound (7.10)")
     if src eq this then throw PropertyException(s"$describe cannot be bound to itself (9.1)")
     var s = src
     while s.isInstanceOf[ScalarNode] && s.asInstanceOf[ScalarNode].bound do

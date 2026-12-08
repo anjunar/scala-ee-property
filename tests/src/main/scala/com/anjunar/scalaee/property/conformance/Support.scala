@@ -167,4 +167,5 @@ object Main:
     ComputedScenarios.register()
     CollectionScenarios.register()
     LoadingScenarios.register()
+    ContainmentScenarios.register()
     Scenarios.run()

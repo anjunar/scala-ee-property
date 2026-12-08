@@ -1,0 +1,8 @@
+#1 entered a
+#2 entered a
+#3 entered b
+#4 left a, still contained true
+#5 left a, still contained false
+#6 entered b
+#7 list ["b", "b"]
+#8 ok context empty at the end = true

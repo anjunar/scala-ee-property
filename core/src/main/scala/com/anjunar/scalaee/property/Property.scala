@@ -33,6 +33,13 @@ final class Property[T] private (private[property] val node: ScalarNode) extends
   def bindBidirectional[U](other: Property[U], to: T => U, from: U => T): Subscription =
     node.bindBidirectional(other.node, to.asInstanceOf[Any => Any], from.asInstanceOf[Any => Any])
 
+  /** Sets this property's containment hook (7.10, 1.1): from now on every effective write, also one through a
+    * bidirectional binding, calls `left(old)` and then `entered(new)` inside the write, after the value is stored and
+    * before any listener runs. One for the property's life: a second is a `PropertyException`, `null` a
+    * `NullPointerException`; a bound property takes none, and a property with one cannot be bound (9.1).
+    */
+  def containment(hook: Containment[T]): Unit = node.containment(hook.asInstanceOf[Containment[Any]])
+
   override def toString: String = node.describe
 
 object Property:
