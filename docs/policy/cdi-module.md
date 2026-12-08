@@ -1,7 +1,7 @@
 # A CDI module for the policy (A-P3, Q-PP9)
 
 Status: built for 1.1 on `master`, 2026-12-08 (section 6, E-PP12): sections 2 and 3, Property's part. Section 4's
-requests, XR-PP-C1 and XR-PP-C2, are with the JSON mapper and JAX-RS. The request: A-P3 of the Anjunar stack plan (`IdeaProjects/ANJUNAR-STACK-PLAN.md`,
+requests: XR-PP-C1 is built by the JSON mapper, XR-PP-C2 by the mapper and not yet by JAX-RS (section 4, "State"). The request: A-P3 of the Anjunar stack plan (`IdeaProjects/ANJUNAR-STACK-PLAN.md`,
 approved by the owner on 2026-12-08): "A CDI module for the policy (Q-PP9): the request-scoped caller, the producers,
 `prepare` before a mapper call; the stack would otherwise write it in every application". Q-PP9 was decided for the
 first build as "not yet, three producer methods are enough" (ARCHITECTURE 11.4, 17); the audit of the stack
@@ -91,6 +91,15 @@ Property, and the release order would need a cycle. So:
   be written once for every application. The alternative without the mapper's SPI change, `MapperCall` with the root
   and a `CallPreparation` in a module that depends on JAX-RS and the bridge, puts the policy into JAX-RS's
   dependencies.
+
+**State on 2026-12-08, 20:50** (from the siblings' logs, read only). XR-PP-C1: built by the JSON mapper in `9cfce6a`
+(its draft 0.31, 1.1.0-SNAPSHOT published locally), the module `scala-ee-json-mapper-policy-cdi`: `PolicyAccessExtension`
+adds a request-scoped `AccessControl` bean, `PolicyAccess(session, mapper)` on the application's `PolicySession` bean and
+the mapper bean, and runs `PolicyAccess.check` with the one `Policy` bean when the deployment is validated; it does not
+depend on this module, which gives it the session and the session's proxy shape. XR-PP-C2: the mapper's part is built in
+`17b2fe1` (its draft 0.30): `AccessControl.prepare(root, reach, call)`, `prepareAsync` and `preparesAsync`, called by the
+mapper before a call, and `PolicyAccess` implements them. JAX-RS's part, `JsonMapperFeature` awaiting `prepareAsync`
+before it calls the mapper, is not built (JAX-RS `master` at `e928e15`).
 
 ## 5. Not decided here
 
