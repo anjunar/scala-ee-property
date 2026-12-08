@@ -130,9 +130,10 @@ jobs:
 
       # The Property Policy (docs/policy/ARCHITECTURE.md, phases PP1 to PP3; released with 1.0.0, with its test kit):
       # its suites on the JVM and Node.js, its forbidden APIs (policy 3), and its conformance program on HotSpot, Node.js
-      # and as a native image against the golden files (policy 18). Added with the Anjunar stack plan's A-P4.
+      # and as a native image against the golden files (policy 18). Added with the Anjunar stack plan's A-P4. Since 1.1 also
+      # the suites of its CDI module (A-P3, docs/policy/cdi-module.md), on Scala EE CDI 1.0.0 from Maven Central.
       - name: Policy tests (JVM, Node.js)
-        run: sbt --server -batch scalaEePropertyPolicyTests/testFull scalaEePropertyPolicyTestsJS/testFull
+        run: sbt --server -batch scalaEePropertyPolicyTests/testFull scalaEePropertyPolicyTestsJS/testFull scalaEePropertyPolicyCdiTests/testFull scalaEePropertyPolicyCdiTestsJS/testFull
 
       - name: Policy forbidden APIs and conformance (policy 3, 18)
         run: sbt --server -batch policyForbiddenApiCheck policyCheck

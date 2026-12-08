@@ -13,6 +13,10 @@ Additions only; `apiCheck` compares 1.1 with 1.0.0.
   batch and counts as observed for the write check inside a derived value's body. A holder without a hook behaves as
   in 1.0; its unobserved effective `set` reads one field more, 0.65 ns on the reference machine (4.42 ns, within
   B-P2's 5 ns; the other budgets unchanged, E-P81).
+- **A CDI module for the policy**, `scala-ee-property-policy-cdi` (JVM and Scala.js; policy 11.4, Q-PP9,
+  `docs/policy/cdi-module.md`): `PolicyCaller`, the request's caller as a request-scoped bean that the authentication
+  sets once, `PolicyFacts` beans that give a session its fact loaders, and the request's `PolicySession` from the
+  application's one `Policy` bean, on Scala EE CDI 1.0.0. The policy itself is unchanged.
 
 ## 1.0.0 (2026-12-08)
 

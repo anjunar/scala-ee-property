@@ -1,0 +1,100 @@
+E-PP12: the policy's CDI module, scala-ee-property-policy-cdi (policy 11.4, Q-PP9; docs/policy/cdi-module.md).
+2026-12-08. The Anjunar stack plan's A-P3 (IdeaProjects/ANJUNAR-STACK-PLAN.md, approved by the owner on 2026-12-08): "A
+CDI module for the policy (Q-PP9): the request-scoped caller, the producers, `prepare` before a mapper call; the stack
+would otherwise write it in every application". Property's part is built here; the mapper's access control bean and
+`prepare` are requests to the JSON mapper and JAX-RS (cdi-module.md 4, XR-PP-C1 and XR-PP-C2).
+
+Setup: Windows 11, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt 2.1.2, Scala.js 1.23.0, Node.js 26.4.0; Scala EE
+Reflection 1.0.1 and Scala EE CDI 1.0.0 (scala-ee-cdi-api, -runtime, -testkit) as released on Maven Central. Git Bash,
+repository root, master after fb86937 with the module's files.
+
+Commands:
+
+  sbt --server -batch "policyForbiddenApiCheck; scalaEePropertyPolicyCdiTests/testFull; scalaEePropertyPolicyCdiTestsJS/testFull"
+  sbt --server -batch shutdown
+  SCALA_EE_SCALA_VERSION=3.10.1 sbt --server -batch "policyForbiddenApiCheck; scalaEePropertyPolicyCdiTests/testFull; scalaEePropertyPolicyCdiTestsJS/testFull"
+  sbt --server -batch shutdown
+
+1. Reflection's generator on the module (Scala 3.9.0, JVM row):
+
+  reflectionGenerate[com_anjunar_scala_ee_property_policy_cdi]: classes=4 written=9 ... warnings=0 infos=0
+  encoded-bytes=5079
+
+   Four classes described (PolicyCaller, PolicyFacts, RequestPolicyCaller, PolicyBeans), the client proxies of
+   PolicyCaller and PolicySession among the generated files (reflectionProxyShapes).
+
+2. The forbidden-API scan of the module (target/policy/forbidden-api-scan-policy-cdi.txt, both Scala versions):
+
+  Forbidden-API scan (docs/ARCHITECTURE.md 22.4, 15.2, 3.1) of the policy's CDI module's class files (JVM row)
+  exempt for these class files: com/anjunar/scalaee/cdi/, com/anjunar/scalaee/reflection/
+  forbidden in addition: com/anjunar/scalaee/reflection/spi/, com/anjunar/scalaee/reflection/internal/,
+    com/anjunar/scalaee/reflection/intercept/, com/anjunar/scalaee/property/internal/, com/anjunar/scalaee/cdi/runtime/,
+    jakarta/, javax/, com/anjunar/scalaee/json/, com/anjunar/scalaee/orm/, com/anjunar/scalaee/validation/,
+    com/anjunar/scalaee/servlet/
+  directory: classes; 5 class files, 71 references checked, 4 invokedynamic constants
+  packages referenced outside the core: com/anjunar/scalaee/cdi/inject, java/io, java/lang, java/lang/invoke, scala,
+    scala/runtime, scala/runtime/function
+  result: PASS (0 violations)
+
+   The policy's and the test kit's scans in the same task: PASS (0 violations) each, unchanged.
+
+   The first run of the scan failed with three violations, "PolicyBeans -> com/anjunar/scalaee/cdi/inject/Instance: the
+   core depends on no Scala EE module": the core's list forbids com/anjunar/scalaee/cdi/, which this module names by
+   design; the module's scan exempts it and forbids CDI's runtime instead.
+
+3. PolicyCdiSuite, Scala 3.9.0:
+
+  JVM:
+  com.anjunar.scalaee.property.policy.cdi.tests.PolicyCdiSuite:
+    + each request has its caller and its session; the facts come from the PolicyFacts bean 0.341s
+    + the session's proxy is the trait's; the caller is set once and not outside a request 0.008s
+    + a session used before the caller is set fails, naming the cause 0.006s
+    + a caller the policy does not take fails at the session, with its class named (the JVM; Scala.js: undefined) 0.006s
+    + without a PolicyFacts bean the session has no loader: prepare fails for a managed property of another's object 0.006s
+    + no Policy bean, or two, is a deployment problem of the session's producer 0.013s
+
+  Node.js:
+    + each request has its caller and its session; the facts come from the PolicyFacts bean 0.044s
+    + the session's proxy is the trait's; the caller is set once and not outside a request 0.003s
+    + a session used before the caller is set fails, naming the cause 0.003s
+  ==> s a caller the policy does not take fails at the session, with its class named (the JVM; Scala.js: undefined) skipped
+    + without a PolicyFacts bean the session has no loader: prepare fails for a managed property of another's object 0.002s
+    + no Policy bean, or two, is a deployment problem of the session's producer 0.003s
+
+4. The same on Scala 3.10.1:
+
+  The three scans: result: PASS (0 violations) each; the module's report as in 2.
+  reflectionGenerate[com_anjunar_scala_ee_property_policy_cdi]: classes=4 written=9 ... warnings=0 infos=0
+  encoded-bytes=5079
+
+  JVM: the six tests as in 3, each "+".
+  Node.js: the five as in 3, each "+", the cast test skipped.
+  passed: total 1, failed 0, errors 0, passed 1 (each row)
+
+  The compiler's 40 warnings of this run are all E235 in core/ (3.10.1's, the subject of spikes/e235-inline-catch);
+  none names the CDI module or its tests.
+
+5. What the tests pin, with the texts the runs printed while the assertions were written (a debug run, since removed):
+
+  * Three requests on one container, the kit's policy (KitPolicy) and a member owned by ann. The owner sees
+    "id r, nickName rw, birthDate r, email rw, profile r" and the loader is not called; bob sees
+    "id r, nickName r, profile r" after one loader call with exactly {SharingKey(ann, nickName), SharingKey(ann,
+    birthDate)}, and a second prepare in the same request calls it no more; an administrator without a member sees
+    "id r, nickName r, email r, profile r" after a new call: one session per request.
+  * The injected PolicyCaller is not a RequestPolicyCaller (the trait's client proxy); outside a request it throws
+    ContextNotActiveException; a second set throws "the caller of this request is set already", set(null)
+    IllegalArgumentException.
+  * Without a caller: "[scala-ee-property-policy-cdi] no caller is set for this request: the authentication sets
+    PolicyCaller before the policy's session is used", in the cause chain of the session's first use.
+  * A String as the caller (JVM): "the policy does not take the caller of this request, a java.lang.String". On Node.js
+    the first run failed this test with "org.scalajs.linker.runtime.UndefinedBehaviorError:
+    java.lang.ClassCastException: string cannot be cast to ...KitCaller": a failed cast is undefined behaviour under
+    Scala.js's default semantics, an error not to be caught, so the session cannot name it there. The test is skipped on
+    Scala.js (assume on java.vm.name) and PolicyCaller's documentation says so.
+  * Without a PolicyFacts bean: "java.lang.IllegalStateException: [scala-ee-property-policy] the session has no loader
+    for the fact sharing, which 2 open questions ask; give it one with using (7.1)", at prepare.
+  * No Policy bean: "C201 error com.anjunar.scalaee.property.policy.cdi.PolicyBeans.session(policy): unsatisfied
+    dependency: no bean has the type Policy[?, ?] and the qualifiers @Default". Two: "C202 error
+    com.anjunar.scalaee.property.policy.cdi.PolicyBeans.session(policy): ambiguous dependency: Policy[?, ?] @Default
+    resolves to producer property ...KitPolicyBean.produce, producer property ...SecondPolicyBean.produce; add a
+    qualifier, or select one with @Alternative @Priority".

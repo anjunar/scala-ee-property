@@ -343,6 +343,52 @@ lazy val policyTestsMatrix = projectMatrix
     settings = jsSettings ++ Seq(scalaJSUseMainModuleInitializer := true)
   )
 
+// 1.1, the Anjunar stack plan's A-P3 (Q-PP9; docs/policy/cdi-module.md): the policy's beans for Scala EE CDI, the
+// request's caller and its session from the application's one Policy bean. Scala EE CDI 1.0.0 from Maven Central (its
+// api only; the tests on its runtime and test kit); CDI does not depend on Property, so the release order has no cycle.
+// The client proxies of PolicyCaller and PolicySession are generated here, as the mapper's CDI module does for its SPI.
+// New in 1.1: no release to compare with yet, so no apiBaselineSettings.
+lazy val cdiV = "1.0.0"
+
+lazy val policyCdiMatrix = projectMatrix
+  .in(file("policy-cdi"))
+  .withId("scalaEePropertyPolicyCdi")
+  .dependsOn(policyMatrix)
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .settings(
+    name            := "scala-ee-property-policy-cdi",
+    reflectionScope := ReflectionScope.Annotated,
+    libraryDependencies ++= Seq(
+      "com.anjunar" %% "scala-ee-reflection-api" % reflectionV,
+      "com.anjunar" %% "scala-ee-cdi-api"        % cdiV
+    ),
+    reflectionProxyShapes ++= Seq(
+      Seq("com.anjunar.scalaee.property.policy.cdi.PolicyCaller"),
+      Seq("com.anjunar.scalaee.property.policy.PolicySession")
+    )
+  )
+  .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmSettings)
+  .jsPlatform(scalaVersions = Seq(scalaV), settings = jsSettings)
+
+// The CDI module's suites (A-P3): deployments in CDI's test kit with the conformance kit's policy; every class of the
+// fixtures described, as CDI's own suites are. Not published.
+lazy val policyCdiTestsMatrix = projectMatrix
+  .in(file("policy-cdi-tests"))
+  .withId("scalaEePropertyPolicyCdiTests")
+  .dependsOn(policyCdiMatrix, policyTestkitMatrix)
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .settings(
+    name              := "scala-ee-property-policy-cdi-tests",
+    publish / skip    := true,
+    reflectionExclude := Seq("com.anjunar.scalaee.property.policy.cdi.tests.*Suite"),
+    libraryDependencies ++= Seq(
+      "com.anjunar" %% "scala-ee-cdi-runtime" % cdiV,
+      "com.anjunar" %% "scala-ee-cdi-testkit" % cdiV
+    )
+  )
+  .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmSettings)
+  .jsPlatform(scalaVersions = Seq(scalaV), settings = jsSettings)
+
 // The JavaFX bridge (section 24, phase 7; ADR-P14, Q-P63 to Q-P66): the core's observables presented as JavaFX's types.
 // A JVM row only: JavaFX runs neither on Scala.js nor on Scala Native; the native image is checked by javafxCheck
 // (Q-P64). javafx-base is Provided: the application brings JavaFX's version and its platform classifier (24.2). The
@@ -428,6 +474,10 @@ lazy val policyTests: ProjectReference       = LocalProject("scalaEePropertyPoli
 lazy val policyTestsJS: ProjectReference     = LocalProject("scalaEePropertyPolicyTestsJS")
 lazy val policyTestkit: ProjectReference     = LocalProject("scalaEePropertyPolicyTestkit")
 lazy val policyTestkitJS: ProjectReference   = LocalProject("scalaEePropertyPolicyTestkitJS")
+lazy val policyCdi: ProjectReference         = LocalProject("scalaEePropertyPolicyCdi")
+lazy val policyCdiJS: ProjectReference       = LocalProject("scalaEePropertyPolicyCdiJS")
+lazy val policyCdiTests: ProjectReference    = LocalProject("scalaEePropertyPolicyCdiTests")
+lazy val policyCdiTestsJS: ProjectReference  = LocalProject("scalaEePropertyPolicyCdiTestsJS")
 
 // JMH on HotSpot (17.4): `benchmarks/Jmh/run -prof gc` (commands: docs/phase1/report.md). Not aggregated.
 lazy val benchmarks = project
@@ -476,14 +526,16 @@ lazy val publishedProjects = Seq(
   "scalaEePropertyResolution", "scalaEePropertyResolutionJS", "scalaEePropertyJavaFx",
   // The Property Policy and its conformance kit (docs/policy/ARCHITECTURE.md, Q-PP6), with 1.0.0: the mapper's bridge
   // scala-ee-json-mapper-policy 1.0.0 depends on the policy.
-  "scalaEePropertyPolicy", "scalaEePropertyPolicyJS", "scalaEePropertyPolicyTestkit", "scalaEePropertyPolicyTestkitJS"
+  "scalaEePropertyPolicy", "scalaEePropertyPolicyJS", "scalaEePropertyPolicyTestkit", "scalaEePropertyPolicyTestkitJS",
+  // 1.1 (A-P3): the policy's beans for Scala EE CDI.
+  "scalaEePropertyPolicyCdi", "scalaEePropertyPolicyCdiJS"
 )
 
 lazy val root = project
   .in(file("."))
   .aggregate(core, coreJS, coreNative, tests, testsJS, path, pathJS, pathNative, resolution, resolutionJS, resolutionNative,
     resolutionTests, resolutionTestsJS, pilots, pilotsJS, javafx, javafxTests, policy, policyJS, policyTestkit, policyTestkitJS, policyTests,
-    policyTestsJS)
+    policyTestsJS, policyCdi, policyCdiJS, policyCdiTests, policyCdiTestsJS)
   .settings(
     name           := "scala-ee-property-root",
     publish / skip := true,
@@ -601,6 +653,22 @@ lazy val root = project
       ForbiddenApiScan.run((policyTestkit / Compile / classDirectory).value, out / "forbidden-api-scan-policy-testkit.txt",
         streams.value.log, subject = "the policy test kit's class files (JVM row)",
         exempt = Set("com/anjunar/scalaee/reflection/"), extra = extra)
+      // 1.1 (A-P3): the CDI module, which may name CDI's api and nothing else above the policy
+      val _ = (policyCdi / Compile / compile).value
+      val cdiExtra =
+        Seq("spi", "internal", "intercept").map(p =>
+          s"com/anjunar/scalaee/reflection/$p/" -> "Reflection's SPI or internals: the CDI module uses Reflection's api only (3)") ++
+          Seq(
+            "com/anjunar/scalaee/property/internal/" -> "the core's internal package: the CDI module uses the core's public API only (3)",
+            "com/anjunar/scalaee/cdi/runtime/"       -> "CDI's runtime: the CDI module uses CDI's api only",
+            "jakarta/"                               -> "Jakarta: the CDI module uses Scala EE CDI",
+            "javax/"                                 -> "javax: the CDI module uses Scala EE CDI"
+          ) ++
+          Seq("json", "orm", "validation", "servlet").map(p =>
+            s"com/anjunar/scalaee/$p/" -> "a framework above the policy: nothing points back down (3, Q-PP1)")
+      ForbiddenApiScan.run((policyCdi / Compile / classDirectory).value, out / "forbidden-api-scan-policy-cdi.txt",
+        streams.value.log, subject = "the policy's CDI module's class files (JVM row)",
+        exempt = Set("com/anjunar/scalaee/reflection/", "com/anjunar/scalaee/cdi/"), extra = cdiExtra)
       ()
     },
     // Phases PP1 to PP3 (docs/policy/ARCHITECTURE.md 18): the policy's conformance program on the JVM, Node.js (fastLinkJS,
