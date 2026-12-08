@@ -128,9 +128,9 @@ jobs:
       - name: JavaFX bridge conformance on the JVM and a native image (phase 7)
         run: sbt --server -batch javafxCheck
 
-      # The Property Policy (docs/policy/ARCHITECTURE.md, phases PP1 to PP3; not published yet, Q-PP1): its suites on the
-      # JVM and Node.js, its forbidden APIs (policy 3), and its conformance program on HotSpot, Node.js and as a native
-      # image against the golden files (policy 18). Added with the Anjunar stack plan's A-P4.
+      # The Property Policy (docs/policy/ARCHITECTURE.md, phases PP1 to PP3; released with 1.0.0, with its test kit):
+      # its suites on the JVM and Node.js, its forbidden APIs (policy 3), and its conformance program on HotSpot, Node.js
+      # and as a native image against the golden files (policy 18). Added with the Anjunar stack plan's A-P4.
       - name: Policy tests (JVM, Node.js)
         run: sbt --server -batch scalaEePropertyPolicyTests/testFull scalaEePropertyPolicyTestsJS/testFull
 
@@ -139,8 +139,9 @@ jobs:
 
       # SCALA_EE_API_BASELINE names the published release to compare with: 1.0.0, on Maven Central since 2026-12-08,
       # which puts the API freeze in force. It serves the core, the path artifact and the engine, which ship together
-      # (Q-P60), and the JavaFX bridge (Q-P66). The release is compared on the 3.9.0 rows only, the Scala version it
-      # is built with; the 3.10.1 rows run the self-test and the comparison with itself (phase 5 review, F4).
+      # (Q-P60), the JavaFX bridge (Q-P66), and the policy and its test kit. The release is compared on the 3.9.0 rows
+      # only, the Scala version it is built with; the 3.10.1 rows run the self-test and the comparison with itself (phase
+      # 5 review, F4).
       - name: API check, MiMa and TASTy-MiMa (phase 5)
         env:
           SCALA_EE_API_BASELINE: '1.0.0'
