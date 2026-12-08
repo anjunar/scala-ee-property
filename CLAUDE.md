@@ -302,13 +302,14 @@ stays as it is and adopts `PropertyPath` in 1.1, as an addition without a break.
 owner's (phase 6 report, section 12).
 Independently: the owner's part of phase 5 is done up to the release: the repository `anjunar/scala-ee-property`
 exists and its first CI run was green (2026-12-05); the build depends on Reflection `1.0.0` (Q-P59) and carries the
-release metadata (draft 0.18, `docs/release.md`). What remains is the owner's: the release commit and tag, the
-publication of 1.0 of the core, the path artifact and the engine together with the rest of the family (Q-P60), then
-`SCALA_EE_API_BASELINE` in the workflow, which puts the API freeze in force for all three. Nothing is published and nothing is pushed
-without the owner. The owner may revisit any delegated decision (Q-P39 to Q-P53, Q-P55, Q-P58, Q-P61 and Q-P62,
+release metadata (draft 0.18, `docs/release.md`). 1.0.0 is released and on Maven Central
+(2026-12-08, with the family's first wave); the workflow takes Reflection 1.0.1 from there, compares the API with
+1.0.0 (`SCALA_EE_API_BASELINE`, the API freeze in force) and, on `master`, runs the policy's suites and checks (A-P4).
+Nothing is published and nothing is pushed without the owner. The owner may revisit any delegated decision (Q-P39 to Q-P53, Q-P55, Q-P58, Q-P61 and Q-P62,
 section 19.4).
 The request of Q-P2 / RR-P4 to rename Reflection's member descriptor `Property` remains with Reflection's owner
 session. Reflection 1.0.0-SNAPSHOT, the code of its tag v1.0.0 (commit 67db965 with the snapshot version), was verified in
 E-P67; since draft 0.18 the build consumed the release 1.0.0 and CI built Reflection from its release commit `12364f9`.
 Since 2026-12-08 (the owner's decision: the family moves to Reflection 1.0.1 at once) the build consumes
-1.0.1-SNAPSHOT and CI builds Reflection from `510ca35`; the release commit drops `-SNAPSHOT` (`docs/release.md`).
+1.0.1-SNAPSHOT and CI built Reflection from `510ca35`; since the release of 1.0.0 it consumes Reflection 1.0.1 from
+Maven Central.

@@ -5,8 +5,8 @@ For the owner: the steps that publish a release to Maven Central. They follow Sc
 by itself, and nothing here runs without the owner's credentials and key. No session signs, uploads, tags or pushes.
 
 The owner's plan (2026-12-05): the Scala EE family is published to Maven Central **together, once every member is at
-1.0**. Until then Reflection comes from the local Ivy repository, and CI builds it from the commit `REFLECTION_REF`
-names.
+1.0**. The first wave, Reflection 1.0.1 and this project's 1.0.0 among it, is on Maven Central since 2026-12-08; CI
+takes Reflection from there and compares the API with 1.0.0 (`SCALA_EE_API_BASELINE` in the workflow).
 
 ## 1. What the build has
 
@@ -46,7 +46,8 @@ Portal, the Portal user token (`SONATYPE_CENTRAL_USERNAME` and `SONATYPE_CENTRAL
 1. `version.sbt`: `ThisBuild / version := "1.0.0"`; `CHANGELOG.md`'s heading `1.0.0` with the date.
 2. Commit as "Release 1.0.0" and tag that commit `v1.0.0` (annotated).
 3. The next commit sets `version.sbt` to the next snapshot (`1.0.1-SNAPSHOT` or `1.1.0-SNAPSHOT`) and
-   `SCALA_EE_API_BASELINE` in the workflow to `1.0.0`, which puts the API freeze in force for all four artifacts.
+   `SCALA_EE_API_BASELINE` in the workflow to `1.0.0`, which puts the API freeze in force for all four artifacts. Done
+   for 1.0.0 on 2026-12-08, after its publication (`master` and `1.0.x`).
 
 **Publishing** (the owner), from PowerShell and a clean checkout of the tag:
 
