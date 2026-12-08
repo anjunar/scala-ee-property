@@ -19,12 +19,23 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
   val elements: ArrayBuffer[Any] = ArrayBuffer.from(initial)
   private var view: ListView     = null
 
-  def describe: String = s"ListProperty(size ${elements.length})"
+  def describe: String = s"ListProperty($sizeText)"
+
+  protected def stored: Int = elements.length
+
+  /** `fill` (7.9): the elements as given, without a step, a change or a log entry; afterwards the list is loaded. */
+  def fill(source: IterableOnce[Any]): Unit =
+    checkFillable()
+    val es = Vector.from(source)
+    elements.clear()
+    elements ++= es
+    filled()
 
   // ------------------------------------------------------------------------------------------------------------------
   // Reading (7.1, 7.2)
 
   def indexOf(element: Any): Int =
+    ensureLoaded()
     val mc = modCount
     var i  = 0
     while i < elements.length do
@@ -34,9 +45,13 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
       i += 1
     -1
 
-  def iterator: Iterator[Any] = FailFastIterator(this, elements.iterator)
+  def iterator: Iterator[Any] =
+    ensureLoaded()
+    FailFastIterator(this, elements.iterator)
 
-  def snapshot: Vector[Any] = Vector.from(elements)
+  def snapshot: Vector[Any] =
+    ensureLoaded()
+    Vector.from(elements)
 
   def asSeq: collection.IndexedSeq[Any] =
     if view == null then view = ListView(this)
@@ -413,10 +428,10 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
   * do the traversals that use it; traversals by index (`map`, folds, views) read the list at each index (7.2).
   */
 final class ListView(node: ListNode) extends collection.AbstractSeq[Any] with collection.IndexedSeq[Any]:
-  def length: Int                       = node.elements.length
-  def apply(i: Int): Any                = node.elements(i)
+  def length: Int                       = { node.ensureLoaded(); node.elements.length }
+  def apply(i: Int): Any                = { node.ensureLoaded(); node.elements(i) }
   override def iterator: Iterator[Any]  = node.iterator
-  override def knownSize: Int           = node.elements.length
+  override def knownSize: Int           = if node.isLoaded then node.elements.length else -1
   override protected def className: String = "ListProperty.asSeq"
 
 object ListNode:

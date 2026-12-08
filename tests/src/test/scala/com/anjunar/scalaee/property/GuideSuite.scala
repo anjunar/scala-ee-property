@@ -240,6 +240,33 @@ class GuideSuite extends munit.FunSuite:
     assertEquals((tracked.get, stale.get), (2, 1))
   }
 
+  test("6. collections that load on access: the first access loads, fill notifies nobody, the write follows") {
+    val database = Map(7 -> Seq("pen", "ink"))
+    var loads    = 0
+    val lines    = ListProperty[String]()
+    lines.unload { () =>
+      loads += 1
+      lines.fill(database(7))
+    }
+    val steps = ArrayBuffer.empty[ListStep[String]]
+    lines.onChange(steps ++= _.steps)
+    assertEquals((lines.isLoaded, lines.toString, loads), (false, "ListProperty(not loaded)", 0))
+    assertEquals(lines.size, 2)
+    assertEquals((lines.isLoaded, loads), (true, 1))
+    lines.add("paper")
+    assertEquals(steps.toList, List(ListStep.Inserted(2, Vector("paper"))))
+    assertEquals(loads, 1)
+
+    val refusing = ListProperty[String]()
+    refusing.unload { () =>
+      if Property.inPropagation then throw IllegalStateException("load before the batch")
+      refusing.fill(Seq("a"))
+    }
+    intercept[IllegalStateException](Property.batch(refusing.size))
+    assertEquals(refusing.isLoaded, false)
+    assertEquals(refusing.size, 1)
+  }
+
   test("7. a predicate that changes the collection: ConcurrentModificationException, nothing stored") {
     val list = ListProperty(1, 2, 3)
     intercept[java.util.ConcurrentModificationException] {

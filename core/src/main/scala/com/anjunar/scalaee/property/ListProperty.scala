@@ -10,15 +10,26 @@ import com.anjunar.scalaee.property.internal.{ListNode, Record, Tracker}
 trait ReadOnlyListProperty[+T] extends Observable:
   private[property] def node: ListNode
 
-  def size: Int        = node.elements.length
-  def isEmpty: Boolean = node.elements.isEmpty
+  def size: Int =
+    node.ensureLoaded()
+    node.elements.length
+
+  def isEmpty: Boolean =
+    node.ensureLoaded()
+    node.elements.isEmpty
 
   /** The element at `index`; `IndexOutOfBoundsException` outside `0 until size`. Untracked. */
-  def apply(index: Int): T = node.elements(index).asInstanceOf[T]
+  def apply(index: Int): T =
+    node.ensureLoaded()
+    node.elements(index).asInstanceOf[T]
 
-  /** Tracked read inside `computed` (5.4, 7.8): the derived value depends on the whole list; returns this list. */
+  /** Tracked read inside `computed` (5.4, 7.8): the derived value depends on the whole list; returns this list. The
+    * dependency is recorded before a list that is not loaded is loaded, so that a cold derived value whose load failed
+    * is computed again once the list is loaded (7.9).
+    */
   def apply()(using tracking: Tracking): ReadOnlyListProperty[T] =
     Tracker.read(tracking, node)
+    node.ensureLoaded()
     this
 
   /** Fails fast with `ConcurrentModificationException` if the list changes during iteration (7.2). */
@@ -42,6 +53,12 @@ trait ReadOnlyListProperty[+T] extends Observable:
     */
   def onChange(listener: ListChange[T] => Unit): Subscription = node.register(Record.Change, listener)
 
+  /** False while the list is not loaded (7.9): its first read or write then calls its loader. Does not load. */
+  def isLoaded: Boolean = node.isLoaded
+
+  /** Loads the list now if it is not loaded (7.9), as its first read would. */
+  def load(): Unit = node.ensureLoaded()
+
 /** A writable list property (4.3, 7.3). Every operation that changes the list is delivered as the steps of 7.3; an
   * operation that changes nothing is not delivered. Thread-confined (section 16). A listener failure reaches the caller
   * after the change was stored and every other listener ran (8.7). User code that an operation runs (the equality, a
@@ -51,54 +68,93 @@ trait ReadOnlyListProperty[+T] extends Observable:
 final class ListProperty[T] private (private[property] val node: ListNode) extends ReadOnlyListProperty[T]:
 
   /** `Inserted(size, [element])`. */
-  def add(element: T): Unit = node.add(element)
+  def add(element: T): Unit =
+    node.ensureLoaded()
+    node.add(element)
 
   /** `Inserted(size, elements)`, one step; the argument is copied first, so `addAll(list.asSeq)` is defined. */
-  def addAll(elements: IterableOnce[T]): Unit = node.addAll(elements)
+  def addAll(elements: IterableOnce[T]): Unit =
+    node.ensureLoaded()
+    node.addAll(elements)
 
   /** `Inserted(index, [element])`; `IndexOutOfBoundsException` outside `0 to size`. */
-  def insert(index: Int, element: T): Unit = node.insert(index, element)
+  def insert(index: Int, element: T): Unit =
+    node.ensureLoaded()
+    node.insert(index, element)
 
   /** `Inserted(index, elements)`, one step; the argument is copied first. */
-  def insertAll(index: Int, elements: IterableOnce[T]): Unit = node.insertAll(index, elements)
+  def insertAll(index: Int, elements: IterableOnce[T]): Unit =
+    node.ensureLoaded()
+    node.insertAll(index, elements)
 
   /** `list(i) = x`: `Replaced(index, [old], [element])`; no change if `element` equals the old element by the list's
     * equality, which then stays (7.3).
     */
-  def update(index: Int, element: T): Unit = node.update(index, element)
+  def update(index: Int, element: T): Unit =
+    node.ensureLoaded()
+    node.update(index, element)
 
   /** `Removed(index, [old])`; returns the removed element. */
-  def removeAt(index: Int): T = node.removeAt(index).asInstanceOf[T]
+  def removeAt(index: Int): T =
+    node.ensureLoaded()
+    node.removeAt(index).asInstanceOf[T]
 
   /** `Removed(from, removed)`; `IndexOutOfBoundsException` unless `0 <= from <= until <= size`. */
-  def removeRange(from: Int, until: Int): Unit = node.removeRange(from, until)
+  def removeRange(from: Int, until: Int): Unit =
+    node.ensureLoaded()
+    node.removeRange(from, until)
 
   /** Removes the first element equal to `element` by the list's equality: `Removed(index, [stored])`. */
-  def remove(element: T): Boolean = node.remove(element)
+  def remove(element: T): Boolean =
+    node.ensureLoaded()
+    node.remove(element)
 
   /** One `Removed` per maximal run of removed elements, from the highest index down (7.3); the number removed. The
     * predicate runs for every element before anything is removed; if it changes the list, `removeIf` throws
     * `ConcurrentModificationException` and removes nothing (5.5, 7.2).
     */
-  def removeIf(p: T => Boolean): Int = node.removeIf(p.asInstanceOf[Any => Boolean])
+  def removeIf(p: T => Boolean): Int =
+    node.ensureLoaded()
+    node.removeIf(p.asInstanceOf[Any => Boolean])
 
   /** `Moved(from, to)`: the element at `from` ends at index `to`; nothing if `from == to`. */
-  def move(from: Int, to: Int): Unit = node.move(from, to)
+  def move(from: Int, to: Int): Unit =
+    node.ensureLoaded()
+    node.move(from, to)
 
   /** A stable sort: `Permuted(0, permutation)`, nothing if the order did not change. `sortInPlace()(using
     * Ordering.by(f))` sorts by a key.
     */
-  def sortInPlace()(using ord: Ordering[T]): Unit = node.sortInPlace(ord.asInstanceOf[Ordering[Any]])
+  def sortInPlace()(using ord: Ordering[T]): Unit =
+    node.ensureLoaded()
+    node.sortInPlace(ord.asInstanceOf[Ordering[Any]])
 
   /** Makes the list equal to `elements` with few steps (7.4, Q-P41): the common prefix and suffix by the list's
     * equality stay and produce no step; of the middle, a minimal diff within 64 edits keeps the matching elements, and
     * each run of edits becomes one `Replaced` if both sides have the same length, else a `Removed` followed by an
     * `Inserted`. A middle that needs more edits becomes one such run. Kept elements keep their stored instances.
     */
-  def setAll(elements: IterableOnce[T]): Unit = node.setAll(elements)
+  def setAll(elements: IterableOnce[T]): Unit =
+    node.ensureLoaded()
+    node.setAll(elements)
 
   /** `Removed(0, all)`. */
-  def clear(): Unit = node.clear()
+  def clear(): Unit =
+    node.ensureLoaded()
+    node.clear()
+
+  /** Makes this empty list not loaded (7.9, XR-O2): its first read or write, except `isLoaded`, `toString` and the
+    * registration of a listener, calls `loader`, which must `fill` it. Only a list that nobody observes yet can be
+    * unloaded, as a freshly constructed entity during hydration (14.2): it must be empty and have no listener and no
+    * dependent derived value; else `PropertyException`. A list that is not loaded takes a new loader.
+    */
+  def unload(loader: () => Unit): Unit = node.unload(loader)
+
+  /** Fills a list that is not loaded with `elements` (7.9) and makes it loaded. It notifies nobody, logs nothing and
+    * runs no equality: its loader calls it, and may fill other lists not loaded in the same load. `PropertyException`
+    * on a loaded list.
+    */
+  def fill(elements: IterableOnce[T]): Unit = node.fill(elements)
 
   override def toString: String = node.describe
 

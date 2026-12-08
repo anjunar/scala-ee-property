@@ -1,0 +1,53 @@
+#1 loader call 1, inPropagation false
+#2 size = 3: loaded true, calls 1, list ["x", "y", "z"]
+#3 loader call 1, inPropagation false
+#4 isEmpty = false: loaded true, calls 1, list ["x", "y", "z"]
+#5 loader call 1, inPropagation false
+#6 apply(1) = "y": loaded true, calls 1, list ["x", "y", "z"]
+#7 loader call 1, inPropagation true
+#8 tracked apply() in computed = 3: loaded true, calls 1, list ["x", "y", "z"]
+#9 loader call 1, inPropagation false
+#10 iterator.toVector = ["x", "y", "z"]: loaded true, calls 1, list ["x", "y", "z"]
+#11 loader call 1, inPropagation false
+#12 indexOf(z) = 2: loaded true, calls 1, list ["x", "y", "z"]
+#13 loader call 1, inPropagation false
+#14 contains(y) = true: loaded true, calls 1, list ["x", "y", "z"]
+#15 loader call 1, inPropagation false
+#16 snapshot = ["x", "y", "z"]: loaded true, calls 1, list ["x", "y", "z"]
+#17 loader call 1, inPropagation false
+#18 asSeq.length = 3: loaded true, calls 1, list ["x", "y", "z"]
+#19 loader call 1, inPropagation false
+#20 asSeq(0) = "x": loaded true, calls 1, list ["x", "y", "z"]
+#21 loader call 1, inPropagation false
+#22 asSeq.iterator.toVector = ["x", "y", "z"]: loaded true, calls 1, list ["x", "y", "z"]
+#23 loader call 1, inPropagation false
+#24 load() = (): loaded true, calls 1, list ["x", "y", "z"]
+#25 loader call 1, inPropagation false
+#26 add(w) = (): loaded true, calls 1, list ["x", "y", "z", "w"]
+#27 loader call 1, inPropagation false
+#28 addAll(v, w) = (): loaded true, calls 1, list ["x", "y", "z", "v", "w"]
+#29 loader call 1, inPropagation false
+#30 insert(0, w) = (): loaded true, calls 1, list ["w", "x", "y", "z"]
+#31 loader call 1, inPropagation false
+#32 insertAll(1, v w) = (): loaded true, calls 1, list ["x", "v", "w", "y", "z"]
+#33 loader call 1, inPropagation false
+#34 update(0, X) = (): loaded true, calls 1, list ["X", "y", "z"]
+#35 loader call 1, inPropagation false
+#36 removeAt(0) = "x": loaded true, calls 1, list ["y", "z"]
+#37 loader call 1, inPropagation false
+#38 removeRange(0, 2) = (): loaded true, calls 1, list ["z"]
+#39 loader call 1, inPropagation false
+#40 remove(y) = true: loaded true, calls 1, list ["x", "z"]
+#41 loader call 1, inPropagation false
+#42 removeIf(== x) = 1: loaded true, calls 1, list ["y", "z"]
+#43 loader call 1, inPropagation false
+#44 move(0, 2) = (): loaded true, calls 1, list ["y", "z", "x"]
+#45 loader call 1, inPropagation false
+#46 sortInPlace() reversed = (): loaded true, calls 1, list ["z", "y", "x"]
+#47 loader call 1, inPropagation false
+#48 setAll(x, q) = (): loaded true, calls 1, list ["x", "q"]
+#49 loader call 1, inPropagation false
+#50 clear() = (): loaded true, calls 1, list []
+#51 isLoaded false, toString ListProperty(not loaded), asSeq.knownSize -1, calls 0
+#52 after onChange: loaded false, calls 0
+#53 ok context empty at the end = true

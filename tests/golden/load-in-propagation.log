@@ -1,0 +1,17 @@
+#1 ok top level = false
+#2 ok in a batch = true
+#3 listener: inPropagation true
+#4 ok in a computed body = true
+#5 ok after them = false
+#6 ok read inside a batch threw PropertyException: not loaded during propagation (refused by the loader)
+#7 ok isLoaded after the batch = false
+#8 ok tracked read inside a computed body threw PropertyException: not loaded during propagation (refused by the loader)
+#9 ok isLoaded after the computed = false
+#10 ok read at top level = 1
+#11 ok the cold computed now = 1
+#12 ok the hot computed threw PropertyException: not loaded inside a derived value (refused by the loader)
+#13 ok read at top level = 1
+#14 ok the hot computed after the load threw PropertyException: not loaded inside a derived value (refused by the loader)
+#15 hn invalidated
+#16 ok the hot computed after a change = 2
+#17 ok context empty at the end = true

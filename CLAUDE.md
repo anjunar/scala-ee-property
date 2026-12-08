@@ -7,7 +7,7 @@ the read-only and writable list, set and map properties, with change and invalid
 bindings and batches. Its consumers are the future JSON mapper, the ORM, validation, UI binding (`scalajs-ui`), domain
 models, application state and the Anjunar Saga Engine. It runs on the JVM, in a GraalVM native image and on Scala.js.
 
-State (2026-12-05): architecture draft 0.19 (the JavaFX bridge ships with 1.0), prepared for the release of 1.0 (`docs/release.md`): Reflection 1.0.0,
+State (2026-12-08): architecture draft 0.21: collections that load on access (7.9, `unload`, `fill`, `isLoaded`, `load()`, `Property.inPropagation`), the ORM's XR-O2, decided by the owner (Q-P70, E-P77) and published locally as 1.0.0-SNAPSHOT for the ORM; draft 0.20 recorded the requests of the family's other members (19.5). Draft 0.19: the JavaFX bridge ships with 1.0; prepared for the release of 1.0 (`docs/release.md`): Reflection 1.0.0,
 version `1.0.0-SNAPSHOT` in `version.sbt`, POM metadata, the MIT licence (the owner's choice for the whole family),
 signing and staging; the family is published to Maven Central together once every member is at 1.0. Phase 7a, the JavaFX bridge (`javafx/`, `javafx-tests/`), is implemented,
 verified on Scala 3.9.0 and 3.10.1, on HotSpot and in a native image, and documented (E-P73 to E-P76;
@@ -169,6 +169,10 @@ condition adapter that passes the kit against PostgreSQL. The pilot in `pilots/â
 * In the policy, `managed` and `asks` are no on an object with `State.New` without reading their fact (8.2 row 0), so a
   `prepare` with `State.New` loads nothing, and a grant that admits somebody to an object being created needs
   `whileNew`. A test that expects a loader call must use `State.Existing`.
+* A collection that is not loaded (7.9): `fill` notifies nobody and marks nobody, so a hot derived value whose load
+  was refused keeps that failure until the collection changes; a cold one recovers, because the tracked read records
+  the dependency before it loads. Every new read or write method of a collection must call `node.ensureLoaded()` first.
+* On Scala.js the unit value prints as `undefined`: the conformance program's `Fmt` prints it as `()`.
 * `SCALA_EE_UPDATE_GOLDEN=1` writes only golden files that are missing. After changing a scenario, delete its file in
   `policy-tests/golden/` (and read the new one line by line) or edit it by hand.
 * The policy's conformance scenario `async` must stay the last: on Node.js its future completes after `main` returns;

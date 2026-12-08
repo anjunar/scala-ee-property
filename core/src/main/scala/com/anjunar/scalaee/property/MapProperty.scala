@@ -11,18 +11,34 @@ import com.anjunar.scalaee.property.internal.{MapNode, Record, Tracker}
 trait ReadOnlyMapProperty[K, +V] extends Observable:
   private[property] def node: MapNode
 
-  def size: Int                 = node.entries.size
-  def isEmpty: Boolean          = node.entries.isEmpty
-  def get(key: K): Option[V]    = node.entries.get(key).asInstanceOf[Option[V]]
+  def size: Int =
+    node.ensureLoaded()
+    node.entries.size
+
+  def isEmpty: Boolean =
+    node.ensureLoaded()
+    node.entries.isEmpty
+
+  def get(key: K): Option[V] =
+    node.ensureLoaded()
+    node.entries.get(key).asInstanceOf[Option[V]]
 
   /** The value of `key`; `NoSuchElementException` if absent. Untracked. */
-  def apply(key: K): V = node.entries(key).asInstanceOf[V]
+  def apply(key: K): V =
+    node.ensureLoaded()
+    node.entries(key).asInstanceOf[V]
 
-  def contains(key: K): Boolean = node.entries.contains(key)
+  def contains(key: K): Boolean =
+    node.ensureLoaded()
+    node.entries.contains(key)
 
-  /** Tracked read inside `computed` (5.4, 7.8): the derived value depends on the whole map; returns this map. */
+  /** Tracked read inside `computed` (5.4, 7.8): the derived value depends on the whole map; returns this map. The
+    * dependency is recorded before a map that is not loaded is loaded, so that a cold derived value whose load failed
+    * is computed again once the map is loaded (7.9).
+    */
   def apply()(using tracking: Tracking): ReadOnlyMapProperty[K, V] =
     Tracker.read(tracking, node)
+    node.ensureLoaded()
     this
 
   /** Insertion order of the keys (7.2); fails fast if the map changes during iteration. */
@@ -37,6 +53,12 @@ trait ReadOnlyMapProperty[K, +V] extends Observable:
   /** At each delivery where the map changed since this listener's baseline: the net change per key (7.6). */
   def onChange(listener: MapChange[K, V] => Unit): Subscription = node.register(Record.Change, listener)
 
+  /** False while the map is not loaded (7.9): its first read or write then calls its loader. Does not load. */
+  def isLoaded: Boolean = node.isLoaded
+
+  /** Loads the map now if it is not loaded (7.9), as its first read would. */
+  def load(): Unit = node.ensureLoaded()
+
 /** A writable map property (4.3, 7.6). Putting a value equal to the stored one by the value equality changes nothing
   * and keeps the stored value. User code that an operation runs (the keys' `==` and `##`, the value equality, a
   * predicate) must not change the map: the operation then throws `ConcurrentModificationException` and stores nothing
@@ -46,26 +68,50 @@ final class MapProperty[K, V] private (private[property] val node: MapNode) exte
   /** The previous value; no change if it equals `value` by the value equality. A new key goes to the end of the
     * iteration order, a replaced value keeps the key's position (7.2).
     */
-  def put(key: K, value: V): Option[V] = node.put(key, value).asInstanceOf[Option[V]]
+  def put(key: K, value: V): Option[V] =
+    node.ensureLoaded()
+    node.put(key, value).asInstanceOf[Option[V]]
 
   /** `map(k) = v`: `put` without its result. */
-  def update(key: K, value: V): Unit = node.put(key, value)
+  def update(key: K, value: V): Unit =
+    node.ensureLoaded()
+    node.put(key, value)
 
   /** The same per entry; the argument is copied first; for a key given twice the last value wins. */
-  def putAll(entries: IterableOnce[(K, V)]): Unit = node.putAll(entries)
+  def putAll(entries: IterableOnce[(K, V)]): Unit =
+    node.ensureLoaded()
+    node.putAll(entries)
 
   /** The previous value, if any. */
-  def remove(key: K): Option[V] = node.remove(key).asInstanceOf[Option[V]]
+  def remove(key: K): Option[V] =
+    node.ensureLoaded()
+    node.remove(key).asInstanceOf[Option[V]]
 
   /** The number removed; the predicate runs for every entry before anything is removed; if it changes the map,
     * `removeIf` throws `ConcurrentModificationException` and removes nothing (5.5, 7.2).
     */
-  def removeIf(p: (K, V) => Boolean): Int = node.removeIf(p.asInstanceOf[(Any, Any) => Boolean])
+  def removeIf(p: (K, V) => Boolean): Int =
+    node.ensureLoaded()
+    node.removeIf(p.asInstanceOf[(Any, Any) => Boolean])
 
   /** Makes the map equal to `entries`; a key whose value is equal by the value equality keeps its value and position. */
-  def setAll(entries: IterableOnce[(K, V)]): Unit = node.setAll(entries)
+  def setAll(entries: IterableOnce[(K, V)]): Unit =
+    node.ensureLoaded()
+    node.setAll(entries)
 
-  def clear(): Unit = node.clear()
+  def clear(): Unit =
+    node.ensureLoaded()
+    node.clear()
+
+  /** Makes this empty map not loaded (7.9, XR-O2), as `ListProperty.unload`: its first read or write calls `loader`,
+    * which must `fill` it; only an empty map without listeners and dependent derived values can be unloaded.
+    */
+  def unload(loader: () => Unit): Unit = node.unload(loader)
+
+  /** Fills a map that is not loaded with `entries` (the last value of a key given twice) and makes it loaded,
+    * notifying nobody (7.9). `PropertyException` on a loaded map.
+    */
+  def fill(entries: IterableOnce[(K, V)]): Unit = node.fill(entries)
 
   override def toString: String = node.describe
 

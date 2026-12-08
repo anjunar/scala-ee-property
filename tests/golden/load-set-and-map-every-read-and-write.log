@@ -1,0 +1,74 @@
+#1 loader call 1, inPropagation false
+#2 set size = 2: loaded true, calls 1, set ["a", "b"]
+#3 loader call 1, inPropagation false
+#4 set isEmpty = false: loaded true, calls 1, set ["a", "b"]
+#5 loader call 1, inPropagation false
+#6 set contains(b) = true: loaded true, calls 1, set ["a", "b"]
+#7 loader call 1, inPropagation true
+#8 set tracked apply() in computed = 2: loaded true, calls 1, set ["a", "b"]
+#9 loader call 1, inPropagation false
+#10 set iterator.toVector = ["a", "b"]: loaded true, calls 1, set ["a", "b"]
+#11 loader call 1, inPropagation false
+#12 set snapshot = ["a", "b"]: loaded true, calls 1, set ["a", "b"]
+#13 loader call 1, inPropagation false
+#14 set toSet.size = 2: loaded true, calls 1, set ["a", "b"]
+#15 loader call 1, inPropagation false
+#16 set asSet.contains(a) = true: loaded true, calls 1, set ["a", "b"]
+#17 loader call 1, inPropagation false
+#18 set asSet.size = 2: loaded true, calls 1, set ["a", "b"]
+#19 loader call 1, inPropagation false
+#20 set load() = (): loaded true, calls 1, set ["a", "b"]
+#21 loader call 1, inPropagation false
+#22 set add(c) = true: loaded true, calls 1, set ["a", "b", "c"]
+#23 loader call 1, inPropagation false
+#24 set addAll(c, d) = (): loaded true, calls 1, set ["a", "b", "c", "d"]
+#25 loader call 1, inPropagation false
+#26 set remove(a) = true: loaded true, calls 1, set ["b"]
+#27 loader call 1, inPropagation false
+#28 set removeAll(a, b) = (): loaded true, calls 1, set []
+#29 loader call 1, inPropagation false
+#30 set removeIf(== b) = 1: loaded true, calls 1, set ["a"]
+#31 loader call 1, inPropagation false
+#32 set setAll(b, c) = (): loaded true, calls 1, set ["b", "c"]
+#33 loader call 1, inPropagation false
+#34 set clear() = (): loaded true, calls 1, set []
+#35 loader call 1, inPropagation false
+#36 map size = 2: loaded true, calls 1, map Map("a" -> 3, "b" -> 2)
+#37 loader call 1, inPropagation false
+#38 map isEmpty = false: loaded true, calls 1, map Map("a" -> 3, "b" -> 2)
+#39 loader call 1, inPropagation false
+#40 map get(a) = Some(3): loaded true, calls 1, map Map("a" -> 3, "b" -> 2)
+#41 loader call 1, inPropagation false
+#42 map apply(b) = 2: loaded true, calls 1, map Map("a" -> 3, "b" -> 2)
+#43 loader call 1, inPropagation false
+#44 map contains(b) = true: loaded true, calls 1, map Map("a" -> 3, "b" -> 2)
+#45 loader call 1, inPropagation true
+#46 map tracked apply() in computed = 2: loaded true, calls 1, map Map("a" -> 3, "b" -> 2)
+#47 loader call 1, inPropagation false
+#48 map iterator.toVector = [("a",3), ("b",2)]: loaded true, calls 1, map Map("a" -> 3, "b" -> 2)
+#49 loader call 1, inPropagation false
+#50 map snapshot = Map("a" -> 3, "b" -> 2): loaded true, calls 1, map Map("a" -> 3, "b" -> 2)
+#51 loader call 1, inPropagation false
+#52 map asMap.get(a) = Some(3): loaded true, calls 1, map Map("a" -> 3, "b" -> 2)
+#53 loader call 1, inPropagation false
+#54 map asMap.contains(a) = true: loaded true, calls 1, map Map("a" -> 3, "b" -> 2)
+#55 loader call 1, inPropagation false
+#56 map asMap.size = 2: loaded true, calls 1, map Map("a" -> 3, "b" -> 2)
+#57 loader call 1, inPropagation false
+#58 map load() = (): loaded true, calls 1, map Map("a" -> 3, "b" -> 2)
+#59 loader call 1, inPropagation false
+#60 map put(c, 4) = None: loaded true, calls 1, map Map("a" -> 3, "b" -> 2, "c" -> 4)
+#61 loader call 1, inPropagation false
+#62 map update(a, 9) = (): loaded true, calls 1, map Map("a" -> 9, "b" -> 2)
+#63 loader call 1, inPropagation false
+#64 map putAll(c 4, d 5) = (): loaded true, calls 1, map Map("a" -> 3, "b" -> 2, "c" -> 4, "d" -> 5)
+#65 loader call 1, inPropagation false
+#66 map remove(a) = Some(3): loaded true, calls 1, map Map("b" -> 2)
+#67 loader call 1, inPropagation false
+#68 map removeIf(value > 2) = 1: loaded true, calls 1, map Map("b" -> 2)
+#69 loader call 1, inPropagation false
+#70 map setAll(b 2, c 4) = (): loaded true, calls 1, map Map("b" -> 2, "c" -> 4)
+#71 loader call 1, inPropagation false
+#72 map clear() = (): loaded true, calls 1, map Map()
+#73 toString SetProperty(not loaded) and MapProperty(not loaded); asSet.knownSize -1, asMap.knownSize -1
+#74 ok context empty at the end = true

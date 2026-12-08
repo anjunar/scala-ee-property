@@ -1,0 +1,116 @@
+E-P77: Collections that load on access (ARCHITECTURE 7.9, Q-P70; the ORM's XR-O2, 19.5)
+Kind: record and experiment, 2026-12-08.
+Setup: Windows 11, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt 2.1.2, Scala 3.9.0, Scala.js 1.23, Scala Native 0.5.13,
+Node.js 26.4.0, LLVM 23.1.6 (LLVM_BIN set for the Scala Native rows), Git Bash, repository root.
+
+1. The decision
+---------------
+
+The ORM asks for collection holders that load on their first access (scala-ee-orm, docs/ARCHITECTURE.md draft 0.8:
+14.1 XR-O2; 4.2 and 4.3; Q-O12, Q-O13). On 2026-12-08 the family's open decisions were put to the owner as one list,
+with this recommendation for Property: "XR-O2 in 1.0, as an addition without a break". The owner answered the whole
+list, in the project chat, verbatim:
+
+    alles wie empfohlen
+
+The ORM's thread named its requirements (its 14.1 and 4.2: a state "not loaded", a loader set by the ORM that fills
+the holder without events, every read and write loading first, `isLoaded`, and a way to know whether code runs inside a
+batch or a listener, where the ORM throws `LoadInBatch`). Built as 7.9 describes it: `isLoaded` and `load()` on the
+read-only list, set and map types, `unload(loader)` and `fill(elements)` on the writable ones, `Property.inPropagation`.
+
+2. Conformance (22.2): seven new scenarios
+-------------------------------------------
+
+tests/src/main/scala/com/anjunar/scalaee/property/conformance/LoadingScenarios.scala, golden files tests/golden/load-*.log:
+
+  load-list-on-access                    isLoaded, toString and listener registration do not load; the first read loads
+                                         once; a listener registered before the load sees the later change only
+  load-list-every-read-and-write         each of 25 reads and writes of a list, on a fresh unloaded list: one loader call,
+                                         then the result on the loaded elements; asSeq.knownSize -1 while not loaded
+  load-set-and-map-every-read-and-write  the same for 17 set and 19 map operations; set fill keeps the first of equal
+                                         elements, map fill the last value of a key
+  load-write-sees-the-loaded-elements    a write's change is computed against the loaded elements, also in a batch
+  load-rules                             unload refused (not empty, listeners, a hot dependent, a null loader); fill on a
+                                         loaded list refused; a failing loader, one that does not fill, one that reads or
+                                         unloads its own list; one load that fills two lists; unload after clear
+  load-in-propagation                    Property.inPropagation false between operations, true in a batch, a delivery and
+                                         a derived value's body; a loader that refuses there; a cold derived value
+                                         recovers after the load, a hot one only after the next change (7.9)
+  load-cold-derived-value                a cold derived value that read the list while it was empty reads it again after
+                                         unload, and loads it
+
+The golden files were written on the JVM (SCALA_EE_UPDATE_GOLDEN=1, which writes only missing files) and read line by
+line. The first check found one difference by platform: the scenarios printed the unit result of a write, which
+Scala.js prints as "undefined". The conformance program's `Fmt` prints it as "()" since then (Support.scala). Then:
+
+  sbt --server -batch "conformanceCheck; scalaEePropertyTests/testFull; scalaEePropertyTestsJS/testFull"
+
+  [conformance] java: java version 25.0.4.1 2026-08-18 LTS; node: v26.4.0; native-image: native-image 25.0.4.1 2026-08-18
+  [conformance] jvm: 97 scenarios (1 with per-platform golden files), 1097 lines, identical to the golden files
+  [conformance] js-fastLinkJS: 97 scenarios (1 with per-platform golden files), 1097 lines, identical to the golden files
+  [conformance] js-fullLinkJS: 97 scenarios (1 with per-platform golden files), 1097 lines, identical to the golden files
+  [conformance] native-image: 97 scenarios (1 with per-platform golden files), 1096 lines, identical to the golden files
+  [conformance] raw output identical to the JVM's: js-fastLinkJS, js-fullLinkJS (the [per-platform] scenarios differ by design)
+  [conformance] result: PASS
+  scalaEePropertyTests/testFull:   passed: total 9, failed 0 (suites)
+  scalaEePropertyTestsJS/testFull: passed: total 7, failed 0 (suites)
+
+The guide's new example (section 6, "Collections that load on access") is a test of GuideSuite, run on both rows:
+
+  sbt --server -batch "scalaEePropertyTests/testOnly com.anjunar.scalaee.property.GuideSuite; scalaEePropertyTestsJS/testOnly com.anjunar.scalaee.property.GuideSuite"
+  + 6. collections that load on access: the first access loads, fill notifies nobody, the write follows   (JVM and JS)
+
+3. Scala Native and the forbidden APIs (22.4)
+---------------------------------------------
+
+  LLVM_BIN="C:/Program Files/LLVM/bin" sbt --server -batch "nativeLinkCheck; forbiddenApiCheck; resolutionForbiddenApiCheck; pathForbiddenApiCheck; javafxForbiddenApiCheck"
+
+  [native] scala-native: 97 scenarios (1 with per-platform golden files), 1096 lines, identical to the golden files
+  [native] result: PASS
+  each forbidden-API scan: result: PASS (the two self-tests with their expected violations, the four scans with 0)
+
+4. The API check against the core before the change (Q-P48)
+------------------------------------------------------------
+
+The baseline is the core as published into the local Ivy repository as 1.0.0-SNAPSHOT on 2026-12-08, before XR-O2;
+core/ is unchanged in git since 1f2f279. That the baseline lacks XR-O2 shows in the one member reported, which only the
+new code has.
+
+  SCALA_EE_API_BASELINE=1.0.0-SNAPSHOT sbt --server -batch "apiCheck"     (after "sbt --server -batch shutdown")
+
+  The API against the baseline (none allowed):
+  mima core-release: 0 problem(s), 1 excluded
+    (not API) ReversedMissingMethodProblem: com.anjunar.scalaee.property.internal.CollectionNode.stored: abstract method stored()Int in class com.anjunar.scalaee.property.internal.CollectionNode is present only in new version
+  tasty-mima core-release: 0 problem(s), 1 excluded
+    (not API) NewAbstractMember: com.anjunar.scalaee.property.internal.CollectionNode.stored: The member com.anjunar.scalaee.property.internal.CollectionNode.stored with signature ():scala.Int was concrete or did not exist but is abstract in current version
+  mima resolution-release: 0 problem(s), 0 excluded
+  tasty-mima resolution-release: 0 problem(s), 0 excluded
+  mima path-release: 0 problem(s), 0 excluded
+  tasty-mima path-release: 0 problem(s), 0 excluded
+  mima javafx-release: 0 problem(s), 0 excluded
+  tasty-mima javafx-release: 0 problem(s), 0 excluded
+  result: PASS
+
+`CollectionNode` is internal (api-check/exclusions.txt) and cannot be extended outside the core (ADR-P02). Without a
+baseline, `apiCheck` passed too (the self-test and the API against itself).
+
+5. Everything that depends on the core
+--------------------------------------
+
+  LLVM_BIN="C:/Program Files/LLVM/bin" sbt --server -batch "test; resolutionNativeCheck; pilotsNativeCheck; javafxCheck; policyForbiddenApiCheck; policyCheck"
+
+  test (the root's aggregate: core, paths, engine, pilots, JavaFX bridge, policy; JVM and Scala.js): every suite passed
+  resolutionNativeCheck: scala-native: 27 scenarios, 448 lines, identical to the golden files; PASS
+  pilotsNativeCheck: scala-native: 31 scenarios, 416 lines, identical to the golden files; PASS
+  javafxCheck: jvm and native-image: 13 scenarios, 192 lines, identical to the golden files; PASS
+  policyForbiddenApiCheck: PASS (0 violations)
+  policyCheck: jvm, js-fastLinkJS, js-fullLinkJS, native-image: 24 scenarios, 878 lines, identical; PASS
+
+Findings
+--------
+
+* XR-O2 is an addition without a break: the public API of the core, the engine, the paths and the bridge has no
+  problem against the core before it.
+* Every read and write of a list, set and map property loads a collection that is not loaded, once, on every platform.
+* A cold derived value recovers after a refused load; a hot one keeps the failure until the collection changes, because
+  `fill` notifies and marks nobody. 7.9 states it; the guide says to load before observing.

@@ -93,6 +93,66 @@ abstract class CollectionNode extends Node:
   /** Records one effective element change, for iterators (7.2) and for the commit of the running operation. */
   final def touched(): Unit = modCount += 1
 
+  // ------------------------------------------------------------------------------------------------------------------
+  // Loading on access (7.9, XR-O2)
+
+  /** The loader while the collection is not loaded; null once it is loaded, which every collection is when created. */
+  private var loader: () => Unit = null
+  private var loading: Boolean   = false
+
+  /** The number of elements or entries stored now, without loading. */
+  protected def stored: Int
+
+  /** What `describe` says: the size, or that the collection is not loaded. */
+  protected final def sizeText: String = if loader == null then s"size $stored" else "not loaded"
+
+  final def isLoaded: Boolean = loader == null
+
+  /** Every read and write of the collection's API calls it first (7.9): a collection that is not loaded calls its
+    * loader, which must `fill` it. The loader runs once per access that finds the collection not loaded; while it
+    * runs, an access to the collection fails. If it throws, or returns without filling, the collection stays not
+    * loaded with the same loader, and the access fails with what it threw, or with a `PropertyException`.
+    */
+  final def ensureLoaded(): Unit = if loader != null then load()
+
+  private def load(): Unit =
+    if loading then throw PropertyException(s"$describe was read or written by its own loader (7.9)")
+    val l = loader
+    loading = true
+    try l()
+    finally loading = false
+    if loader != null then throw PropertyException(s"the loader of $describe returned without filling it (7.9)")
+
+  /** `unload(loader)` (7.9): only an empty collection that nobody observes, as a freshly hydrated entity's (14.2). Its
+    * version moves, so that a cold derived value that read it while it was empty reads it again, and loads it (5.3).
+    */
+  final def unload(l: () => Unit): Unit =
+    if l == null then throw NullPointerException("loader")
+    if loading then throw PropertyException(s"$describe is being loaded; it cannot be unloaded now (7.9)")
+    if loader == null then
+      if stored != 0 then
+        throw PropertyException(s"$describe is not empty: only an empty collection can be unloaded (7.9)")
+      if records != null || dependentCount > 0 then
+        throw PropertyException(
+          s"$describe has listeners or dependent values: only a collection that nobody observes can be unloaded (7.9)"
+        )
+      version += 1
+    loader = l
+
+  /** Checks that `fill` may store: the collection is not loaded (7.9). */
+  protected final def checkFillable(): Unit =
+    if loader == null then
+      throw PropertyException(s"$describe is loaded: only a collection that is not loaded can be filled (7.9)")
+
+  /** After `fill` stored the elements: the collection is loaded. Its version moves, so that a derived value that read
+    * it before it was unloaded is recomputed when it is read again (5.3); no listener is notified and nothing is
+    * logged (7.9, 14.2).
+    */
+  protected final def filled(): Unit =
+    loader = null
+    modCount += 1
+    version += 1
+
   /** An operation that changes something (5.5 steps 3 to 8). `apply` stores, logs while `logging`, and calls `touched()`
     * for each element it changes. What `apply` stored before a failure is a change too: it is committed and delivered,
     * nothing is undone (8.7, 11.6). The commit runs inside the `try`, as a scalar write's store and marking do, so that

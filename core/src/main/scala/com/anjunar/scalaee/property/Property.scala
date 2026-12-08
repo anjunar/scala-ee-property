@@ -41,6 +41,14 @@ object Property:
   def apply[T](initial: T, equality: Equality[T]): Property[T] =
     new Property[T](ScalarNode(initial, equality.asInstanceOf[Equality[Any]]))
 
+  /** Whether the calling thread is inside `Property.batch`, a delivery to listeners or the body of a derived value:
+    * where the propagation context is not empty, and where code must not suspend under JSPI (16.3) or wait for a load
+    * that may suspend (7.9, XR-O2). A loader can refuse to load there; false between operations.
+    */
+  def inPropagation: Boolean =
+    val ctx = Context.current
+    ctx.batchDepth > 0 || ctx.delivering || ctx.evaluationDepth > 0
+
   /** Defers delivery to the end of the outermost batch (section 11). Not a transaction: nothing is rolled back, and an
     * exception of the body still delivers what changed before it propagates. Inline: no closure is allocated.
     */

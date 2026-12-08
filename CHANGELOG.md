@@ -13,6 +13,8 @@ in `docs/phase1` to `docs/phase7` record how each part was built and verified.
 - **The core** (phases 1 to 4): read-only and writable properties, list, set and map properties, change and
   invalidation listeners, computed values with tracked reads, bindings, batches; queued delivery with a baseline per
   listener; the same behaviour on the JVM, in a native image and on Scala.js.
+- **Collections that load on access** (7.9, the ORM's XR-O2): `unload(loader)`, `fill`, `isLoaded` and `load()` on
+  list, set and map properties, and `Property.inPropagation`, where a loader can refuse to load.
 - **The resolution engine** (phase 3): classifies Reflection's members by declared type into logical properties.
 - **Property paths** (phase 6): `PropertyPath`, the selector macro and the capture protocol for consumer DSLs.
 - **The API check** (phase 5): MiMa and TASTy-MiMa against the last release from 1.0 on.

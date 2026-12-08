@@ -1,0 +1,14 @@
+#1 ok isLoaded after unload = false
+#2 toString ListProperty(not loaded)
+#3 ok isLoaded after onChange and onInvalidate = false
+#4 ok calls before the first read = 0
+#5 loader call 1, inPropagation false
+#6 ok size = 2
+#7 ok isLoaded after size = true
+#8 ok calls = 1
+#9 ok snapshot = ["a", "b"]
+#10 listener [Inserted(2, ["c"])]
+#11 invalidated
+#12 ok calls after a later write = 1
+#13 toString ListProperty(size 3)
+#14 ok context empty at the end = true

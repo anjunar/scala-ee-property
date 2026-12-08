@@ -22,6 +22,7 @@ final class Log:
 object Fmt:
   def apply(v: Any): String = v match
     case null                 => "null"
+    case ()                   => "()" // Scala.js prints the unit value as "undefined"
     case s: String            => "\"" + s + "\""
     case i: Int               => i.toString
     case l: Long              => l.toString
@@ -165,4 +166,5 @@ object Main:
     BindingScenarios.register()
     ComputedScenarios.register()
     CollectionScenarios.register()
+    LoadingScenarios.register()
     Scenarios.run()

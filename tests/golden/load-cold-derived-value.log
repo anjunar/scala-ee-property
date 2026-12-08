@@ -1,0 +1,9 @@
+#1 ok n before = 0
+#2 ok isLoaded after unload = false
+#3 ok n after unload = 2
+#4 ok isLoaded after n.get = true
+#5 ok m before = 0
+#6 ok isLoaded after observing m = true
+#7 ok m = 1
+#8 m (1, 2)
+#9 ok context empty at the end = true

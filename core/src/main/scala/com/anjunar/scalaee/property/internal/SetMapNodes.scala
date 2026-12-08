@@ -29,11 +29,21 @@ final class SetNode(initial: IterableOnce[Any]) extends CollectionNode:
   initial.iterator.foreach(e => if !elements.contains(e) then elements.update(e, e))
   private var view: SetView = null
 
-  def describe: String = s"SetProperty(size ${elements.size})"
+  def describe: String = s"SetProperty($sizeText)"
 
-  def iterator: Iterator[Any]   = FailFastIterator(this, elements.valuesIterator)
-  def snapshot: Vector[Any]     = Vector.from(elements.valuesIterator)
-  def toSet: Set[Any]           = Set.from(elements.valuesIterator)
+  protected def stored: Int = elements.size
+
+  /** `fill` (7.9): the distinct elements, the first instance of equal ones, without a change; afterwards loaded. */
+  def fill(source: IterableOnce[Any]): Unit =
+    checkFillable()
+    val es = Vector.from(source)
+    elements.clear()
+    es.foreach(e => if !elements.contains(e) then elements.update(e, e))
+    filled()
+
+  def iterator: Iterator[Any] = { ensureLoaded(); FailFastIterator(this, elements.valuesIterator) }
+  def snapshot: Vector[Any]   = { ensureLoaded(); Vector.from(elements.valuesIterator) }
+  def toSet: Set[Any]         = { ensureLoaded(); Set.from(elements.valuesIterator) }
 
   def asSet: collection.Set[Any] =
     if view == null then view = SetView(this)
@@ -193,10 +203,20 @@ final class MapNode(initial: IterableOnce[(Any, Any)], val valueEquality: Equali
   val entries: mutable.LinkedHashMap[Any, Any] = mutable.LinkedHashMap.from(initial)
   private var view: MapView                    = null
 
-  def describe: String = s"MapProperty(size ${entries.size})"
+  def describe: String = s"MapProperty($sizeText)"
 
-  def iterator: Iterator[(Any, Any)]   = FailFastIterator(this, entries.iterator)
-  def snapshot: VectorMap[Any, Any]    = VectorMap.from(entries)
+  protected def stored: Int = entries.size
+
+  /** `fill` (7.9): the entries, the last value of a key given twice, without a change; afterwards loaded. */
+  def fill(source: IterableOnce[(Any, Any)]): Unit =
+    checkFillable()
+    val es = Vector.from(source)
+    entries.clear()
+    entries ++= es
+    filled()
+
+  def iterator: Iterator[(Any, Any)] = { ensureLoaded(); FailFastIterator(this, entries.iterator) }
+  def snapshot: VectorMap[Any, Any]  = { ensureLoaded(); VectorMap.from(entries) }
 
   def asMap: collection.Map[Any, Any] =
     if view == null then view = MapView(this)
@@ -346,20 +366,20 @@ final class MapNode(initial: IterableOnce[(Any, Any)], val valueEquality: Equali
 
 /** The live, read-only `Set` adapter of a set property (7.1): no mutation method; its iterator fails fast. */
 final class SetView(node: SetNode) extends collection.AbstractSet[Any]:
-  def contains(elem: Any): Boolean                     = node.elements.contains(elem)
+  def contains(elem: Any): Boolean                     = { node.ensureLoaded(); node.elements.contains(elem) }
   def iterator: Iterator[Any]                          = node.iterator
   def diff(that: collection.Set[Any]): collection.Set[Any] = collection.Set.from(iterator.filterNot(that.contains))
-  override def knownSize: Int                          = node.elements.size
-  override def size: Int                               = node.elements.size
+  override def knownSize: Int                          = if node.isLoaded then node.elements.size else -1
+  override def size: Int                               = { node.ensureLoaded(); node.elements.size }
   override protected def className: String             = "SetProperty.asSet"
 
 /** The live, read-only `Map` adapter of a map property (7.1): no mutation method; its iterator fails fast. */
 final class MapView(node: MapNode) extends collection.AbstractMap[Any, Any]:
-  def get(key: Any): Option[Any]               = node.entries.get(key)
+  def get(key: Any): Option[Any]               = { node.ensureLoaded(); node.entries.get(key) }
   def iterator: Iterator[(Any, Any)]           = node.iterator
-  override def contains(key: Any): Boolean     = node.entries.contains(key)
-  override def knownSize: Int                  = node.entries.size
-  override def size: Int                       = node.entries.size
+  override def contains(key: Any): Boolean     = { node.ensureLoaded(); node.entries.contains(key) }
+  override def knownSize: Int                  = if node.isLoaded then node.entries.size else -1
+  override def size: Int                       = { node.ensureLoaded(); node.entries.size }
   override protected def className: String     = "MapProperty.asMap"
 
   // Required by `collection.Map` (deprecated there): immutable copies without the keys, never a mutation of the map.

@@ -202,6 +202,29 @@ scores("art") = 70         // Added(art, 70)
 
 `computed { lines().size }` depends on the whole list. `computed { lines.size }` depends on nothing (see section 3).
 
+### Collections that load on access
+
+A persistence layer can leave a collection empty and let its first access load it (7.9). `unload(loader)` makes an
+empty collection that nobody observes yet *not loaded*, typically while an entity is hydrated. Its next read or write
+calls the loader, which must `fill` the collection; then the read or write proceeds on the loaded elements.
+
+```scala
+val lines = ListProperty[Line]()
+lines.unload(() => lines.fill(database.linesOf(orderId)))
+lines.isLoaded    // false; isLoaded, toString and registering a listener do not load
+lines.size        // calls the loader once, then answers
+lines.add(line)   // a write to a collection that is not loaded loads it first, then reports Inserted(...)
+```
+
+* `fill` notifies nobody and logs nothing, like hydration. A listener registered before the load sees the changes after
+  it, from the loaded elements on.
+* `unload` refuses a collection that has elements, listeners or dependent derived values. `fill` refuses a collection
+  that is loaded. A loader that throws, or that returns without filling, leaves the collection not loaded, and the
+  next access tries again.
+* A loader that may suspend, or must not run inside a batch, a listener or a derived value, checks
+  `Property.inPropagation` and refuses there with its own exception. Load before you observe: a derived value that is
+  observed keeps a refused load's failure until the collection changes.
+
 ## 7. Failures
 
 | Exception | When |
@@ -221,7 +244,8 @@ scores("art") = 70         // Added(art, 70)
   before it returns. The open batch and the queue of pending deliveries belong to the thread, not to the suspended
   code: whatever runs meanwhile writes into that batch, and its listeners run when the suspended code's batch ends.
   So await or load first, then write in one synchronous step; never inside `Property.batch`, a listener or
-  `computed` (16.3). The core does not detect it.
+  `computed` (16.3). The core does not detect it, but `Property.inPropagation` tells code whether it runs there, so
+  that a loader can refuse (section 6, "Collections that load on access").
 * **Platforms.** The same code runs on the JVM, in a GraalVM native image (closed world, no reflection metadata
   needed) and on Scala.js. On Scala Native the conformance program is linked and run. The conformance suite prints
   identical logs on all of them, except the few scenarios with per-platform golden files, such as `NaN` inside

@@ -9,13 +9,25 @@ import com.anjunar.scalaee.property.internal.{Record, SetNode, Tracker}
 trait ReadOnlySetProperty[T] extends Observable:
   private[property] def node: SetNode
 
-  def size: Int                      = node.elements.size
-  def isEmpty: Boolean               = node.elements.isEmpty
-  def contains(element: T): Boolean  = node.elements.contains(element)
+  def size: Int =
+    node.ensureLoaded()
+    node.elements.size
 
-  /** Tracked read inside `computed` (5.4, 7.8): the derived value depends on the whole set; returns this set. */
+  def isEmpty: Boolean =
+    node.ensureLoaded()
+    node.elements.isEmpty
+
+  def contains(element: T): Boolean =
+    node.ensureLoaded()
+    node.elements.contains(element)
+
+  /** Tracked read inside `computed` (5.4, 7.8): the derived value depends on the whole set; returns this set. The
+    * dependency is recorded before a set that is not loaded is loaded, so that a cold derived value whose load failed
+    * is computed again once the set is loaded (7.9).
+    */
   def apply()(using tracking: Tracking): ReadOnlySetProperty[T] =
     Tracker.read(tracking, node)
+    node.ensureLoaded()
     this
 
   /** Insertion order (7.2); fails fast if the set changes during iteration. */
@@ -33,6 +45,12 @@ trait ReadOnlySetProperty[T] extends Observable:
   /** At each delivery where the set changed since this listener's baseline: the net additions and removals (7.5). */
   def onChange(listener: SetChange[T] => Unit): Subscription = node.register(Record.Change, listener)
 
+  /** False while the set is not loaded (7.9): its first read or write then calls its loader. Does not load. */
+  def isLoaded: Boolean = node.isLoaded
+
+  /** Loads the set now if it is not loaded (7.9), as its first read would. */
+  def load(): Unit = node.ensureLoaded()
+
 /** A writable set property (4.3, 7.5). Adding an element equal to one present, or removing an absent one, changes
   * nothing; removing an element and adding an equal other instance is no change either (7.5). User code that an
   * operation runs (the elements' `==` and `##`, a predicate) must not change the set: the operation then throws
@@ -40,26 +58,50 @@ trait ReadOnlySetProperty[T] extends Observable:
   */
 final class SetProperty[T] private (private[property] val node: SetNode) extends ReadOnlySetProperty[T]:
   /** True and a change if no equal element was present. */
-  def add(element: T): Boolean = node.add(element)
+  def add(element: T): Boolean =
+    node.ensureLoaded()
+    node.add(element)
 
   /** The same per element; the argument is copied first. */
-  def addAll(elements: IterableOnce[T]): Unit = node.addAll(elements)
+  def addAll(elements: IterableOnce[T]): Unit =
+    node.ensureLoaded()
+    node.addAll(elements)
 
   /** True and a change if an equal element was present. */
-  def remove(element: T): Boolean = node.remove(element)
+  def remove(element: T): Boolean =
+    node.ensureLoaded()
+    node.remove(element)
 
   /** The same per element; the argument is copied first. */
-  def removeAll(elements: IterableOnce[T]): Unit = node.removeAll(elements)
+  def removeAll(elements: IterableOnce[T]): Unit =
+    node.ensureLoaded()
+    node.removeAll(elements)
 
   /** The number removed; the predicate runs for every element before anything is removed; if it changes the set,
     * `removeIf` throws `ConcurrentModificationException` and removes nothing (5.5, 7.2).
     */
-  def removeIf(p: T => Boolean): Int = node.removeIf(p.asInstanceOf[Any => Boolean])
+  def removeIf(p: T => Boolean): Int =
+    node.ensureLoaded()
+    node.removeIf(p.asInstanceOf[Any => Boolean])
 
   /** Makes the set equal to `elements` (by `==`); elements present in both stay, with their instance and position. */
-  def setAll(elements: IterableOnce[T]): Unit = node.setAll(elements)
+  def setAll(elements: IterableOnce[T]): Unit =
+    node.ensureLoaded()
+    node.setAll(elements)
 
-  def clear(): Unit = node.clear()
+  def clear(): Unit =
+    node.ensureLoaded()
+    node.clear()
+
+  /** Makes this empty set not loaded (7.9, XR-O2), as `ListProperty.unload`: its first read or write calls `loader`,
+    * which must `fill` it; only an empty set without listeners and dependent derived values can be unloaded.
+    */
+  def unload(loader: () => Unit): Unit = node.unload(loader)
+
+  /** Fills a set that is not loaded with the distinct `elements` (the first of equal ones) and makes it loaded,
+    * notifying nobody (7.9). `PropertyException` on a loaded set.
+    */
+  def fill(elements: IterableOnce[T]): Unit = node.fill(elements)
 
   override def toString: String = node.describe
 

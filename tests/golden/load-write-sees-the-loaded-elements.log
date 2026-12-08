@@ -1,0 +1,8 @@
+#1 lines [Removed(1, ["b"]), Inserted(2, ["d"])]
+#2 ok lines = ["a", "c", "d"]
+#3 tags.add(y) on the loaded set: no event
+#4 tags added ["z"] removed []
+#5 scores [Replaced("m", 1, 2)]
+#6 in the batch: later ["p", "q"]
+#7 later [Inserted(1, ["q"])]
+#8 ok context empty at the end = true
