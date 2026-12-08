@@ -308,4 +308,6 @@ without the owner. The owner may revisit any delegated decision (Q-P39 to Q-P53,
 section 19.4).
 The request of Q-P2 / RR-P4 to rename Reflection's member descriptor `Property` remains with Reflection's owner
 session. Reflection 1.0.0-SNAPSHOT, the code of its tag v1.0.0 (commit 67db965 with the snapshot version), was verified in
-E-P67; since draft 0.18 the build consumes the release 1.0.0 and CI builds Reflection from its release commit `12364f9`.
+E-P67; since draft 0.18 the build consumed the release 1.0.0 and CI built Reflection from its release commit `12364f9`.
+Since 2026-12-08 (the owner's decision: the family moves to Reflection 1.0.1 at once) the build consumes
+1.0.1-SNAPSHOT and CI builds Reflection from `510ca35`; the release commit drops `-SNAPSHOT` (`docs/release.md`).

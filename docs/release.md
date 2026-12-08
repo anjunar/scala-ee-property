@@ -5,7 +5,8 @@ For the owner: the steps that publish a release to Maven Central. They follow Sc
 by itself, and nothing here runs without the owner's credentials and key. No session signs, uploads, tags or pushes.
 
 The owner's plan (2026-12-05): the Scala EE family is published to Maven Central **together, once every member is at
-1.0**. Until then Reflection 1.0.0 comes from the local Ivy repository, and CI builds it from its release commit.
+1.0**. Until then Reflection comes from the local Ivy repository, and CI builds it from the commit `REFLECTION_REF`
+names.
 
 ## 1. What the build has
 
@@ -27,11 +28,15 @@ Portal, the Portal user token (`SONATYPE_CENTRAL_USERNAME` and `SONATYPE_CENTRAL
 
 ## 2. Before the release
 
-1. Reflection 1.0.0 on Maven Central (published by the owner with the rest of the family). Once it is there, the CI
-   workflow's checkout of Reflection and its publish step can go: Coursier resolves 1.0.0 from Central. Reflection's
+1. Reflection 1.0.1 on Maven Central (published by the owner with the rest of the family). Once it is there, the CI
+   workflow's checkout of Reflection and its publish step can go: Coursier resolves 1.0.1 from Central. Reflection's
    fix after its tag (`0f3c37d`) is released as Reflection 1.0.1 together with 1.0.0 (decided by the owner on
-   2026-12-08); shortly before the publication every member of the family moves to 1.0.1 at once, here `reflectionV`
-   in `build.sbt` and the plug-in in `project/plugins.sbt`, so that no application mixes two Reflection releases.
+   2026-12-08), and every member of the family moves to 1.0.1 at once, so that no application mixes two Reflection
+   releases. **Done on 2026-12-08 against the snapshot:** `reflectionV` in `build.sbt` and the plug-in in
+   `project/plugins.sbt` name `1.0.1-SNAPSHOT`, CI builds Reflection from `510ca35` (version 1.0.1-SNAPSHOT); on it
+   the README's checks and the policy's (`policyForbiddenApiCheck`, its suites, `policyCheck`) passed with Scala 3.9.0,
+   every test suite with 3.10.1, and `publishAllLocal` with the policy and its kit published the snapshot again. Left
+   for the release: once Reflection's release commit sets 1.0.1, both drop `-SNAPSHOT` (no other change).
 2. The full verification green with Scala 3.9.0 and 3.10.1 (the README's list of checks) and CI green.
 
 ## 3. Releasing 1.0.0

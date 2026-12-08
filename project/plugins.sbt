@@ -6,8 +6,9 @@ addSbtPlugin("org.scala-native"   % "sbt-scala-native" % "0.5.13")
 addSbtPlugin("pl.project13.scala" % "sbt-jmh"          % "0.4.8")
 // Phase 3: Scala EE Reflection's published plugin (read-only, from ~/.ivy2/local), enabled only on the resolution
 // engine's test project and the pilots; it is not triggered elsewhere (noTrigger), so the core stays free of it (3.2).
-// Reflection 1.0 (Q-P59): its release 1.0.0, the tag v1.0.0; the same version as reflectionV.
-addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % "1.0.0")
+// Reflection 1.0 (Q-P59); since 2026-12-08 the family's 1.0.1 (docs/release.md), its snapshot until Reflection's release
+// commit; the same version as reflectionV.
+addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % "1.0.1-SNAPSHOT")
 // Phase 5 (21): MiMa's plug-in resolves the published release the API is compared with (project/ApiCheck.scala).
 addSbtPlugin("com.typesafe" % "sbt-mima-plugin" % "1.2.1")
 // Signing for Maven Central (docs/release.md), as in Scala EE Reflection. The keys stay with the owner; nothing in this

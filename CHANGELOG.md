@@ -6,7 +6,7 @@ Scala EE Property follows semantic versioning from 1.0.0 (Q-P48).
 
 The first release: the core `scala-ee-property`, the path artifact `scala-ee-property-path` and the resolution engine
 `scala-ee-property-resolution`, for the JVM and Scala.js, and the JavaFX bridge `scala-ee-property-javafx` for the JVM,
-on Scala EE Reflection 1.0.0 (Q-P60, Q-P66). What they contain is
+on Scala EE Reflection 1.0.1, the release the whole family moves to (Q-P60, Q-P66). What they contain is
 described in the [user guide](docs/guide.md) and in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); the phase reports
 in `docs/phase1` to `docs/phase7` record how each part was built and verified.
 

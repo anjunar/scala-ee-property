@@ -5,9 +5,10 @@
 # Each check is one one-shot sbt invocation (`sbt --server -batch`, no thin client), so that a failing step names the
 # failing check. Modelled on Scala EE Reflection's own workflow; action versions as used there on 2026-12-01.
 #
-# Scala EE Reflection 1.0.0 is not on Maven Central until the owner publishes the Scala EE family together (once every
-# member is at 1.0), so the job builds it from source at REFLECTION_REF, the commit tagged v1.0.0 (version 1.0.0, as
-# build.sbt and project/plugins.sbt name it), and publishes it into the runner's own ~/.ivy2/local. Once it is on
+# Scala EE Reflection is not on Maven Central until the owner publishes the Scala EE family together (once every
+# member is at 1.0), so the job builds it from source at REFLECTION_REF (version 1.0.1-SNAPSHOT, as build.sbt and
+# project/plugins.sbt name it; the family moves to 1.0.1, docs/release.md), and publishes it into the runner's own
+# ~/.ivy2/local. Once it is on
 # Maven Central, the checkout and the publish step can go. On Windows, Scala Native's clang must be newer than the runner's LLVM
 # for the runner's Visual Studio headers; the step that upgrades it is Reflection's, at the same commit (phase 5
 # review, F5).
@@ -23,9 +24,9 @@ permissions:
 
 env:
   REFLECTION_REPOSITORY: anjunar/scala-ee-reflection
-  # Reflection's commit 12364f9 (the release commit, tagged v1.0.0), in full: actions/checkout treats anything
-  # but 40 or 64 hex digits as a branch or tag name (phase 5 review, F2).
-  REFLECTION_REF: 12364f90d92deacef12fe160b3e96455904abdce
+  # Reflection's commit 510ca35 (1.0.1-SNAPSHOT: the fixes 0f3c37d and 510ca35 after the tag v1.0.0), in full:
+  # actions/checkout treats anything but 40 or 64 hex digits as a branch or tag name (phase 5 review, F2).
+  REFLECTION_REF: 510ca35d6e6437031478533143dd604795673e35
 
 jobs:
   checks:

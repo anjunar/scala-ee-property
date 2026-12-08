@@ -140,9 +140,11 @@ lazy val testsMatrix = projectMatrix
 
 // The resolution engine (section 12, ADR-P10): the only module that knows both the core and Scala EE Reflection. It
 // consumes Reflection's published API (read-only, ~/.ivy2/local) on the JVM and on Scala.js (RR-P1); Reflection's plugin
-// is not enabled here, since the engine itself describes nothing. Reflection 1.0 (Q-P59): its release 1.0.0 (the tag
-// v1.0.0), from ~/.ivy2/local until the owner publishes it to Maven Central with the rest of the family.
-lazy val reflectionV = "1.0.0"
+// is not enabled here, since the engine itself describes nothing. Reflection 1.0 (Q-P59), from ~/.ivy2/local until the
+// owner publishes it to Maven Central with the rest of the family. The owner's decision of 2026-12-08: the whole family
+// moves to Reflection 1.0.1 at once, shortly before the publication; until Reflection's release commit sets 1.0.1, its
+// snapshot (fix 0f3c37d, ADR-030 there). The release commit drops "-SNAPSHOT" here and in project/plugins.sbt.
+lazy val reflectionV = "1.0.1-SNAPSHOT"
 
 // Canonical property paths (section 23, phase 6): PropertyPath, the selector macro and the capture protocol. They need
 // Scala EE Reflection's api (TypeToken) and nothing else, not the core (Q-P56, 23.2 rule 6), so that a consumer whose
