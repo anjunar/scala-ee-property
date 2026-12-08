@@ -25,3 +25,21 @@ Decision
   ORM sets a child's @Owner field when the child is added and clears it when it is removed. It is an addition without
   a break, checked by `apiCheck` against 1.0.
 * The design is 1.1's (19.5).
+
+Addendum, the same day, 10:20 local time
+----------------------------------------
+
+The ORM recorded the decision as its Q-O15 in its draft 0.18 (commit 98e938e, its E-O34), with XR-O5 in its 14.1 and
+a design sketch of the owner pointer in its 14.3. Its five requirements, which Property's 19.5 now carries:
+
+1. When: inside the mutating call, after the holder's content changed and before its listeners are queued, also
+   inside `Property.batch` and inside a listener.
+2. What: the elements that entered and that left, for every mutation (`add`, `insert`, `remove`, `update` by index,
+   `setAll`, `clear`, `retain`, a set's replacements); a moved element of a list is neither.
+3. Not for hydration: `fill` and the loader's filling do not call it.
+4. The hook's own write of the element's `@Owner` member is an ordinary write, neither a load nor refused under
+   `inPropagation`.
+5. Nothing for a holder without a hook.
+
+The holders asked are `ListProperty`, `SetProperty` and the scalar holder of an owned to-one entity; maps are not.
+The ORM's XR-O6 is to the JSON mapper and asks nothing of Property.
