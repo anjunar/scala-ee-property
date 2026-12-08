@@ -7,7 +7,7 @@ the read-only and writable list, set and map properties, with change and invalid
 bindings and batches. Its consumers are the future JSON mapper, the ORM, validation, UI binding (`scalajs-ui`), domain
 models, application state and the Anjunar Saga Engine. It runs on the JVM, in a GraalVM native image and on Scala.js.
 
-State (2026-12-08): architecture draft 0.21: collections that load on access (7.9, `unload`, `fill`, `isLoaded`, `load()`, `Property.inPropagation`), the ORM's XR-O2, decided by the owner (Q-P70, E-P77) and published locally as 1.0.0-SNAPSHOT for the ORM; draft 0.20 recorded the requests of the family's other members (19.5). Draft 0.19: the JavaFX bridge ships with 1.0; prepared for the release of 1.0 (`docs/release.md`): Reflection 1.0.0,
+State (2026-12-08): architecture draft 0.22: Q-P54 decided (E-P78). Draft 0.21: collections that load on access (7.9, `unload`, `fill`, `isLoaded`, `load()`, `Property.inPropagation`), the ORM's XR-O2, decided by the owner (Q-P70, E-P77) and published locally as 1.0.0-SNAPSHOT for the ORM; draft 0.20 recorded the requests of the family's other members (19.5). Draft 0.19: the JavaFX bridge ships with 1.0; prepared for the release of 1.0 (`docs/release.md`): Reflection 1.0.0,
 version `1.0.0-SNAPSHOT` in `version.sbt`, POM metadata, the MIT licence (the owner's choice for the whole family),
 signing and staging; the family is published to Maven Central together once every member is at 1.0. Phase 7a, the JavaFX bridge (`javafx/`, `javafx-tests/`), is implemented,
 verified on Scala 3.9.0 and 3.10.1, on HotSpot and in a native image, and documented (E-P73 to E-P76;
@@ -29,7 +29,8 @@ entity and the capture protocol for consumer DSLs (`PathCapture`, `PathScope`, `
 (Q-P57); pilots in `pilots/` (a policy, a JPQL adapter, an ORM over `Ref` wrappers) that needed no change to Property;
 B-P14 and B-P15 decided (Q-P58). Section 23 was reviewed independently before it was implemented (E-P56,
 `docs/phase6/section23-review.md`); Q-P50 to Q-P53 and Q-P58 were decided as recommended under the delegation, Q-P56
-and Q-P57 by the owner (E-P57). Q-P54, the requests to the siblings, is open. The core is unchanged by phase 6.
+and Q-P57 by the owner (E-P57). Q-P54, the requests to the siblings, was decided on 2026-12-08 (E-P78): the ORM adopts
+paths now, validation in 1.1. The core is unchanged by phase 6.
 The owner accepted Q-P1 to Q-P35 and ADR-P01 to ADR-P12 (E-P13),
 then Q-P36 to Q-P38 (E-P21, E-P22), and delegated the decisions of phases 2 to 5 (E-P25). Phases 1 to 4 are
 implemented, independently reviewed and verified (`docs/phaseN/report.md`; the findings of the reviews of phases 3
@@ -293,9 +294,9 @@ which files you changed.
 Phase 7b, JCommander's spike on the bridge (24.7, criterion 6), is the consumer's, in its own repository; what it
 reports may call for the Q-P69 alternative (a direct connection to a control's property). A bug report to OpenJFX
 is the owner's choice for the change builder's
-`NullPointerException` (E-P74, fault A, still in 27). The bridge ships with 1.0 (Q-P66, revised 2026-12-05). The
-owner's yes to Q-P54: the requests to the ORM's and validation's owner sessions (section 23, its evidence,
-`docs/phase6/report.md` and A-P11's precondition); their texts are not written yet. A-P13 by hand in IntelliJ IDEA. The
+`NullPointerException` (E-P74, fault A, still in 27). The bridge ships with 1.0 (Q-P66, revised 2026-12-05). Q-P54
+is decided (2026-12-08, E-P78, draft 0.22): the ORM adopts canonical paths now, in its own repository; validation 1.0
+stays as it is and adopts `PropertyPath` in 1.1, as an addition without a break. A-P13 by hand in IntelliJ IDEA. The
 `@main` finding of E-P61 belongs to Reflection's owner session. `Scala-EE-ORM-Architecture.md` in the root is the
 owner's (phase 6 report, section 12).
 Independently: the owner's part of phase 5 is done up to the release: the repository `anjunar/scala-ee-property`

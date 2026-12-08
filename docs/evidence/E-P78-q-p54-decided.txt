@@ -1,0 +1,30 @@
+E-P78: Q-P54 decided by the owner, 2026-12-08 (architecture draft 0.22; 19.4, 23.7).
+Kind: record.
+
+Q-P54 asked whether the siblings' owner sessions should be asked to adopt canonical paths: the ORM for its queries and
+fetch plans (instead of alias instances), validation for its dependencies and the `Path` of a violation (which in its
+core means admitting `scala-ee-property-path` under its ADR-V08).
+
+On 2026-12-08 two lists of decisions reached the owner, each with recommendations: the ORM's thread recommended that
+the ORM and validation adopt `PropertyPath`; the thread that brought Property, Validation, CDI, UI and Reflection to 1.0
+recommended "not in Validation 1.0, because it changes its path model and its dependency rule". He answered both "as
+recommended". The second thread put the conflict to him, in German:
+
+    Meine Empfehlung bleibt: Das ORM übernimmt `PropertyPath` jetzt. Validation 1.0 bleibt, wie sie ist, und bekommt
+    `PropertyPath` in 1.1 als Ergänzung ohne Bruch.
+
+He answered in the project chat, verbatim (the rest of the sentence concerns budgets of another member):
+
+    Alles wie empfohlen, aber die Budgets dürfen ruhig höher sein, es ist schon klein genug
+
+The project's coordinator recorded it the same way: Q-P54 decided as recommended.
+
+Decision
+--------
+
+* The ORM adopts canonical paths now, in its own repository (queries through the capture protocol, fetch plans
+  through selectors; section 23.7). What it needs of Property is met (23.7, A-P11's precondition is the ORM's).
+* Validation 1.0 stays as it is (its ADR-V08 unchanged). Validation 1.1 adopts `PropertyPath` for its dependencies and
+  the `Path` of a violation, as an addition without a break; then its core admits the path artifact, which depends on
+  Reflection's api only.
+* Nothing changes in Property.
