@@ -1,0 +1,81 @@
+# E-PP11: Property Policy PP5, the freeze, 2026-12-08
+#
+# 1. The owner's decisions. On 2026-12-08 the coordinator put the ORM's twelve open points to the owner; he answered
+#    "alles wie empfohlen". Recorded in scala-ee-orm's docs/ARCHITECTURE.md 14.2 (its evidence E-O22). The points that
+#    concern this document, as put to him:
+#      4  Release order: the ORM (and Property's policy module) may follow the family's first joint release
+#      5  Policy questions Q-PP5, Q-PP7 to Q-PP10, Q-PP12: as built; recorded in the policy module's PP5
+#      6  Policy budgets B-PP1 to B-PP4: as proposed; recorded in PP5
+#    Point 4 answers Q-PP6 as its recommendation reads. The answer was relayed to this session by the project's
+#    coordinator, quoting the owner's words.
+#
+# 2. apiCheck with the policy and its kit (build.sbt; api-check/exclusions.txt), against the local 1.0.0-SNAPSHOT,
+#    which is the policy as built here (so the release rows show that the check runs, not that an API was kept):
+#    $env:SCALA_EE_API_BASELINE='1.0.0-SNAPSHOT'; sbt --server -batch "apiCheck"
+#
+#    The first run, before the release jars were unpacked without Reflection's generated classes, failed with
+#      java.nio.file.NoSuchFileException: /com/anjunar/scalaee/property/policy/testkit/model/KitRef$$Reflection.tasty
+#    and then, with the descriptors left out but the generated module kept,
+#      MissingClassProblem: com.anjunar.scalaee.reflection.generated.com_anjunar_scala_ee_property_policy_testkit.Module
+#    (PP5 report 2). The run after the fix:
+
+[api] fixture: MiMa 3, TASTy-MiMa 3 problem(s)
+[api] core-itself: MiMa 0, TASTy-MiMa 0 problem(s)
+[api] resolution-itself: MiMa 0, TASTy-MiMa 0 problem(s)
+[api] path-itself: MiMa 0, TASTy-MiMa 0 problem(s)
+[api] javafx-itself: MiMa 0, TASTy-MiMa 0 problem(s)
+[api] policy-itself: MiMa 0, TASTy-MiMa 0 problem(s)
+[api] policy-testkit-itself: MiMa 0, TASTy-MiMa 0 problem(s)
+[api] core-release: MiMa 0, TASTy-MiMa 0 problem(s)
+[api] resolution-release: MiMa 0, TASTy-MiMa 0 problem(s)
+[api] path-release: MiMa 0, TASTy-MiMa 0 problem(s)
+[api] javafx-release: MiMa 0, TASTy-MiMa 0 problem(s)
+[api] policy-release: MiMa 0, TASTy-MiMa 0 problem(s)
+[api] policy-testkit-release: MiMa 0, TASTy-MiMa 0 problem(s)
+[api] result: PASS; C:\Users\Patrick\IdeaProjects\scala-ee-property\target\phase5\api\summary.txt
+
+# target/phase5/api/summary.txt:
+
+API check (docs/ARCHITECTURE.md 21, phase 5): MiMa (mima-core 1.2.1) and TASTy-MiMa (1.4.1 with tasty-query 1.10.0)
+baseline: the published release 1.0.0-SNAPSHOT (SCALA_EE_API_BASELINE) (the core, the path artifact and the engine, Q-P60; the JavaFX bridge from its first release, Q-P66)
+not API (api-check/exclusions.txt): --private-package=com.anjunar.scalaee.property --private-package=com.anjunar.scalaee.property.resolution --private-package=com.anjunar.scalaee.property.javafx --private-package=com.anjunar.scalaee.property.policy --exclude=com\.anjunar\.scalaee\.property\.internal\..* --exclude=com\.anjunar\.scalaee\.property\.policy\.internal\..* --exclude=com\.anjunar\.scalaee\.property\.path\.[A-Za-z$]+[.#]inline\$?(PathMacros|CaptureMacros) --api=com\.anjunar\.scalaee\.property\.internal\.Context\$?(\.(current|enterBatch|exitBatch|failedInBatch|MODULE\$))?
+
+Self-test (at least one problem from each tool expected):
+mima fixture: 3 problem(s), 0 excluded
+  DirectMissingMethodProblem: probe.Api.removed: method removed()Int in class probe.Api does not have a correspondent in new version
+  IncompatibleResultTypeProblem: probe.Api.widened: method widened(Int)Int in class probe.Api has a different result type in new version, where it is Long rather than Int
+  ReversedMissingMethodProblem: probe.Sealed.b: abstract method b()Int in trait probe.Sealed is present only in new version
+tasty-mima fixture: 3 problem(s), 0 excluded
+  MissingTermMember: probe.Api.removed: The member probe.Api.removed with signature ():scala.Int does not have a correspondant in current version
+  MissingTermMember: probe.Api.widened: The member probe.Api.widened with signature (scala.Int):scala.Int does not have a correspondant in current version
+  NewAbstractMember: probe.Sealed.b: The member probe.Sealed.b with signature ():scala.Int was concrete or did not exist but is abstract in current version
+
+The API against itself (none expected):
+mima core-itself: 0 problem(s), 0 excluded
+tasty-mima core-itself: 0 problem(s), 0 excluded
+mima resolution-itself: 0 problem(s), 0 excluded
+tasty-mima resolution-itself: 0 problem(s), 0 excluded
+mima path-itself: 0 problem(s), 0 excluded
+tasty-mima path-itself: 0 problem(s), 0 excluded
+mima javafx-itself: 0 problem(s), 0 excluded
+tasty-mima javafx-itself: 0 problem(s), 0 excluded
+mima policy-itself: 0 problem(s), 0 excluded
+tasty-mima policy-itself: 0 problem(s), 0 excluded
+mima policy-testkit-itself: 0 problem(s), 0 excluded
+tasty-mima policy-testkit-itself: 0 problem(s), 0 excluded
+
+The API against the baseline (none allowed):
+mima core-release: 0 problem(s), 0 excluded
+tasty-mima core-release: 0 problem(s), 0 excluded
+mima resolution-release: 0 problem(s), 0 excluded
+tasty-mima resolution-release: 0 problem(s), 0 excluded
+mima path-release: 0 problem(s), 0 excluded
+tasty-mima path-release: 0 problem(s), 0 excluded
+mima javafx-release: 0 problem(s), 0 excluded
+tasty-mima javafx-release: 0 problem(s), 0 excluded
+mima policy-release: 0 problem(s), 0 excluded
+tasty-mima policy-release: 0 problem(s), 0 excluded
+mima policy-testkit-release: 0 problem(s), 0 excluded
+tasty-mima policy-testkit-release: 0 problem(s), 0 excluded
+
+result: PASS

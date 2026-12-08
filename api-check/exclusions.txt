@@ -24,9 +24,16 @@
 # bridge's own package, beside its API; MiMa reads their Scala visibility, TASTy-MiMa needs the third private-package
 # line. The bridge defines no public inline member; its own calls of the inline `Property.batch` reference only the
 # members the api rule below covers.
+# The Property Policy and its kit (policy 18.2, PP5): the policy's engine, sessions and compiled tables live in
+# `policy.internal` and are private[policy], and so are some members of its public classes (constructors, the compiled
+# policy, the bounds' tree): the fourth private-package line and the second exclude line. Its public inline operators
+# (`rules`, `readable`, `writable`, `hidden`, `ownedBy`) reference only `Grants`, `PathCapture` and the vocabulary's
+# rules, which are API. The kit has nothing private.
 private-package com.anjunar.scalaee.property
 private-package com.anjunar.scalaee.property.resolution
 private-package com.anjunar.scalaee.property.javafx
+private-package com.anjunar.scalaee.property.policy
 exclude com\.anjunar\.scalaee\.property\.internal\..*
+exclude com\.anjunar\.scalaee\.property\.policy\.internal\..*
 exclude com\.anjunar\.scalaee\.property\.path\.[A-Za-z$]+[.#]inline\$?(PathMacros|CaptureMacros)
 api com\.anjunar\.scalaee\.property\.internal\.Context\$?(\.(current|enterBatch|exitBatch|failedInBatch|MODULE\$))?

@@ -260,16 +260,20 @@ lazy val pilotsMatrix = projectMatrix
 
 // The Property Policy (docs/policy/ARCHITECTURE.md, phase PP1; Q-PP1): who may read and write which logical property.
 // A consumer above the resolution engine; of Reflection its api only (4.2). JVM and Scala.js rows, no Scala Native row
-// (Q-PP10). Not published before its freeze (PP5), so no API baseline yet.
+// (Q-PP10). Frozen with PP5: in apiCheck against itself, and against a release from its first one on, as the core.
 lazy val policyMatrix = projectMatrix
   .in(file("policy"))
   .withId("scalaEePropertyPolicy")
   .dependsOn(resolutionMatrix)
+  // PP5 (11.4, A-PP3): PolicySession and ObjectDecisions are described (@reflect), so that CDI can proxy a request-scoped
+  // session; nothing else of the policy is.
+  .enablePlugins(ScalaEeReflectionPlugin)
   .settings(
     name := "scala-ee-property-policy",
+    reflectionScope := ReflectionScope.Annotated,
     libraryDependencies += "com.anjunar" %% "scala-ee-reflection-api" % reflectionV
   )
-  .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmSettings)
+  .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmSettings ++ apiBaselineSettings)
   .jsPlatform(scalaVersions = Seq(scalaV), settings = jsSettings)
 
 // The policy's tests (PP1, PP2): a domain model modelled on the application's, compiled with Reflection's plugin as an
@@ -294,8 +298,8 @@ lazy val policyBenchMatrix = projectMatrix
 
 // The policy's conformance kit for adapters (docs/policy/ARCHITECTURE.md 4.1, 9.5; PP3): a small model of its own,
 // described by Reflection's plugin, generated worlds, and the check that an adapter's store and its translation of
-// conditions agree with the decisions; the reference interpreter as an adapter. JVM and Scala.js rows; like the policy,
-// not published before its freeze (PP5).
+// conditions agree with the decisions; the reference interpreter as an adapter. JVM and Scala.js rows; frozen with the
+// policy (PP5) and in apiCheck like it, since adapters compile against it.
 lazy val policyTestkitMatrix = projectMatrix
   .in(file("policy-testkit"))
   .withId("scalaEePropertyPolicyTestkit")
@@ -305,7 +309,7 @@ lazy val policyTestkitMatrix = projectMatrix
     name              := "scala-ee-property-policy-testkit",
     reflectionInclude := Seq("com.anjunar.scalaee.property.policy.testkit.model.**")
   )
-  .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmSettings)
+  .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmSettings ++ apiBaselineSettings)
   .jsPlatform(scalaVersions = Seq(scalaV), settings = jsSettings)
 
 lazy val policyTestsMatrix = projectMatrix
@@ -706,6 +710,8 @@ lazy val root = project
       val _        = (resolution / Compile / compile).value
       val _        = (path / Compile / compile).value
       val _        = (javafx / Compile / compile).value
+      val _        = (policy / Compile / compile).value
+      val _        = (policyTestkit / Compile / compile).value
       val out      = (ThisBuild / baseDirectory).value / "target" / "phase5" / "api"
       val coreDir  = (core / Compile / classDirectory).value
       val coreCp   = files((core / Compile / dependencyClasspath).value)
@@ -715,6 +721,11 @@ lazy val root = project
       val pathCp   = files((path / Compile / dependencyClasspath).value)
       val fxDir    = (javafx / Compile / classDirectory).value
       val fxCp     = files((javafx / Compile / dependencyClasspath).value)
+      // The Property Policy and its kit (policy 18.2, PP5): frozen like the others.
+      val polDir   = (policy / Compile / classDirectory).value
+      val polCp    = files((policy / Compile / dependencyClasspath).value)
+      val kitDir   = (policyTestkit / Compile / classDirectory).value
+      val kitCp    = files((policyTestkit / Compile / dependencyClasspath).value)
       // What is not API (the internal package, private[property] members): api-check/exclusions.txt. The fixture is
       // compared without it, so that the self-test sees every difference.
       val notApi   = ApiCheck.exclusions((ThisBuild / baseDirectory).value / "api-check" / "exclusions.txt")
@@ -725,17 +736,36 @@ lazy val root = project
         ApiCheck.compare(tool, "resolution-itself", resDir, resDir, resCp, notApi, out, log),
         ApiCheck.compare(tool, "path-itself", pathDir, pathDir, pathCp, notApi, out, log),
         // The JavaFX bridge (24.7, criterion 5): against itself, and against the release like the others (Q-P66).
-        ApiCheck.compare(tool, "javafx-itself", fxDir, fxDir, fxCp, notApi, out, log)
+        ApiCheck.compare(tool, "javafx-itself", fxDir, fxDir, fxCp, notApi, out, log),
+        ApiCheck.compare(tool, "policy-itself", polDir, polDir, polCp, notApi, out, log),
+        ApiCheck.compare(tool, "policy-testkit-itself", kitDir, kitDir, kitCp, notApi, out, log)
       )
       val corePrevious = (core / mimaPreviousClassfiles).value.values.toSeq
       val resPrevious  = (resolution / mimaPreviousClassfiles).value.values.toSeq
       val pathPrevious = (path / mimaPreviousClassfiles).value.values.toSeq
       val fxPrevious   = (javafx / mimaPreviousClassfiles).value.values.toSeq
+      val polPrevious  = (policy / mimaPreviousClassfiles).value.values.toSeq
+      val kitPrevious  = (policyTestkit / mimaPreviousClassfiles).value.values.toSeq
       val released =
         corePrevious.map(f => ApiCheck.compare(tool, "core-release", f, coreDir, coreCp, notApi, out, log)) ++
           resPrevious.map(f => ApiCheck.compare(tool, "resolution-release", f, resDir, resCp, notApi, out, log)) ++
           pathPrevious.map(f => ApiCheck.compare(tool, "path-release", f, pathDir, pathCp, notApi, out, log)) ++
-          fxPrevious.map(f => ApiCheck.compare(tool, "javafx-release", f, fxDir, fxCp, notApi, out, log))
+          fxPrevious.map(f => ApiCheck.compare(tool, "javafx-release", f, fxDir, fxCp, notApi, out, log)) ++
+          // The policy's and the kit's jars hold what Reflection's plug-in generates (the policy's two described traits,
+          // the kit's model): descriptors (`…$$Reflection`), packed without the TASTy files their class files name, so
+          // that MiMa fails on them, and a module in `reflection.generated`. None is API (the registry finds them by
+          // name), and none is in the "itself" rows, which compare the compiler's classes only (policy PP5 report 2).
+          Seq("policy-release" -> (polPrevious, polDir, polCp), "policy-testkit-release" -> (kitPrevious, kitDir, kitCp))
+            .flatMap { case (label, (previous, dir, cp)) =>
+              previous.map { f =>
+                val unpacked = out / (label + "-classes")
+                IO.delete(unpacked)
+                IO.unzip(f, unpacked, new NameFilter {
+                  def accept(n: String) = !n.contains("$$Reflection") && !n.startsWith("com/anjunar/scalaee/reflection/generated/")
+                })
+                ApiCheck.compare(tool, label, unpacked, dir, cp, notApi, out, log)
+              }
+            }
       ApiCheck.report(selfTest, same, released, notApi, scalaVersion.value, out, log)
     },
     // Q-P14: Scala Native links the conformance program (and runs it; its log is compared like the others).

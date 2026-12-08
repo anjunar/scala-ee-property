@@ -6,6 +6,7 @@ import com.anjunar.scalaee.property.path.PropertyPath
 import com.anjunar.scalaee.property.policy.internal.{Builder, Compiled, Conditions, SessionImpl}
 import com.anjunar.scalaee.property.resolution.{LogicalProperty, PropertyModel, PropertyResolver}
 import com.anjunar.scalaee.reflection.ClassDescriptor
+import com.anjunar.scalaee.reflection.annotation.reflect
 
 /** A compiled policy (docs/policy/ARCHITECTURE.md 5.7, 6.1): immutable after `build`, shared by all threads. What
   * belongs to a request is a [[PolicySession]].
@@ -54,8 +55,11 @@ final case class Uncovered(cls: ClassDescriptor[?], reason: String)
 
 /** One caller's decisions for one request (6.1, 6.2): one per caller and request, confined to it. It holds the caller,
   * his principal and the answers of the caller's rules; it holds no object of the application beyond a call.
+  *
+  * Described by Reflection (`@reflect`), so that a producer can make one request-scoped behind CDI's client proxy (11.4,
+  * A-PP3), as the mapper's `AccessControl`.
   */
-trait PolicySession:
+@reflect trait PolicySession:
   /** Enters the root of a walk: `target` may be `null` for an object the caller is about to create (5.6). `owner` is the
     * owner of an object whose type has no `ownedBy` (5.5); an object whose type has one finds its owner itself.
     */
@@ -124,8 +128,10 @@ trait PolicySession:
     */
   def condition[E, V](path: PropertyPath[E, V], mode: Mode = Mode.Read): Condition[E]
 
-/** The decisions for one object entered by a walk (6.2): the object, its state and its owner. */
-trait ObjectDecisions:
+/** The decisions for one object entered by a walk (6.2): the object, its state and its owner. Described like
+  * [[PolicySession]], whose methods return it.
+  */
+@reflect trait ObjectDecisions:
   /** May the caller read `property` of this object? */
   def mayRead(property: LogicalProperty[?]): Boolean
 

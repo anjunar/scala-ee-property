@@ -1,0 +1,210 @@
+# E-PP10: Property Policy PP4 on its consumers, 2026-12-08
+#
+# The mapper's bridge (J5b): scala-ee-json-mapper, commit f1b425a; docs/j5b/report.md and its evidence there.
+# The ORM's adapter: scala-ee-orm, commit a370bb2 (PP4) and the commit after it (A-PP3's test); docs/pp4/report.md and
+# E-O31 there. PostgreSQL 19.0 laboratory on 127.0.0.1:54329.
+#
+# 1. A-PP3 as first built. In scala-ee-orm, with the policy as published before PP5 (no descriptors):
+#    sbt --server -batch "pocTests/testOnly com.anjunar.scalaee.orm.poc.PolicySuite com.anjunar.scalaee.orm.poc.PolicyCdiSuite"
+#    Excerpt of the log (lines shortened by nothing, the stack trace cut):
+
+[warn] [reflection] warning R136 poc-tests/src/main/scala/com/anjunar/scalaee/orm/poc/PolicyBeans.scala:20:32: com.anjunar.scalaee.orm.poc.PolicySessions.session carries @com.anjunar.scalaee.cdi.context.RequestScoped, which requests the proxy shape of its result type com.anjunar.scalaee.property.policy.PolicySession, but com.anjunar.scalaee.property.policy.PolicySession is not proxyable: it has no descriptor: no module on the classpath describes it, so no generated proxy can dispatch its members (11.3) (11.4)
+[warn] [reflection] warning R131 reflectionProxyShapes: entry [com.anjunar.scalaee.property.policy.PolicySession]: not registered: com.anjunar.scalaee.property.policy.PolicySession is not proxyable: it has no descriptor: no module on the classpath describes it, so no generated proxy can dispatch its members (11.3) (11.4)
+  + A-PP7: the ORM's adapter passes the policy's conformance kit against PostgreSQL 19 0.92s
+  + the store: one statement per prepare, share, unshare, a principal removed 0.013s
+  + A-PP9 and 5.8: the owner through a Ref is read without a load; a search finds by what the caller may read 0.01s
+==> X com.anjunar.scalaee.orm.poc.PolicyCdiSuite.A-PP3: a request-scoped PolicySession through its client proxy, generic methods and default arguments included  0.064s com.anjunar.scalaee.cdi.spi.DeploymentException: deployment problems:
+
+#    (The deployment problem printed with it, C205, concerned the test's own caller bean, a class with a concrete var,
+#    which has no delegating proxy either; the test's bean was rewritten with a def and a method. The policy's part is
+#    R136 and R131: the session's trait had no descriptor.)
+#
+# 2. After the fix (PP5: Reflection's plug-in on policy/, @reflect on PolicySession and ObjectDecisions), in
+#    scala-ee-property:
+#    sbt --server -batch "policyForbiddenApiCheck; scalaEePropertyPolicyTests/testFull; scalaEePropertyPolicyTestkit/testFull; policyCheck"
+#    then publishLocal of the policy and its kit (JVM and Scala.js rows), 1.0.0-SNAPSHOT.
+
+result: PASS (0 violations)
+result: PASS (0 violations)
+  + 9.5: the kit passes against the reference interpreter, with exact and strict conditions among its cases 0.317s
+  + 9.5: the kit finds an adapter whose translation of Shared is wrong, and one whose store loses sharings 0.273s
+  + 9.5: the kit's worlds are the same for a seed 0.003s
+  + 8.2: every case of isVisible's inputs, and the fact is read exactly where isVisible reads its stored row 0.064s
+  + 8.2: an administrator gets no exception; a setting is found by owner and name, shared by two classes (8.1) 0.011s
+  + B-PP3: one loader call per fact with open questions, whatever the size of the graph 0.045s
+  + B-PP3: no loader call where no rule on the way reads a fact 0.006s
+  + 10: a description decides as mayRead and mayWrite, and names a setting for its owner and for nobody else 0.139s
+  + 7.2: after prepare, a walk within the same bounds never meets a fact that is not loaded (output) 0.126s
+  + 7.2, F3: an object reached under two owners is prepared for both 0.04s
+  + 7.2, F2: after prepare with Mode.Input, a merge within the same bounds never meets a fact that is not loaded 0.08s
+  + 7.3: OnMissing.Deny refuses and counts, Load loads one question at a time, Fail names fact, question and property 0.005s
+  + A-PP1: an ownedBy path through holders, an Option, a plain member and a reference builds as written 0.004s
+  + A-PP1: the owner is read from the object; no value on the way means no owner (F16) 0.005s
+  + A-PP5: a section for a described trait applies to the classes that implement it 0.002s
+  + A-PP6: the registry lists the described subtypes, and a subtype without rules fails the build 0.014s
+  + 5.7: the test application's policy builds 0.004s
+  + 5.7: a path that does not resolve 0.004s
+  + 5.7: a grant of more than one step 0.003s
+  + 5.7: writable on a property that cannot be written 0.002s
+  + 5.7: two sections for one type, also for two applications of one generic class 0.003s
+  + 5.7: two entries for one property and access; a contradiction is not settled by order 0.002s
+  + 5.7: a test of another type 0.003s
+  + 5.7: an owner path through a collection 0.003s
+  + 5.7, F11: an ownedBy in a subtype of a type that has one 0.004s
+  + 5.7: a class that Reflection does not describe 0.001s
+  + 5.7, F21: a section written with another vocabulary object 0.001s
+  + 5.7: one default and one ownedBy per type 0.002s
+  + 5.7: a property nobody decided, and a default that states one access decides nothing (F5) 0.003s
+  + 5.7: a default of a subtype does not decide inherited members, and the message says where to decide them 0.004s
+  + 5.7: all problems of one build are reported together, the message lists them 0.005s
+  + closed: a class without rules, a property without a grant and an object that is not described are refused 0.003s
+  + an anonymous caller reads what is public only, and is not the owner of an object without an owner (F21) 0.004s
+  + F10: an existing object placed under a holder that does not hold it gets no owner there 0.003s
+  + F10: containment in a collection, below and above the linear limit 0.004s
+  + F17: a test on an object that does not exist yet is no without being called 0.006s
+  + a caller rule is evaluated once per session, and a function that throws leaves the call (14.1, row 2) 0.006s
+  + F1: a property that may be written and not read 0.003s
+  + whileNew, the owner and the caller: the application's rule classes admit and refuse (RQ11) 0.005s
+  + a decision by a path of one step; other paths are refused 0.004s
+  + explain names the rule, its source and each leaf 0.003s
+  + F14: decisions are shared only for classes whose rules read neither the object nor its owner 0.003s
+  + a policy never changes: built twice from the same sections, it describes itself and decides the same 0.012s
+  + coverage lists the described classes outside the policy 0.002s
+  + 5.7: classes without rules below a base type that has them, and what their messages name 0.007s
+  + 5.7, 5.8: a step through a reference wrapper that is not declared fails the build 0.003s
+  + 9.5: the test model's policy: an exact condition holds where the decisions admit, a strict one only there 0.328s
+  + 9.5: the same for rules with ! over caller rules, owner and tests (F15) 0.109s
+  + 9.5: the same for 40 policies with random rules, every kind of leaf, &&, || and !, each on 3 worlds 0.369s
+  + 9.5: the generated worlds hold rows whose owner path yields no value, and the callers one without a principal (F16, F21) 0.008s
+  + 9.2: on 5,000 random conditions, the simplified one means the unsimplified one, on every row and every answer of its opaque parts 0.062s
+  + 9.2, F15: strict is exact and admits no row the condition may refuse, for every answer of its opaque parts 0.065s
+  + 9.2: everyone, nobody and the caller rules are answered by the session 0.002s
+  + 9.2: owner is OwnerIs with the caller's principal; never for an anonymous caller and where no type has an owner 0.0s
+  + 9.2: whileNew is never on a stored row 0.0s
+  + 9.2: managed is OwnerIs or Shared for a principal, Shared without a viewer for anonymous where public, else never 0.002s
+  + 9.2: test and asks are opaque; &&, || and ! are simplified 0.0s
+  + 9.1: the conjunction along the path, the owner after the path to the nearest type with one, no rule for a dereference 0.001s
+  + 9.1: the two limits give an opaque condition: the owner beyond a collection, another rule in a described subtype 0.001s
+  + 9.1: a class without rules gives never; Mode.Input is refused; holds refuses an opaque condition 0.002s
+  + 9.5: the interpreter reads owner paths as the decisions do: Option, a loaded reference, none through an unloaded one (F16) 0.003s
+  + 5.8: an owner path through the wrapper's own id finds the owner of an unloaded reference, for both evaluations 0.006s
+  + B-PP1: a decision allocates nothing, whatever its rule reads 0.189s
+  + B-PP1: a decision of managed with its sharing loaded allocates nothing (A-PP4); an asks for information 0.11s
+  + B-PP4: prepare of a page of 50 users is cheaper than the walk that decides and renders the page 0.365s
+  + B-PP2: entering an object of a shareable class allocates nothing, any other one object 0.181s
+  + B-PP7 (information): session.condition(path) 0.134s
+  + B-PP1 and B-PP2 in the interpreter (-Xint): exactly nothing, and exactly one object 0.757s
+  + the DSL used correctly compiles: the test sees the compiler's verdict 2.297s
+  + writable on a holder declared read-only: the policy's own message 0.341s
+  + an ownedBy path that does not end at the principal's type or an Option of it: the policy's own message 0.358s
+  + the section's parameter used outside a path: the capture protocol's message 0.292s
+  + a path that starts at another lambda's parameter: the capture protocol's message 0.173s
+  + a rule of a vocabulary with another caller type does not type-check 0.119s
+  + a section of a vocabulary with another caller type cannot be passed to build 0.444s
+passed: total 6, failed 0, errors 0, passed 6, cached 0
+passed: total 6, failed 0, errors 0, passed 6, cached 0
+[conformance] jvm: exit 0, 878 lines, 768 ms
+[conformance] js-fastLinkJS: exit 0, 878 lines, 490 ms
+[conformance] js-fullLinkJS: exit 0, 878 lines, 388 ms
+[conformance] native-image build: exit 0, 35305 ms
+[conformance] native-image: exit 0, 878 lines, 73 ms
+[conformance] jvm: 24 scenarios (0 with per-platform golden files), 878 lines, identical to the golden files
+[conformance] js-fastLinkJS: 24 scenarios (0 with per-platform golden files), 878 lines, identical to the golden files
+[conformance] js-fullLinkJS: 24 scenarios (0 with per-platform golden files), 878 lines, identical to the golden files
+[conformance] native-image: 24 scenarios (0 with per-platform golden files), 878 lines, identical to the golden files
+[conformance] result: PASS
+
+#    75 tests passed, no line with [error].
+#
+# 3. The ORM's full run after the fix, in scala-ee-orm:
+#    sbt --server -batch "Test/compile; pocTests/testFull; pilotGallery/testFull; conformanceCheck"
+
+  + a violation in the root or in an owned element is thrown before any SQL; a valid aggregate is saved 0.092s
+  + validating loads nothing: a collection that is not loaded is skipped, a Ref is not followed 0.02s
+  + a session per request, closed after it; transactional: committed, or rolled back when the servlet throws 0.095s
+  + an asynchronous request keeps its session until it completes 0.016s
+  + tenants: the session's tenant is written and constrains loads, collections, queries and deletes 0.036s
+  + tenants: no tenant, no statement; another tenant's root is stale; a reference across tenants is refused 0.011s
+  + localized text: written in the session's locale, read with fallback, queried and bulk-updated per locale 0.011s
+  + inheritance: variants of a root share a table, load as their class, and save together 0.014s
+  + inheritance: an owned hierarchy, references to a base and to a variant, and localized labels 0.017s
+  + inheritance: the schema has the discriminator, its check, and the variants' columns nullable 0.028s
+  + where and orderBy: one statement, roots in the identity map, collections unloaded 0.026s
+  + navigation: a reference's get is a left join, reused for the same route 0.012s
+  + Option, the owned to-one entity, isIn, like and the boolean operators 0.016s
+  + exists over owned collections, two levels deep and through a reference 0.016s
+  + a collection outside exists, and ill-typed or misused paths, are refused 0.004s
+  + projections: tuples, grouping, aggregates, a single column 0.016s
+  + explicit joins: along a reference, on any condition, a self-join; projections over both 0.015s
+  + sql fragments: arguments bound, never spliced, as condition, expression and statement 0.017s
+  + G4: building and compiling queries constructs no entity and sends nothing; wrong joins and rows do not compile 0.003s
+  + keyset paging: a total order, no row twice, none left out 0.037s
+  + bulk update bumps the version: an instance loaded before is stale; bulk delete cascades 0.017s
+  + saveChanges: the root and its elements, inserted, changed, moved and deleted, with old and new values 0.029s
+  + observers: after the statement, after the commit, never after a rollback; a delete too 0.018s
+[policy kit] passed: 30 worlds, 3780 conditions (3540 exact, 240 strict), 14877 decisions compared
+  + A-PP7: the ORM's adapter passes the policy's conformance kit against PostgreSQL 19 1.09s
+  + the store: one statement per prepare, share, unshare, a principal removed 0.011s
+  + A-PP9 and 5.8: the owner through a Ref is read without a load; a search finds by what the caller may read 0.012s
+  + the request's session: one per request, opened on use, closed with the request 0.094s
+  + @Transactional: commit after the method, rollback when it throws; Saved events after the commit only 0.033s
+  + A-PP3: a request-scoped PolicySession through its client proxy, generic methods and default arguments included 0.017s
+  + the mapping: columns from the types, the snapshot slot is not a property 0.001s
+  + insert a new aggregate: one statement, version 0, the database's values read back 0.014s
+  + load on access: the root alone, the collection on first access, nothing on the second 0.006s
+  + @BatchSize(16): one statement loads the lines of up to 16 orders of the session 0.018s
+  + Ref.get loads on access with the target class's @BatchSize(8) 0.007s
+  + save: the diff in one statement; a second save writes nothing 0.012s
+  + an unloaded collection is not part of the diff; a write to it loads it first 0.007s
+  + stale version: the second writer gets StaleAggregate and writes nothing 0.008s
+  + StaleAggregate between load steps: the root changed before the collection loaded 0.007s
+  + the assertion (5.4): children changed without the root make the save fail as AggregateDamaged, undone 0.007s
+  + NotLoaded after close; LoadInBatch inside Property.batch 0.004s
+  + XR-O2: a listener that reads during the refresh delivery gets LoadInBatch; the next access loads 0.014s
+  + delete: the guard; a referenced root is StillReferenced 0.022s
+  + transaction: a locking load, rollback puts snapshot and version back 0.015s
+  + saveAll: three new orders in one statement, three changed ones in another 0.015s
+  + saveAll is all or nothing: one stale root, StaleAggregate names it, nothing written 0.047s
+  + values: a set as text[], a map as jsonb, a list as text[]; masked updates touch only what changed 0.026s
+  + refresh: the database's state overwrites the instance; collections unloaded again 0.026s
+  + retrying: a stale attempt runs the block again from the database's state 0.016s
+  + insert: three levels, a set and a to-one entity in one statement 0.017s
+  + load: the to-one entity with its owner; deeper collections on access, chunked by @BatchSize 0.012s
+  + save: changes at every level, a removed line with its discounts, in one statement 0.02s
+  + the to-one entity: None deletes it with its parcels, a new one is inserted 0.021s
+  + unloaded deeper collections are not part of the diff; a write to one loads it first 0.009s
+  + the assertion below the first level: a discount gone behind the version's back is AggregateDamaged 0.008s
+  + StaleAggregate on a deeper load step: the root changed after the owner was loaded 0.006s
+  + an owned entity does not move between owners (3.1 rule 2) 0.011s
+  + readOnly: loads on access as usual, save refuses the aggregate 0.005s
+  + validation runs before any SQL (8.3) 0.005s
+  + Uuid7: version 7, RFC variant, ascending within a millisecond 0.008s
+  + @Embedded: prefixed columns of the owner, merged into, masked like the owner's own 0.005s
+  + the derived schema, created, reads back from the catalogue without a difference 0.026s
+  + constraints: deferrable positions, an enum check, cascading ownership, foreign keys, their names 0.01s
+  + drift: safe changes applied in one transaction, unsafe ones left to plan 0.036s
+  + renames by stable id: a member, then the class's table; the data stays 0.049s
+  + ormValidate: stable codes for what cannot be mapped; the Order slice passes 0.016s
+  + ormVerify: every statement of every root prepared against the database; the schema compared 0.109s
+  + write: what the view selects, references as ids 0.036s
+  + merge: held children by id, a new child where permitted, a foreign child refused; resolver rounds counted 0.031s
+  + references are read-only by default; the resolver finds roots in one statement per class and round 0.007s
+passed: total 12, failed 0, errors 0, passed 12, cached 0
+passed: total 12, failed 0, errors 0, passed 12, cached 0
+  + the application's queries, per tenant 0.116s
+  + a picture with its fields of three kinds, in two locales 0.023s
+  + the schema keeps the application's names and stable ids 0.022s
+passed: total 1, failed 0, errors 0, passed 1, cached 0
+passed: total 1, failed 0, errors 0, passed 1, cached 0
+[conformance] jvm: exit 0, 19 lines
+[conformance] wasm: exit 0, 20 lines
+[conformance] native-image-build: exit 0, 73 lines
+[conformance] native-image build in 49630 ms
+[conformance] native-image: exit 0, 19 lines
+[conformance] jvm: 19 lines equal to golden.txt
+[conformance] wasm: 19 lines equal to golden.txt
+[conformance] wasm: wasm: two interleaved turns, results equal true, the second started before the first ended true
+[conformance] native-image: 19 lines equal to golden.txt
+[conformance] result: PASS
+
+#    72 tests passed (69 in pocTests, 3 in pilotGallery), no line with [error].
