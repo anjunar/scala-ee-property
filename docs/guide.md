@@ -216,6 +216,12 @@ scores("art") = 70         // Added(art, 70)
 
 * **One thread per graph.** A property and everything connected to it (listeners, derived values, bindings) belong to
   one thread at a time. Handing a graph to another thread between operations is fine. The core has no locks (16).
+* **No suspension inside a batch, a listener or a derived value.** On Node.js with WebAssembly and JSPI (the direct
+  style of Scala EE Servlet and of the ORM), a call can suspend its stack and let other work run on the one thread
+  before it returns. The open batch and the queue of pending deliveries belong to the thread, not to the suspended
+  code: whatever runs meanwhile writes into that batch, and its listeners run when the suspended code's batch ends.
+  So await or load first, then write in one synchronous step; never inside `Property.batch`, a listener or
+  `computed` (16.3). The core does not detect it.
 * **Platforms.** The same code runs on the JVM, in a GraalVM native image (closed world, no reflection metadata
   needed) and on Scala.js. On Scala Native the conformance program is linked and run. The conformance suite prints
   identical logs on all of them, except the few scenarios with per-platform golden files, such as `NaN` inside
