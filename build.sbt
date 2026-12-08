@@ -144,7 +144,7 @@ lazy val testsMatrix = projectMatrix
 // owner publishes it to Maven Central with the rest of the family. The owner's decision of 2026-12-08: the whole family
 // moves to Reflection 1.0.1 at once, shortly before the publication; until Reflection's release commit sets 1.0.1, its
 // snapshot (fix 0f3c37d, ADR-030 there). The release commit drops "-SNAPSHOT" here and in project/plugins.sbt.
-lazy val reflectionV = "1.0.1-SNAPSHOT"
+lazy val reflectionV = "1.0.1"
 
 // Canonical property paths (section 23, phase 6): PropertyPath, the selector macro and the capture protocol. They need
 // Scala EE Reflection's api (TypeToken) and nothing else, not the core (Q-P56, 23.2 rule 6), so that a consumer whose
@@ -473,7 +473,10 @@ lazy val benchmarksPaths = project
 
 lazy val publishedProjects = Seq(
   "scalaEeProperty", "scalaEePropertyJS", "scalaEePropertyPath", "scalaEePropertyPathJS",
-  "scalaEePropertyResolution", "scalaEePropertyResolutionJS", "scalaEePropertyJavaFx"
+  "scalaEePropertyResolution", "scalaEePropertyResolutionJS", "scalaEePropertyJavaFx",
+  // The Property Policy and its conformance kit (docs/policy/ARCHITECTURE.md, Q-PP6), with 1.0.0: the mapper's bridge
+  // scala-ee-json-mapper-policy 1.0.0 depends on the policy.
+  "scalaEePropertyPolicy", "scalaEePropertyPolicyJS", "scalaEePropertyPolicyTestkit", "scalaEePropertyPolicyTestkitJS"
 )
 
 lazy val root = project

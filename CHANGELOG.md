@@ -2,7 +2,7 @@
 
 Scala EE Property follows semantic versioning from 1.0.0 (Q-P48).
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-08)
 
 The first release: the core `scala-ee-property`, the path artifact `scala-ee-property-path` and the resolution engine
 `scala-ee-property-resolution`, for the JVM and Scala.js, and the JavaFX bridge `scala-ee-property-javafx` for the JVM,
@@ -20,3 +20,8 @@ in `docs/phase1` to `docs/phase7` record how each part was built and verified.
 - **The API check** (phase 5): MiMa and TASTy-MiMa against the last release from 1.0 on.
 - **The JavaFX bridge** (phase 7a): the core's observables as JavaFX's types, values in both directions, lists as an
   unmodifiable mirror; `javafx-base` is provided by the application.
+- **The Property Policy** (`scala-ee-property-policy` and its conformance kit `scala-ee-property-policy-testkit`, for
+  the JVM and Scala.js; phases PP1 to PP5, [`docs/policy/ARCHITECTURE.md`](docs/policy/ARCHITECTURE.md)): who may
+  read and write which logical property, managed visibility, facts and loaders, conditions for queries. Published with
+  1.0.0 because Scala EE JSON Mapper's bridge `scala-ee-json-mapper-policy` 1.0.0 depends on it (Q-PP6 allowed it to
+  follow later; its API is frozen since PP5).
