@@ -1,8 +1,11 @@
-#1 lines [Removed(1, ["b"]), Inserted(2, ["d"])]
-#2 ok lines = ["a", "c", "d"]
-#3 tags.add(y) on the loaded set: no event
-#4 tags added ["z"] removed []
-#5 scores [Replaced("m", 1, 2)]
-#6 in the batch: later ["p", "q"]
-#7 later [Inserted(1, ["q"])]
-#8 ok context empty at the end = true
+#1 lines [Inserted(0, ["a", "b", "c"])]
+#2 lines [Removed(1, ["b"]), Inserted(2, ["d"])]
+#3 ok lines = ["a", "c", "d"]
+#4 tags added ["x", "y"] removed []
+#5 tags.add(y) on the loaded set: no event
+#6 tags added ["z"] removed []
+#7 scores [Added("m", 1)]
+#8 scores [Replaced("m", 1, 2)]
+#9 in the batch: later ["p", "q"]
+#10 later [Inserted(0, ["p"]), Inserted(1, ["q"])]
+#11 ok context empty at the end = true

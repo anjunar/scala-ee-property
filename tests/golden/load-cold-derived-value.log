@@ -3,7 +3,13 @@
 #3 ok n after unload = 2
 #4 ok isLoaded after n.get = true
 #5 ok m before = 0
-#6 ok isLoaded after observing m = true
-#7 ok m = 1
-#8 m (1, 2)
-#9 ok context empty at the end = true
+#6 ok isLoaded after observing m = false
+#7 ok m threw PropertyException: ListProperty(not loaded) is observed and cannot be filled inside the body of a computed value: the fill is a write (5.4, 7.9)
+#8 m invalidated
+#9 ok read at top level = 1
+#10 ok m after the load = 1
+#11 m invalidated
+#12 ok isLoaded after observing f = true
+#13 ok f = 1
+#14 f (1, 2)
+#15 ok context empty at the end = true

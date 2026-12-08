@@ -2,7 +2,7 @@ package com.anjunar.scalaee.property
 
 import scala.collection.immutable.VectorMap
 
-import com.anjunar.scalaee.property.internal.{MapNode, Record, Tracker}
+import com.anjunar.scalaee.property.internal.{MapNode, Record}
 
 /** A map that can be read, iterated and observed (4.3, 7.6). Invariant in its key, covariant in its value (4.5). Keys
   * compare by `==` and `##`, values by the map's value equality; iteration is in insertion order of the keys (7.2).
@@ -32,13 +32,12 @@ trait ReadOnlyMapProperty[K, +V] extends Observable:
     node.ensureLoaded()
     node.entries.contains(key)
 
-  /** Tracked read inside `computed` (5.4, 7.8): the derived value depends on the whole map; returns this map. The
-    * dependency is recorded before a map that is not loaded is loaded, so that a cold derived value whose load failed
-    * is computed again once the map is loaded (7.9).
+  /** Tracked read inside `computed` (5.4, 7.8): the derived value depends on the whole map; returns this map. A map
+    * that is not loaded is loaded first; if the load fails, the dependency is recorded all the same, so that the
+    * derived value is computed again once the map is loaded (7.9).
     */
   def apply()(using tracking: Tracking): ReadOnlyMapProperty[K, V] =
-    Tracker.read(tracking, node)
-    node.ensureLoaded()
+    node.trackedRead(tracking)
     this
 
   /** Insertion order of the keys (7.2); fails fast if the map changes during iteration. */
@@ -104,12 +103,13 @@ final class MapProperty[K, V] private (private[property] val node: MapNode) exte
     node.clear()
 
   /** Makes this empty map not loaded (7.9, XR-O2), as `ListProperty.unload`: its first read or write calls `loader`,
-    * which must `fill` it; only an empty map without listeners and dependent derived values can be unloaded.
+    * which must `fill` it; only an empty map can be unloaded. Listeners and derived values may observe it.
     */
   def unload(loader: () => Unit): Unit = node.unload(loader)
 
-  /** Fills a map that is not loaded with `entries` (the last value of a key given twice) and makes it loaded,
-    * notifying nobody (7.9). `PropertyException` on a loaded map.
+  /** Fills a map that is not loaded with `entries` (the last value of a key given twice) and makes it loaded (7.9),
+    * as `ListProperty.fill`: an ordinary write, which notifies nobody while nobody observes the map; else its listeners
+    * receive one `Added` per key. `PropertyException` on a loaded map.
     */
   def fill(entries: IterableOnce[(K, V)]): Unit = node.fill(entries)
 

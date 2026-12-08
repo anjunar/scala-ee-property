@@ -240,7 +240,7 @@ class GuideSuite extends munit.FunSuite:
     assertEquals((tracked.get, stale.get), (2, 1))
   }
 
-  test("6. collections that load on access: the first access loads, fill notifies nobody, the write follows") {
+  test("6. collections that load on access: the first access loads, a listener sees the load, then the write") {
     val database = Map(7 -> Seq("pen", "ink"))
     var loads    = 0
     val lines    = ListProperty[String]()
@@ -254,8 +254,21 @@ class GuideSuite extends munit.FunSuite:
     assertEquals(lines.size, 2)
     assertEquals((lines.isLoaded, loads), (true, 1))
     lines.add("paper")
-    assertEquals(steps.toList, List(ListStep.Inserted(2, Vector("paper"))))
+    assertEquals(
+      steps.toList,
+      List(ListStep.Inserted(0, Vector("pen", "ink")), ListStep.Inserted(2, Vector("paper")))
+    )
     assertEquals(loads, 1)
+
+    // A refresh: an observed list is cleared and unloaded; its listener sees it emptied, then loaded again.
+    steps.clear()
+    lines.clear()
+    lines.unload(() => lines.fill(Seq("pen")))
+    assertEquals(lines.snapshot, Vector("pen"))
+    assertEquals(
+      steps.toList,
+      List(ListStep.Removed(0, Vector("pen", "ink", "paper")), ListStep.Inserted(0, Vector("pen")))
+    )
 
     val refusing = ListProperty[String]()
     refusing.unload { () =>

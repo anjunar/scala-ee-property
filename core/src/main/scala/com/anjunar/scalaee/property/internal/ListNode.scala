@@ -23,13 +23,19 @@ final class ListNode(initial: IterableOnce[Any], val equality: Equality[Any]) ex
 
   protected def stored: Int = elements.length
 
-  /** `fill` (7.9): the elements as given, without a step, a change or a log entry; afterwards the list is loaded. */
+  /** `fill` (7.9): the elements as given, as an ordinary write into the empty list, `Inserted(0, elements)` while it is
+    * observed; afterwards the list is loaded.
+    */
   def fill(source: IterableOnce[Any]): Unit =
     checkFillable()
     val es = Vector.from(source)
-    elements.clear()
-    elements ++= es
-    filled()
+    filling {
+      if es.nonEmpty then
+        val step = prepared(ListStep.Inserted(0, es))
+        elements.insertAll(0, es)
+        touched()
+        if step != null then log(step)
+    }
 
   // ------------------------------------------------------------------------------------------------------------------
   // Reading (7.1, 7.2)

@@ -1,23 +1,20 @@
 #1 ok unload a list that is not empty threw PropertyException: ListProperty(size 1) is not empty: only an empty collection can be unloaded (7.9)
-#2 ok unload a list with a change listener threw PropertyException: ListProperty(size 0) has listeners or dependent values: only a collection that nobody observes can be unloaded (7.9)
-#3 ok unload a list with an invalidation listener threw PropertyException: ListProperty(size 0) has listeners or dependent values: only a collection that nobody observes can be unloaded (7.9)
-#4 ok unload a list a hot derived value depends on threw PropertyException: ListProperty(size 0) has listeners or dependent values: only a collection that nobody observes can be unloaded (7.9)
-#5 ok unload with a null loader threw Throwable
-#6 ok isLoaded after the refusals = (true,true,true)
-#7 ok fill a loaded list threw PropertyException: ListProperty(size 1) is loaded: only a collection that is not loaded can be filled (7.9)
-#8 ok full after the refused fill = ["a"]
-#9 ok replaced loader = ["second"]
-#10 ok read with a failing loader threw Boom(1)
-#11 ok isLoaded after the failure = false
-#12 ok read again = ["ok"]
-#13 ok read with a loader that does not fill threw PropertyException: the loader of ListProperty(not loaded) returned without filling it (7.9)
-#14 ok isLoaded after it = false
-#15 ok read with a loader that reads its own list threw PropertyException: ListProperty(not loaded) was read or written by its own loader (7.9)
-#16 ok read with a loader that unloads its own list threw PropertyException: ListProperty(not loaded) is being loaded; it cannot be unloaded now (7.9)
-#17 ok first = ["1a"]
-#18 ok second loaded by the first's load = true
-#19 ok second = ["2a", "2b"]
-#20 ok loader calls = 1
-#21 ok again size = 0
-#22 ok again after a second unload = ["reloaded"]
-#23 ok context empty at the end = true
+#2 ok unload with a null loader threw Throwable
+#3 ok isLoaded after the refusals = (true,true)
+#4 ok fill a loaded list threw PropertyException: ListProperty(size 1) is loaded: only a collection that is not loaded can be filled (7.9)
+#5 ok full after the refused fill = ["a"]
+#6 ok replaced loader = ["second"]
+#7 ok read with a failing loader threw Boom(1)
+#8 ok isLoaded after the failure = false
+#9 ok read again = ["ok"]
+#10 ok read with a loader that does not fill threw PropertyException: the loader of ListProperty(not loaded) returned without filling it (7.9)
+#11 ok isLoaded after it = false
+#12 ok read with a loader that reads its own list threw PropertyException: ListProperty(not loaded) was read or written by its own loader (7.9)
+#13 ok read with a loader that unloads its own list threw PropertyException: ListProperty(not loaded) is being loaded; it cannot be unloaded now (7.9)
+#14 ok first = ["1a"]
+#15 ok second loaded by the first's load = true
+#16 ok second = ["2a", "2b"]
+#17 ok loader calls = 1
+#18 ok again size = 0
+#19 ok again after a second unload = ["reloaded"]
+#20 ok context empty at the end = true

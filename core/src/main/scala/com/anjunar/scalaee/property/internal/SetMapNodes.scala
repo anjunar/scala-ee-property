@@ -33,13 +33,20 @@ final class SetNode(initial: IterableOnce[Any]) extends CollectionNode:
 
   protected def stored: Int = elements.size
 
-  /** `fill` (7.9): the distinct elements, the first instance of equal ones, without a change; afterwards loaded. */
+  /** `fill` (7.9): the distinct elements, the first instance of equal ones, as an ordinary write into the empty set,
+    * added while it is observed; afterwards the set is loaded.
+    */
   def fill(source: IterableOnce[Any]): Unit =
     checkFillable()
-    val es = Vector.from(source)
-    elements.clear()
-    es.foreach(e => if !elements.contains(e) then elements.update(e, e))
-    filled()
+    val mc   = modCount
+    val seen = mutable.HashSet.empty[Any]
+    val plan = ArrayBuffer.empty[SetEntry]
+    val it   = source.iterator
+    while it.hasNext do
+      val e = it.next()
+      if seen.add(e) then plan += SetEntry(true, e)
+      if modCount != mc then concurrentModification()
+    filling(if plan.nonEmpty then storePlan(plan))
 
   def iterator: Iterator[Any] = { ensureLoaded(); FailFastIterator(this, elements.valuesIterator) }
   def snapshot: Vector[Any]   = { ensureLoaded(); Vector.from(elements.valuesIterator) }
@@ -149,18 +156,19 @@ final class SetNode(initial: IterableOnce[Any]) extends CollectionNode:
       applyPlan(plan)
 
   /** One operation: the plan's entries in order, each stored, then logged; the log is reserved before the first store. */
-  private def applyPlan(plan: ArrayBuffer[SetEntry]): Unit =
-    mutation {
-      val logs = logging
-      if logs then reserve(plan.length)
-      var i = 0
-      while i < plan.length do
-        val e = plan(i)
-        if e.added then elements.update(e.element, e.element) else elements.remove(e.element)
-        touched()
-        if logs then log(e)
-        i += 1
-    }
+  private def applyPlan(plan: ArrayBuffer[SetEntry]): Unit = mutation(storePlan(plan))
+
+  /** The plan's entries in order, each stored, then logged while the set logs; the log is reserved first. */
+  private def storePlan(plan: ArrayBuffer[SetEntry]): Unit =
+    val logs = logging
+    if logs then reserve(plan.length)
+    var i = 0
+    while i < plan.length do
+      val e = plan(i)
+      if e.added then elements.update(e.element, e.element) else elements.remove(e.element)
+      touched()
+      if logs then log(e)
+      i += 1
 
   // ------------------------------------------------------------------------------------------------------------------
   // Delivery (7.5): net relative to the listener's baseline. An element whose first operation since the baseline is
@@ -207,13 +215,17 @@ final class MapNode(initial: IterableOnce[(Any, Any)], val valueEquality: Equali
 
   protected def stored: Int = entries.size
 
-  /** `fill` (7.9): the entries, the last value of a key given twice, without a change; afterwards loaded. */
+  /** `fill` (7.9): the entries, the last value of a key given twice, as an ordinary write into the empty map, added
+    * while it is observed; afterwards the map is loaded.
+    */
   def fill(source: IterableOnce[(Any, Any)]): Unit =
     checkFillable()
-    val es = Vector.from(source)
-    entries.clear()
-    entries ++= es
-    filled()
+    val mc     = modCount
+    val target = mutable.LinkedHashMap.from[Any, Any](source)
+    if modCount != mc then concurrentModification()
+    val plan = ArrayBuffer.empty[MapEntry]
+    planPuts(target, mc, plan)
+    filling(if plan.nonEmpty then storePlan(plan))
 
   def iterator: Iterator[(Any, Any)] = { ensureLoaded(); FailFastIterator(this, entries.iterator) }
   def snapshot: VectorMap[Any, Any]  = { ensureLoaded(); VectorMap.from(entries) }
@@ -307,18 +319,18 @@ final class MapNode(initial: IterableOnce[(Any, Any)], val valueEquality: Equali
       if modCount != mc then concurrentModification()
 
   /** One operation: the plan's entries in order, each stored, then logged; the log is reserved before the first store. */
-  private def applyPlan(plan: ArrayBuffer[MapEntry]): Unit =
-    mutation {
-      val logs = logging
-      if logs then reserve(plan.length)
-      var i = 0
-      while i < plan.length do
-        val e = plan(i)
-        if e.hasNew then entries.update(e.key, e.newValue) else entries.remove(e.key)
-        touched()
-        if logs then log(e)
-        i += 1
-    }
+  private def applyPlan(plan: ArrayBuffer[MapEntry]): Unit = mutation(storePlan(plan))
+
+  private def storePlan(plan: ArrayBuffer[MapEntry]): Unit =
+    val logs = logging
+    if logs then reserve(plan.length)
+    var i = 0
+    while i < plan.length do
+      val e = plan(i)
+      if e.hasNew then entries.update(e.key, e.newValue) else entries.remove(e.key)
+      touched()
+      if logs then log(e)
+      i += 1
 
   // ------------------------------------------------------------------------------------------------------------------
   // Delivery (7.6): per key, from its state at the baseline (the first entry's old side) to its state at the end

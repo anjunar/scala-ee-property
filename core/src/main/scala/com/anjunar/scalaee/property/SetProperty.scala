@@ -1,6 +1,6 @@
 package com.anjunar.scalaee.property
 
-import com.anjunar.scalaee.property.internal.{Record, SetNode, Tracker}
+import com.anjunar.scalaee.property.internal.{Record, SetNode}
 
 /** A set that can be read, iterated and observed (4.3, 7.5). Invariant, as Scala's `Set` (4.5). Elements compare by
   * `==` and `##`, as Scala's hash sets do; iteration is in insertion order on every platform (7.2, Q-P25). `NaN` as an
@@ -21,13 +21,12 @@ trait ReadOnlySetProperty[T] extends Observable:
     node.ensureLoaded()
     node.elements.contains(element)
 
-  /** Tracked read inside `computed` (5.4, 7.8): the derived value depends on the whole set; returns this set. The
-    * dependency is recorded before a set that is not loaded is loaded, so that a cold derived value whose load failed
-    * is computed again once the set is loaded (7.9).
+  /** Tracked read inside `computed` (5.4, 7.8): the derived value depends on the whole set; returns this set. A set
+    * that is not loaded is loaded first; if the load fails, the dependency is recorded all the same, so that the
+    * derived value is computed again once the set is loaded (7.9).
     */
   def apply()(using tracking: Tracking): ReadOnlySetProperty[T] =
-    Tracker.read(tracking, node)
-    node.ensureLoaded()
+    node.trackedRead(tracking)
     this
 
   /** Insertion order (7.2); fails fast if the set changes during iteration. */
@@ -94,12 +93,13 @@ final class SetProperty[T] private (private[property] val node: SetNode) extends
     node.clear()
 
   /** Makes this empty set not loaded (7.9, XR-O2), as `ListProperty.unload`: its first read or write calls `loader`,
-    * which must `fill` it; only an empty set without listeners and dependent derived values can be unloaded.
+    * which must `fill` it; only an empty set can be unloaded. Listeners and derived values may observe it.
     */
   def unload(loader: () => Unit): Unit = node.unload(loader)
 
-  /** Fills a set that is not loaded with the distinct `elements` (the first of equal ones) and makes it loaded,
-    * notifying nobody (7.9). `PropertyException` on a loaded set.
+  /** Fills a set that is not loaded with the distinct `elements` (the first of equal ones) and makes it loaded (7.9),
+    * as `ListProperty.fill`: an ordinary write, which notifies nobody while nobody observes the set; else its listeners
+    * receive the elements as added. `PropertyException` on a loaded set.
     */
   def fill(elements: IterableOnce[T]): Unit = node.fill(elements)
 

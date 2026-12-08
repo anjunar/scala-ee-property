@@ -1,0 +1,39 @@
+#1 lines [Removed(0, ["a", "b"])]
+#2 lines invalidated
+#3 count (2, 0)
+#4 ok isLoaded after the refresh = false
+#5 ok mirror after the refresh = []
+#6 ok count after the refresh = 0
+#7 loader call 1, inPropagation false
+#8 lines [Inserted(0, ["c", "d", "e"])]
+#9 lines invalidated
+#10 count (0, 3)
+#11 ok size = 3
+#12 ok mirror after the load = ["c", "d", "e"]
+#13 ok count after the load = 3
+#14 ok loader calls = 1
+#15 lines [Removed(0, ["c", "d", "e"])]
+#16 lines invalidated
+#17 count (3, 0)
+#18 lines [Inserted(0, ["x"]), Inserted(1, ["y"])]
+#19 lines invalidated
+#20 count (0, 2)
+#21 ok mirror after the batch = ["x", "y"]
+#22 lines [Removed(0, ["x", "y"])]
+#23 lines invalidated
+#24 count (2, 0)
+#25 an empty load
+#26 lines invalidated
+#27 ok size after an empty load = 0
+#28 ok read with a failing loader threw Boom(2)
+#29 ok isLoaded after the failure = false
+#30 lines [Inserted(0, ["z"])]
+#31 lines invalidated
+#32 count (0, 1)
+#33 ok read again = ["z"]
+#34 ok mirror at the end = ["z"]
+#35 tags added ["p", "q"] removed []
+#36 ok tags = 2
+#37 scores [Added("m", 3), Added("n", 2)]
+#38 ok scores = Map("m" -> 3, "n" -> 2)
+#39 ok context empty at the end = true

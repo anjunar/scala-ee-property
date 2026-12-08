@@ -1,6 +1,6 @@
 package com.anjunar.scalaee.property
 
-import com.anjunar.scalaee.property.internal.{ListNode, Record, Tracker}
+import com.anjunar.scalaee.property.internal.{ListNode, Record}
 
 /** A list that can be read, iterated and observed (4.3, section 7). Covariant: a `ReadOnlyListProperty[Circle]` is a
   * `ReadOnlyListProperty[Shape]` (4.5). The core's `ListProperty` is the only implementation (ADR-P02). Every read
@@ -23,13 +23,12 @@ trait ReadOnlyListProperty[+T] extends Observable:
     node.ensureLoaded()
     node.elements(index).asInstanceOf[T]
 
-  /** Tracked read inside `computed` (5.4, 7.8): the derived value depends on the whole list; returns this list. The
-    * dependency is recorded before a list that is not loaded is loaded, so that a cold derived value whose load failed
-    * is computed again once the list is loaded (7.9).
+  /** Tracked read inside `computed` (5.4, 7.8): the derived value depends on the whole list; returns this list. A list
+    * that is not loaded is loaded first; if the load fails, the dependency is recorded all the same, so that the
+    * derived value is computed again once the list is loaded (7.9).
     */
   def apply()(using tracking: Tracking): ReadOnlyListProperty[T] =
-    Tracker.read(tracking, node)
-    node.ensureLoaded()
+    node.trackedRead(tracking)
     this
 
   /** Fails fast with `ConcurrentModificationException` if the list changes during iteration (7.2). */
@@ -143,16 +142,19 @@ final class ListProperty[T] private (private[property] val node: ListNode) exten
     node.ensureLoaded()
     node.clear()
 
-  /** Makes this empty list not loaded (7.9, XR-O2): its first read or write, except `isLoaded`, `toString` and the
-    * registration of a listener, calls `loader`, which must `fill` it. Only a list that nobody observes yet can be
-    * unloaded, as a freshly constructed entity during hydration (14.2): it must be empty and have no listener and no
-    * dependent derived value; else `PropertyException`. A list that is not loaded takes a new loader.
+  /** Makes this empty list not loaded (7.9, XR-O2): its next read or write, except `isLoaded`, `toString` and the
+    * registration of a listener, calls `loader`, which must `fill` it. Only an empty list can be unloaded, as a freshly
+    * constructed entity's during hydration (14.2), or one its owner cleared for a refresh: `if l.isLoaded then
+    * l.clear(); l.unload(loader)`; else `PropertyException`. Listeners and derived values may observe it: to them it
+    * is empty until `fill` reports its elements. A list that is not loaded takes the new loader.
     */
   def unload(loader: () => Unit): Unit = node.unload(loader)
 
-  /** Fills a list that is not loaded with `elements` (7.9) and makes it loaded. It notifies nobody, logs nothing and
-    * runs no equality: its loader calls it, and may fill other lists not loaded in the same load. `PropertyException`
-    * on a loaded list.
+  /** Fills a list that is not loaded with `elements` (7.9) and makes it loaded; its loader calls it, and may fill other
+    * lists not loaded in the same load. An ordinary write into the empty list: while nobody observes the list it
+    * notifies nobody, as hydration (14.2); else its listeners receive `Inserted(0, elements)` and its derived values
+    * are invalidated, and inside a derived value's body it fails as every such write (5.4). Even an empty fill moves
+    * the version and invalidates. `PropertyException` on a loaded list.
     */
   def fill(elements: IterableOnce[T]): Unit = node.fill(elements)
 

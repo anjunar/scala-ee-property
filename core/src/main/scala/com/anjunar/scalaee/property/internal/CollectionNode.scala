@@ -123,8 +123,26 @@ abstract class CollectionNode extends Node:
     finally loading = false
     if loader != null then throw PropertyException(s"the loader of $describe returned without filling it (7.9)")
 
-  /** `unload(loader)` (7.9): only an empty collection that nobody observes, as a freshly hydrated entity's (14.2). Its
-    * version moves, so that a cold derived value that read it while it was empty reads it again, and loads it (5.3).
+  /** The tracked read `apply()` (5.4, 7.9). A collection that is not loaded is loaded before the dependency is
+    * recorded: in the first evaluation of a hot derived value the collection is then not yet observed by it, and its
+    * `fill` is not a write inside a body (5.4). If the load fails, the dependency is recorded all the same, so that the
+    * derived value is computed again once the collection is loaded: a cold one because `fill` moves the version, a
+    * hot one because `fill` marks it.
+    */
+  final def trackedRead(tracking: Tracking): Unit =
+    if loader != null then
+      try load()
+      catch
+        case t: Throwable =>
+          try Tracker.read(tracking, this)
+          catch case u: Throwable => if !(u eq t) then t.addSuppressed(u)
+          throw t
+    Tracker.read(tracking, this)
+
+  /** `unload(loader)` (7.9): only an empty collection, as a freshly hydrated entity's (14.2) or one its owner cleared
+    * (a refresh). Listeners and derived values may observe it: to them a collection that is not loaded is empty until
+    * `fill` reports what it stores. Its version moves, so that a cold derived value that read it while it was empty
+    * reads it again, and loads it (5.3).
     */
   final def unload(l: () => Unit): Unit =
     if l == null then throw NullPointerException("loader")
@@ -132,10 +150,6 @@ abstract class CollectionNode extends Node:
     if loader == null then
       if stored != 0 then
         throw PropertyException(s"$describe is not empty: only an empty collection can be unloaded (7.9)")
-      if records != null || dependentCount > 0 then
-        throw PropertyException(
-          s"$describe has listeners or dependent values: only a collection that nobody observes can be unloaded (7.9)"
-        )
       version += 1
     loader = l
 
@@ -144,14 +158,31 @@ abstract class CollectionNode extends Node:
     if loader == null then
       throw PropertyException(s"$describe is loaded: only a collection that is not loaded can be filled (7.9)")
 
-  /** After `fill` stored the elements: the collection is loaded. Its version moves, so that a derived value that read
-    * it before it was unloaded is recomputed when it is read again (5.3); no listener is notified and nothing is
-    * logged (7.9, 14.2).
+  /** `fill` (7.9): the collection is loaded from now on, and `store` stores what the node's `fill` decided, before
+    * this, to store into the empty collection, as an operation does (5.5). It is an ordinary write: while nobody
+    * observes the collection it reaches nothing and notifies nobody, as hydration (14.2); else it is logged, delivered
+    * and marks the derived values, and inside a derived value's body it fails as every such write (5.4). A fill that
+    * stores nothing is a change all the same, from not loaded to loaded: the version moves, invalidation listeners and
+    * derived values learn of it, a change listener receives nothing. If it fails before it stored anything, the
+    * collection is not loaded again, with the same loader.
     */
-  protected final def filled(): Unit =
+  protected inline def filling(inline store: Unit): Unit =
+    if (records != null || dependentCount > 0) && Context.current.evaluationDepth > 0 then
+      throw PropertyException(
+        s"$describe is observed and cannot be filled inside the body of a computed value: the fill is a write (5.4, 7.9)"
+      )
+    val l      = loader
+    val before = modCount
     loader = null
-    modCount += 1
-    version += 1
+    try
+      mutation {
+        store
+        if modCount == before then touched()
+      }
+    catch
+      case t: Throwable =>
+        if modCount == before then loader = l
+        throw t
 
   /** An operation that changes something (5.5 steps 3 to 8). `apply` stores, logs while `logging`, and calls `touched()`
     * for each element it changes. What `apply` stored before a failure is a change too: it is committed and delivered,

@@ -205,8 +205,8 @@ scores("art") = 70         // Added(art, 70)
 ### Collections that load on access
 
 A persistence layer can leave a collection empty and let its first access load it (7.9). `unload(loader)` makes an
-empty collection that nobody observes yet *not loaded*, typically while an entity is hydrated. Its next read or write
-calls the loader, which must `fill` the collection; then the read or write proceeds on the loaded elements.
+empty collection *not loaded*, typically while an entity is hydrated. Its next read or write calls the loader, which
+must `fill` the collection; then the read or write proceeds on the loaded elements.
 
 ```scala
 val lines = ListProperty[Line]()
@@ -216,14 +216,17 @@ lines.size        // calls the loader once, then answers
 lines.add(line)   // a write to a collection that is not loaded loads it first, then reports Inserted(...)
 ```
 
-* `fill` notifies nobody and logs nothing, like hydration. A listener registered before the load sees the changes after
-  it, from the loaded elements on.
-* `unload` refuses a collection that has elements, listeners or dependent derived values. `fill` refuses a collection
-  that is loaded. A loader that throws, or that returns without filling, leaves the collection not loaded, and the
-  next access tries again.
+* `fill` is an ordinary write into the empty collection. While nobody observes the collection, as during hydration,
+  it notifies nobody. A listener sees the load as `Inserted(0, elements)` (a set as added elements, a map as `Added`
+  entries): to listeners a collection that is not loaded is empty.
+* A refresh can make an observed collection not loaded again: `if lines.isLoaded then lines.clear()`, then
+  `lines.unload(loader)`. Its listeners see it emptied, and the elements again when it is loaded.
+* `unload` refuses a collection that has elements, and `fill` one that is loaded. A loader that throws, or that
+  returns without filling, leaves the collection not loaded, and the next access tries again.
 * A loader that may suspend, or must not run inside a batch, a listener or a derived value, checks
-  `Property.inPropagation` and refuses there with its own exception. Load before you observe: a derived value that is
-  observed keeps a refused load's failure until the collection changes.
+  `Property.inPropagation` and refuses there with its own exception. A derived value whose load was refused is computed
+  again once the collection is loaded. Inside a derived value's body a collection that is already observed cannot be
+  filled at all, since the fill is a write there: load it before.
 
 ## 7. Failures
 

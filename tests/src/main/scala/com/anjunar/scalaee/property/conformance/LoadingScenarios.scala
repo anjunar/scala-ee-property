@@ -3,9 +3,10 @@ package com.anjunar.scalaee.property.conformance
 import com.anjunar.scalaee.property.*
 import Scenarios.*
 
-/** 7.9 (XR-O2): collections that load on access. A list, set or map that is not loaded calls its loader at its first
-  * read or write; the loader fills it without a change; `Property.inPropagation` lets a loader refuse to load inside a
-  * batch, a delivery or a derived value's body (Q-O13 of Scala EE ORM).
+/** 7.9 (XR-O2): collections that load on access. A list, set or map that is not loaded calls its loader at its next
+  * read or write; the loader fills it with an ordinary write, which notifies nobody while nobody observes the
+  * collection; `Property.inPropagation` lets a loader refuse to load inside a batch, a delivery or a derived value's
+  * body (Q-O13 of Scala EE ORM).
   */
 object LoadingScenarios:
   private def pe(t: Throwable): Boolean = t.isInstanceOf[PropertyException]
@@ -21,6 +22,8 @@ object LoadingScenarios:
   def register(): Unit =
 
     scenario("load-list-on-access") {
+      // Listeners registered while the list is not loaded receive the load as Inserted(0, ...): to them the list was
+      // empty until it was filled (7.9).
       val lines = ListProperty[String]()
       lazy val c: Counting = Counting(() => lines.fill(Seq("a", "b")))
       lines.unload(c.loader)
@@ -149,8 +152,8 @@ object LoadingScenarios:
     }
 
     scenario("load-write-sees-the-loaded-elements") {
-      // A write to a collection that is not loaded loads it first; its listener, registered before, receives the
-      // write's steps relative to the loaded elements, and nothing for the load (7.9, 14.2).
+      // A write to a collection that is not loaded loads it first; its listener, registered before, receives the load
+      // and then the write's steps relative to the loaded elements (7.9).
       val lines = ListProperty[String]()
       lines.unload(() => lines.fill(Seq("a", "b", "c")))
       val w = lines.onChange(ch => log(s"lines ${Fmt(ch.steps)}"))
@@ -181,20 +184,9 @@ object LoadingScenarios:
     scenario("load-rules") {
       val full = ListProperty("a")
       expectThrow("unload a list that is not empty")(pe)(full.unload(() => ()))
-      val observed = ListProperty[String]()
-      val sub      = observed.onChange(_ => ())
-      expectThrow("unload a list with a change listener")(pe)(observed.unload(() => ()))
-      sub.close()
-      val inv = observed.onInvalidate(() => ())
-      expectThrow("unload a list with an invalidation listener")(pe)(observed.unload(() => ()))
-      inv.close()
-      val dependent = ListProperty[String]()
-      val size      = computed(dependent().size)
-      val hot       = size.onChange((_, _) => ())
-      expectThrow("unload a list a hot derived value depends on")(pe)(dependent.unload(() => ()))
-      hot.close()
-      expectThrow("unload with a null loader")(_.isInstanceOf[NullPointerException])(dependent.unload(null))
-      expect("isLoaded after the refusals", (full.isLoaded, observed.isLoaded, dependent.isLoaded), (true, true, true))
+      val empty = ListProperty[String]()
+      expectThrow("unload with a null loader")(_.isInstanceOf[NullPointerException])(empty.unload(null))
+      expect("isLoaded after the refusals", (full.isLoaded, empty.isLoaded), (true, true))
       expectThrow("fill a loaded list")(pe)(full.fill(Seq("b")))
       expect("full after the refused fill", full.snapshot, Vector("a"))
 
@@ -278,8 +270,8 @@ object LoadingScenarios:
       expect("read at top level", lines.size, 1)
       expect("the cold computed now", n.get, 1)
 
-      // A hot derived value whose load was refused keeps its failure until the collection changes: the load itself
-      // notifies nobody (7.9).
+      // A hot derived value whose load was refused recovers when the collection is loaded: its tracked read recorded
+      // the dependency all the same, so the fill marks it (7.9).
       val hotLines = ListProperty[String]()
       hotLines.unload { () =>
         if Property.inPropagation then
@@ -290,7 +282,7 @@ object LoadingScenarios:
       val hot = hn.onInvalidate(() => log("hn invalidated"))
       expectThrow("the hot computed")(pe)(hn.get)
       expect("read at top level", hotLines.size, 1)
-      expectThrow("the hot computed after the load")(pe)(hn.get)
+      expect("the hot computed after the load", hn.get, 1)
       hotLines.add("b")
       expect("the hot computed after a change", hn.get, 2)
       hot.close()
@@ -307,15 +299,90 @@ object LoadingScenarios:
       expect("isLoaded after unload", lines.isLoaded, false)
       expect("n after unload", n.get, 2)
       expect("isLoaded after n.get", lines.isLoaded, true)
-      // Observed after the unload: the derived value becomes hot, reads the list and loads it.
+      // Observed after the unload: the derived value becomes hot and reads the list in its body, where the list, which
+      // it observes now, cannot be filled, since the fill is a write inside a body (5.4); a read at top level loads the
+      // list and marks the derived value, which recovers.
       val more = ListProperty[String]()
       val m    = computed(more().size)
       expect("m before", m.get, 0)
       more.unload(() => more.fill(Seq("x")))
-      val sub = m.onChange((o, v) => log(s"m ($o, $v)"))
-      expect("isLoaded after observing m", more.isLoaded, true)
-      expect("m", m.get, 1)
+      val sub = m.onInvalidate(() => log("m invalidated"))
+      expect("isLoaded after observing m", more.isLoaded, false)
+      expectThrow("m")(pe)(m.get)
+      expect("read at top level", more.size, 1)
+      expect("m after the load", m.get, 1)
       more.add("y")
       sub.close()
+      // A derived value observed for the first time loads a list it reads in its body: the list is loaded before the
+      // dependency is recorded, so nobody observes it yet when it is filled.
+      val fresh = ListProperty[String]()
+      fresh.unload(() => fresh.fill(Seq("f")))
+      val f    = computed(fresh().size)
+      val fsub = f.onChange((o, v) => log(s"f ($o, $v)"))
+      expect("isLoaded after observing f", fresh.isLoaded, true)
+      expect("f", f.get, 1)
+      fresh.add("g")
+      fsub.close()
+      idle("at the end")
+    }
+
+    scenario("load-observed") {
+      // The ORM's refresh (14.2): the owner clears an observed collection and unloads it; to its listeners and derived
+      // values it is empty until the fill, an ordinary write, reports what it stores (7.9). A mirror kept from the
+      // changes equals the list after each delivery.
+      val lines               = ListProperty("a", "b")
+      var mirror: Vector[Any] = lines.snapshot
+      val sub = lines.onChange { ch =>
+        log(s"lines ${Fmt(ch.steps)}")
+        Mirrors.list(mirror, ch.steps) match
+          case Right(m)     => mirror = m
+          case Left(reason) => log(s"mirror FAIL: $reason")
+      }
+      val inv   = lines.onInvalidate(() => log("lines invalidated"))
+      val count = computed(lines().size)
+      val csub  = count.onChange((o, v) => log(s"count ($o, $v)"))
+      lazy val calls: Counting = Counting(() => lines.fill(Seq("c", "d", "e")))
+      if lines.isLoaded then lines.clear()
+      lines.unload(calls.loader)
+      expect("isLoaded after the refresh", lines.isLoaded, false)
+      expect("mirror after the refresh", mirror, Vector.empty[String])
+      expect("count after the refresh", count.get, 0)
+      expect("size", lines.size, 3)
+      expect("mirror after the load", mirror, Vector("c", "d", "e"))
+      expect("count after the load", count.get, 3)
+      expect("loader calls", calls.calls, 1)
+
+      // Inside a batch the load is delivered with the batch, together with the write that caused it.
+      lines.clear()
+      lines.unload(() => lines.fill(Seq("x")))
+      Property.batch(lines.add("y"))
+      expect("mirror after the batch", mirror, Vector("x", "y"))
+
+      // A fill that stores nothing is a change all the same, from not loaded to loaded: invalidation listeners and
+      // derived values learn of it, a change listener receives nothing.
+      lines.clear()
+      lines.unload(() => lines.fill(Nil))
+      log("an empty load")
+      expect("size after an empty load", lines.size, 0)
+
+      // A loader that fails before it stores: the list stays not loaded, nobody is notified.
+      var fail = true
+      lines.unload(() => if fail then throw Boom(2) else lines.fill(Seq("z")))
+      expectThrow("read with a failing loader")(_.isInstanceOf[Boom])(lines.size)
+      expect("isLoaded after the failure", lines.isLoaded, false)
+      fail = false
+      expect("read again", lines.snapshot, Vector("z"))
+      expect("mirror at the end", mirror, Vector("z"))
+
+      // A set and a map: the fill is reported as added elements and entries.
+      val tags = SetProperty[String]()
+      val t    = tags.onChange(ch => log(s"tags added ${Fmt(ch.added)} removed ${Fmt(ch.removed)}"))
+      tags.unload(() => tags.fill(Seq("p", "q", "p")))
+      expect("tags", tags.size, 2)
+      val scores = MapProperty[String, Int]()
+      val s      = scores.onChange(ch => log(s"scores ${Fmt(ch.steps)}"))
+      scores.unload(() => scores.fill(Seq("m" -> 1, "n" -> 2, "m" -> 3)))
+      expect("scores", scores.snapshot, Map("m" -> 3, "n" -> 2))
+      sub.close(); inv.close(); csub.close(); t.close(); s.close()
       idle("at the end")
     }

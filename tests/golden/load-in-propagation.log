@@ -10,8 +10,9 @@
 #10 ok read at top level = 1
 #11 ok the cold computed now = 1
 #12 ok the hot computed threw PropertyException: not loaded inside a derived value (refused by the loader)
-#13 ok read at top level = 1
-#14 ok the hot computed after the load threw PropertyException: not loaded inside a derived value (refused by the loader)
-#15 hn invalidated
-#16 ok the hot computed after a change = 2
-#17 ok context empty at the end = true
+#13 hn invalidated
+#14 ok read at top level = 1
+#15 ok the hot computed after the load = 1
+#16 hn invalidated
+#17 ok the hot computed after a change = 2
+#18 ok context empty at the end = true

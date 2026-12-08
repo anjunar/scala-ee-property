@@ -384,8 +384,8 @@ final class ListProperty[T] private () extends ReadOnlyListProperty[T]:
   def sortInPlace()(using Ordering[T]): Unit               // stable; sortInPlace()(using Ordering.by(f)) for keys
   def setAll(elements: IterableOnce[T]): Unit              // few steps for the common cases (7.4)
   def clear(): Unit
-  def unload(loader: () => Unit): Unit                     // an empty list nobody observes becomes not loaded (7.9)
-  def fill(elements: IterableOnce[T]): Unit                // the loader's: stores, notifies nobody (7.9)
+  def unload(loader: () => Unit): Unit                     // an empty list becomes not loaded (7.9)
+  def fill(elements: IterableOnce[T]): Unit                // the loader's: an ordinary write into the empty list (7.9)
 
 object ListProperty:
   def apply[T](elements: T*): ListProperty[T]
@@ -934,44 +934,48 @@ Steps are ordered by the first change of each key. A map change describes conten
 
 ### 7.9 Collections that load on access
 
-A list, set or map property can be *not loaded*. `unload(loader)` makes an empty collection that nobody observes not
-loaded; its next read or write calls `loader`, which must `fill` it, and the operation then proceeds on the loaded
-elements. This is the ORM's lazy collection (14.1, 14.2; the ORM's XR-O2, 19.5) **[D]** (Q-P70).
+A list, set or map property can be *not loaded*. `unload(loader)` makes an empty collection not loaded; its next read
+or write calls `loader`, which must `fill` it, and the operation then proceeds on the loaded elements. This is the ORM's
+lazy collection (14.1, 14.2; the ORM's XR-O2, 19.5) **[D]** (Q-P70). To listeners and derived values a collection that
+is not loaded is empty until `fill` reports what it stores.
 
 * **What loads.** Every read and every write of 4.3: `size`, `isEmpty`, `apply(i)`, `contains`, `get`, `indexOf`,
   `iterator`, `snapshot`, `toSet`, the tracked read `apply()`, the reads of the adapters `asSeq`, `asSet` and `asMap`,
   every mutation method and `load()`. A write loads first, so that its change is computed against the loaded elements
-  and a listener receives the steps from the loaded collection on (the ORM's 4.3). What does not load: `isLoaded`,
-  `toString` (it says "not loaded"), the registration of a listener and the creation of an adapter, whose `knownSize`
-  is -1 while the collection is not loaded **[D]**.
-* **`unload(loader)`** only on an empty collection with no listener and no dependent derived value, as a freshly
-  constructed entity during hydration (14.2); else `PropertyException`. Its version moves, so that a cold derived value
-  that read it while it was empty reads it again, and loads it (5.3). A collection that is not loaded takes the new
-  loader; one being loaded cannot be unloaded. Once it is not loaded, listeners may be registered and derived values
-  may depend on it without loading it **[D]**.
-* **`fill(elements)`** only on a collection that is not loaded; else `PropertyException`. It stores the elements (a set
-  keeps the first of equal elements, a map the last value of a key given twice), makes the collection loaded and moves
-  its modification count and version. It notifies nobody and logs nothing, as hydration (14.2): a listener registered
-  while the collection was not loaded receives the changes after the load, from the loaded elements on. `fill` is not a
-  write in the sense of 5.4 and 5.5: it does not reach the propagation context, so a loader may run inside a derived
-  value's body. One load may fill several collections that are not loaded (a batch fetch) **[D]**.
+  (the ORM's 4.3). What does not load: `isLoaded`, `toString` (it says "not loaded"), the registration of a listener
+  and the creation of an adapter, whose `knownSize` is -1 while the collection is not loaded **[D]**.
+* **`unload(loader)`** only on an empty collection; else `PropertyException`. That is a freshly constructed entity's
+  during hydration (14.2), or one its owner cleared for a refresh: `if c.isLoaded then c.clear(); c.unload(loader)`,
+  where the listeners see the `clear` as a change. Listeners and derived values may observe it. Its version moves, so
+  that a cold derived value that read it while it was empty reads it again, and loads it (5.3). A collection that is
+  not loaded takes the new loader; one being loaded cannot be unloaded **[D]**.
+* **`fill(elements)`** only on a collection that is not loaded; else `PropertyException`. It makes the collection
+  loaded and stores the elements into it as an ordinary write (5.5): a list's change is `Inserted(0, elements)`, a set
+  reports its distinct elements (the first of equal ones) as added, a map one `Added` per key (the last value of a key
+  given twice). While nobody observes the collection the write reaches nothing and notifies nobody, as hydration
+  (14.2, ADR-P12); else it is logged and delivered and marks the derived values, inside a batch with the batch, and a
+  mirror kept from the changes stays equal to the collection (22.3). A fill that stores nothing is a change all the
+  same, from not loaded to loaded: the version moves, invalidation listeners and derived values learn of it, change
+  listeners receive nothing. One load may fill several collections that are not loaded (a batch fetch) **[D]**.
 * **The loader** runs once per access that finds the collection not loaded. While it runs, an access to the same
-  collection and its `unload` fail with `PropertyException`. If it throws, or returns without filling the collection,
-  the collection stays not loaded with the same loader and the access fails with what the loader threw, or with a
-  `PropertyException`; the next access calls the loader again **[D]**.
+  collection and its `unload` fail with `PropertyException`. If it throws, or returns without filling, the collection
+  stays not loaded with the same loader, nobody is notified, and the access fails with what the loader threw, or with
+  a `PropertyException`; the next access calls the loader again **[D]**.
 * **Where a load must not happen.** `Property.inPropagation` is true inside `Property.batch`, during a delivery to
   listeners and inside the body of a derived value, where the propagation context is not empty and where no code may
   suspend (16.3); false between operations. A loader that may suspend, or that must not run there, refuses with an
-  exception of its own: the ORM throws `LoadInBatch` (its Q-O13). The core itself refuses nothing; a loader that fills
-  synchronously works everywhere **[D]**.
-* **Derived values.** The tracked read `apply()` records the dependency before it loads. A cold derived value whose
-  load failed therefore computes again once the collection is loaded, since `fill` moves the version (5.3). A hot
-  derived value, one that is observed, keeps its failure until the collection changes after the load: `fill` notifies
-  nobody, so it marks nobody either (5.5). Load a collection, outside propagation, before a derived value that reads it
-  is observed **[D]** (E-P77, scenario `load-in-propagation`).
+  exception of its own: the ORM throws `LoadInBatch` (its Q-O13). The core itself refuses only what 5.4 refuses: inside
+  a derived value's body, a collection that is observed cannot be filled, since its fill is a write there
+  (`PropertyException`). A collection nobody observes yet can be loaded anywhere by a loader that fills synchronously
+  **[D]**.
+* **Derived values.** The tracked read `apply()` loads before it records the dependency, so that the first evaluation
+  of a hot derived value does not yet observe the collection it fills. If the load fails, the dependency is recorded all
+  the same: the derived value is computed again once the collection is loaded, a cold one because `fill` moves the
+  version, a hot one because `fill` marks it **[D]** (E-P77, scenarios `load-in-propagation`,
+  `load-cold-derived-value`).
 
 The rules of sections 5 to 11 are unchanged for a collection that is loaded, which every collection is when it is
-created. Seven conformance scenarios (`load-*`) print identical logs on HotSpot, on Node.js, in a native image and on
+created. Eight conformance scenarios (`load-*`) print identical logs on HotSpot, on Node.js, in a native image and on
 Scala Native, and `apiCheck` finds only additions against the core before the change **[V]** (E-P77).
 
 ---
@@ -1567,13 +1571,19 @@ Replace a holder instance (it would drop listeners and bindings), downcast a rea
 
 ### 14.1 Division of labour
 
-The core provides change events, batches and identity-preserving collections; the ORM owns entity identity, relationship ownership, cascading, lazy loading, flushing, transactions and dirty-tracking policy **[R]** (brief 11). Lazy loading in Scala EE is planned through explicit references, not proxies (Refl. 2.3, 11.1), so a `ListProperty` of entities is a plain list property whose contents the ORM loads: at once, or on the first access, through a loader it sets with `unload` during hydration (7.9, Q-P70) **[D]**.
+The core provides change events, batches and identity-preserving collections; the ORM owns entity identity, relationship ownership, cascading, lazy loading, flushing, transactions and dirty-tracking policy **[R]** (brief 11). Lazy loading in Scala EE is planned through explicit references, not proxies (Refl. 2.3, 11.1), so a `ListProperty` of entities is a plain list property whose contents the ORM loads: at once, or on the first access, through a loader it sets with `unload` during hydration or after a refresh (7.9, Q-P70) **[D]**.
 
 ### 14.2 Hydration
 
 A freshly constructed entity has no listeners, so hydrating it through the resolution engine (`writable(entity).get.set(column)`, `setAll(rows)`) notifies nobody and costs only the writes. The ORM registers its own listeners after hydration. No suppression mechanism is needed **[D]** ADR-P12.
 
 Re-hydrating a *managed* entity that a UI observes (refresh, a reload after a concurrent update) is different: the UI must see the new values, and the ORM must not record them as dirty. The ORM writes the refreshed values inside a batch and, still inside it, calls `skipPending()` on its own tracking subscriptions of the properties the refresh writes, and of no other (10.4): `Property.batch { refresh(entity, columns); for c <- columns do tracking(c).skipPending() }`; or it closes those subscriptions before the refresh and registers them again after it. The ORM therefore keeps one tracking subscription per property, not one group per entity, and resets its snapshot of the refreshed properties only. Changes made to a refreshed property before the refresh in the same batch are dropped for the tracker too, which is right, since the refresh overwrote them; unflushed changes of the properties the refresh does not write stay tracked and are flushed. Skipping the whole entity would lose them: the entity keeps the new value in memory, the flush sends nothing and the database keeps the old one **[D]** (Q-P46; phase 4 review F1). A flag of the ORM set around the refresh does not work: inside a batch or a listener the ORM's listener runs after the flag is cleared (8.5). A core switch that silenced all listeners would also silence the UI **[D]**. The phase 4 ORM pilot shows it: a flagged refresh inside a batch or run from a listener makes the Change strategy record the refreshed columns as dirty and flush three `UPDATE`s whose optimistic checks compare with the values before the refresh; with `skipPending()`, and with either kind of refresh at top level, the tracker learns nothing and the flush is empty, while the UI sees the new values in each case **[V]** (E-P39). After the review a refresh from a listener is covered too, with the same result as inside a batch, and a refresh of one column after local changes of another column and of a collection flushes those changes under all three strategies, at top level and in a batch **[V]** (E-P46).
+
+A collection that loads on access (7.9) is hydrated by `unload(loader)` while it is empty and nobody observes it. A
+refresh can make it not loaded again, also while a UI observes it: `if c.isLoaded then c.clear(); c.unload(loader)`,
+inside the refresh's batch. The UI sees the collection emptied, and at its next access the loaded elements, since a
+`fill` is an ordinary write. A loader that must keep the load from its own tracking fills the same way the refresh
+writes: `Property.batch { c.fill(rows); tracking(c).skipPending() }` (10.4) **[D]** (Q-P70).
 
 ### 14.3 Scalar dirty tracking
 
@@ -1996,7 +2006,7 @@ Each has a recommendation, on which the body was built. On 2026-12-03 the owner 
 | Q-P67 | (Phase 7a.) The bridge's package `com.anjunar.scalaee.property.javafx` (24.2) shadows JavaFX's root package `javafx` in every file that imports `com.anjunar.scalaee.property.*`: after it, `import javafx.scene.control.TextField` and every qualified `javafx.…` fail to compile (E-P73). Rename the package? Alternatives: `property.fx`, `property.jfx` | `property.fx`: the name collides with nothing | Keep `property.javafx`, by the owner, 2026-12-05; the trap and its workarounds are documented (24.2, the guide) **[D]** (E-P73) |
 | Q-P68 | (Phase 7a.) JavaFX's list change builder builds wrong changes for some sequences of steps within one `beginChange` … `endChange`, so A-P14 fails (E-P74). How does a list delivery reach JavaFX? Alternatives: one JavaFX change per step (correct, but a batch of k steps reaches a control as k changes, against rule 3); the builder with cuts before the two known failing shapes (fragile: it assumes there are no others) | The bridge computes the change of each delivery from its steps and fires it with `fireChange`; JavaFX's builder is not used; rule 3 holds (24.5, rule 4) | As recommended, by the owner, 2026-12-05 **[D]** (E-P74) |
 | Q-P69 | (Phase 7a.) Rule 2 of 24.5 said that a model listener's correction reaches the control. A control bound with `bindBidirectional` to the property of `asFxProperty` keeps the value it wrote: the correction arrives while JavaFX's binding writes, and the binding ignores changes while it writes, as between two JavaFX properties (E-P75). What holds? Alternative: a direct connection to a control's own property (`p.bindFx(control.textProperty())` with typed and `Option` variants, about six methods), whose nested write the toolkit's controls would have to take | Document the limit: the correction reaches the bridge's property, not such a control; a normalisation the control must show belongs at the control (a `TextFormatter`); the API stays, and a direct connection is added if JCommander's spike needs it | As recommended, by the owner, 2026-12-05 **[D]** (E-P75). Found afterwards: rule 9's correction of a refused write is the same case, and rule 9 says so (E-P76, section 5) |
-| Q-P70 | (The ORM's XR-O2, 19.5.) The ORM loads a collection of an entity on its first access (its 4.2, 4.3, Q-O12, Q-O13): a collection property in a state "not loaded" with a loader that fills it without events, and a way for the loader to know that it runs inside a batch, a delivery or a derived value, where the ORM refuses to load (`LoadInBatch`). Into the core's API of 1.0? Alternative: the ORM's own wrapper around each collection, which every read must go through | Yes, as an addition without a break (7.9): `isLoaded` and `load()` on the read-only types, `unload(loader)` and `fill(elements)` on the writable ones, `Property.inPropagation`; every read and write loads first; `fill` notifies nobody | As recommended, by the owner, 2026-12-08 ("alles wie empfohlen") **[D]** (E-P77) |
+| Q-P70 | (The ORM's XR-O2, 19.5.) The ORM loads a collection of an entity on its first access (its 4.2, 4.3, Q-O12, Q-O13): a collection property in a state "not loaded" with a loader that fills it without events, and a way for the loader to know that it runs inside a batch, a delivery or a derived value, where the ORM refuses to load (`LoadInBatch`). Into the core's API of 1.0? Alternative: the ORM's own wrapper around each collection, which every read must go through | Yes, as an addition without a break (7.9): `isLoaded` and `load()` on the read-only types, `unload(loader)` and `fill(elements)` on the writable ones, `Property.inPropagation`; every read and write loads first; `fill` is an ordinary write into the empty collection, which notifies nobody while nobody observes it | As recommended, by the owner, 2026-12-08 ("alles wie empfohlen") **[D]** (E-P77) |
 
 ### 19.5 Requests of the family's other members
 
@@ -2763,7 +2773,7 @@ Experiments ran on 2026-12-03 on the owner's Windows 11 machine: Oracle GraalVM 
 | E-P74 | exp, rec | Phase 7a: JavaFX's `ListChangeBuilder` builds wrong changes for some sequences of steps in one change: `NullPointerException` when a removal follows a permutation that separates added elements (OpenJFX 25.0.5.1, 26.0.2 and 27.0.1.1), wrong indices when an element added in the same change is removed again (25 and 26); found by the bridge's property test, reproduced with `javafx-base` alone, the causes in its sources; the bridge's own change and the suites that pass with it, with what the property test covers; the owner's decision (Q-P68), verbatim | `spikes/javafx-change-builder/`, `docs/evidence/E-P74-javafx-change-builder.txt` |
 | E-P75 | exp, rec | Phase 7a: a correction made while JavaFX's `bindBidirectional` writes does not reach the property the value came from: the bridge's conformance program, JavaFX's properties alone on OpenJFX 25 to 27, and `BidirectionalBinding`'s source; the owner's decision (Q-P69), verbatim | `spikes/javafx-bidirectional-correction/`, `docs/evidence/E-P75-javafx-bidirectional-correction.txt` |
 | E-P76 | exp | Phase 7a, the final tree, on Scala 3.10.1 and 3.9.0 with a fresh cache each and the bridge's projects cleaned: the bridge's suites (9 tests), its conformance program on HotSpot and in a native image built with `--exact-reachability-metadata` (13 scenarios, 192 lines, identical to the golden files on both), its scan (no violation) and the scans of the core, the engine and the path artifact, and `apiCheck` (the bridge against itself); the warnings; afterwards the guide's examples (`GuideBridgeSuite`), which showed that rule 9's correction does not reach a control bound with `bindBidirectional` either | `docs/evidence/E-P76-phase7-verification.txt` |
-| E-P77 | exp, rec | XR-O2, collections that load on access (7.9): the owner's decision of Q-P70, verbatim; seven conformance scenarios (`load-*`) on HotSpot, Node.js (fastLinkJS and fullLinkJS), in a native image and on Scala Native, identical; the guide's example as a test on the JVM and Scala.js; `apiCheck` against the core before the change: additions only (one internal member excluded); every test and check of the modules above the core green | `docs/evidence/E-P77-loading-on-access.txt` |
+| E-P77 | exp, rec | XR-O2, collections that load on access (7.9): the owner's decision of Q-P70, verbatim; eight conformance scenarios (`load-*`) on HotSpot, Node.js (fastLinkJS and fullLinkJS), in a native image and on Scala Native, identical; the guide's example as a test on the JVM and Scala.js; `apiCheck` against the core before the change: additions only (one internal member excluded); every test and check of the modules above the core green | `docs/evidence/E-P77-loading-on-access.txt` |
 
 The independent reviews of drafts 0.1 and 0.2 (Appendix C) built executable models of the drafts' delivery rules and compiled the draft's signatures in scratch directories outside the repository; where this document cites it, it says so, and the findings it relies on were either reproduced as evidence (E-P2: `WeakReference` with the library, `NaN` in containers and sets; E-P12) or follow from the draft's own text.
 
@@ -2801,4 +2811,4 @@ The independent reviews of drafts 0.1 and 0.2 (Appendix C) built executable mode
 | 0.18 | 2026-12-05 | Release preparation for 1.0 (`docs/release.md`): Reflection 1.0.0 instead of its snapshot (Q-P59, `build.sbt`, `project/plugins.sbt`, CI at the release commit `12364f9`); `version.sbt` at `1.0.0-SNAPSHOT`; POM metadata, the MIT licence (`LICENSE`, the owner's choice of 2026-12-05 for every member of the family), sbt-pgp, `localStaging`, the aliases `publishAllLocal` and `publishAllSigned`, `scripts/publish-central.ps1`. The family is published to Maven Central together once every member is at 1.0 |
 | 0.19 | 2026-12-05 | Q-P66 revised by the owner: the JavaFX bridge ships with 1.0 (`publishedProjects`, `apiCheck` against the release, the POM's `javafx-base` without classifier; `docs/release.md`, `CHANGELOG.md`) |
 | 0.20 | 2026-12-08 | The requests of the family's other members recorded with their state (19.5). Scala EE Servlet's XR-S3 met by documentation: a suspension under JSPI is an asynchronous boundary inside a call and must not lie inside a batch, a delivery or a derived value (16.3, the guide's section 8). The Property Policy's XR-PP4: its place in this repository (23.5) and two notes (23.4, 23.5). XR-O2 (the ORM), XR-UI1 and XR-UI5 (Scala EE UI) recorded, not built. The core is unchanged |
-| 0.21 | 2026-12-08 | Collections that load on access (7.9), the ORM's XR-O2, decided by the owner as recommended (Q-P70): `unload(loader)`, `fill(elements)`, `isLoaded` and `load()` on list, set and map properties; every read and write loads first; `fill` notifies nobody and moves the version; `Property.inPropagation` for a loader that must refuse inside a batch, a delivery or a derived value (16.3). 4.2, 4.3, 14.1, 14.5, 16.3 and 19.5 (XR-O2 met, XR-S3's guard) follow. Seven conformance scenarios on all platforms; `apiCheck` against the core before the change finds additions only (E-P77) |
+| 0.21 | 2026-12-08 | Collections that load on access (7.9), the ORM's XR-O2, decided by the owner as recommended (Q-P70): `unload(loader)`, `fill(elements)`, `isLoaded` and `load()` on list, set and map properties; every read and write loads first; `fill` is an ordinary write into the empty collection, silent while nobody observes it, so that a refresh can unload an observed collection; `Property.inPropagation` for a loader that must refuse inside a batch, a delivery or a derived value (16.3). 4.2, 4.3, 14.1, 14.5, 16.3 and 19.5 (XR-O2 met, XR-S3's guard) follow. Eight conformance scenarios on all platforms; `apiCheck` against the core before the change finds additions only (E-P77) |

@@ -169,9 +169,11 @@ condition adapter that passes the kit against PostgreSQL. The pilot in `pilots/â
 * In the policy, `managed` and `asks` are no on an object with `State.New` without reading their fact (8.2 row 0), so a
   `prepare` with `State.New` loads nothing, and a grant that admits somebody to an object being created needs
   `whileNew`. A test that expects a loader call must use `State.Existing`.
-* A collection that is not loaded (7.9): `fill` notifies nobody and marks nobody, so a hot derived value whose load
-  was refused keeps that failure until the collection changes; a cold one recovers, because the tracked read records
-  the dependency before it loads. Every new read or write method of a collection must call `node.ensureLoaded()` first.
+* A collection that is not loaded (7.9): `fill` is an ordinary write (`filling` around `mutation`), silent only while
+  nobody observes the collection; inside a derived value's body an observed collection cannot be filled (5.4). The
+  tracked read loads before it records the dependency, and records it after a failed load too. A registration of a
+  change listener on a derived value whose body fails throws; the scenarios use `onInvalidate` there. Every new read or
+  write method of a collection must call `node.ensureLoaded()` first.
 * On Scala.js the unit value prints as `undefined`: the conformance program's `Fmt` prints it as `()`.
 * `SCALA_EE_UPDATE_GOLDEN=1` writes only golden files that are missing. After changing a scenario, delete its file in
   `policy-tests/golden/` (and read the new one line by line) or edit it by hand.
