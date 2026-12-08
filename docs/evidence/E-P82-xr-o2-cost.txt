@@ -1,0 +1,107 @@
+E-P82: the cost of XR-O2 (collections that load on access, 7.9) on B-P6, B-P7, B-P8 and B-P11, an A/B before and
+after it. 2026-12-08. A-P2 of the Anjunar stack plan (IdeaProjects/ANJUNAR-STACK-PLAN.md, approved by the owner on
+2026-12-08): "Run B-P6, 7, 8, 11 after XR-O2's ensureLoaded()". The stack's audit (IdeaProjects/ANJUNAR-STACK-AUDIT.md
+6.2) had found that no benchmark of these budgets ran after every read and write of a collection gained
+`node.ensureLoaded()`. E-P81 compared 1.1 with 1.0.0, both with XR-O2; this run isolates XR-O2 itself.
+
+What: JMH 1.37 on HotSpot C2 (-XX:-UseJVMCICompiler), JDK 25.0.4.1 (Oracle GraalVM 25.3.4.1), -prof gc, 1 fork of 5
+warm-up and 5 measured iterations of 1 s, at the benchmarks' own sizes (@Param: n = 10, 1000, 100000 for the lists'
+mutations, 100 and 10000 for setAll, 10 and 10000 for sets and maps, l = 0, 10, 100, 1000 listeners), the selection
+`.*ListMutation.* .*ListSetAll.* .*ListenerRegistration.* .*SetMapMutation.*`: the budgets B-P6, B-P7, B-P8 and B-P11
+with their baselines.
+
+  A  `git archive 705f969^` (7d8d35d), the tree before XR-O2.
+  B  `git archive v1.0.0` (e10f215), the release, which has XR-O2 (705f969, 5d73eab). Between A and B nothing else of
+     core/ or benchmarks/ changed: `git diff --stat 705f969^ e10f215 -- core benchmarks` lists ListProperty,
+     MapProperty, Property, SetProperty, internal/CollectionNode (new), internal/ListNode and internal/SetMapNodes, the
+     two XR-O2 commits only.
+
+The script runs A and B alternately, round by round, on the performance cores of the reference machine (process
+affinity 0xFFFF, inherited by sbt and the forks), each tree in its own sbt server, shut down after each run, and holds
+IdeaProjects\LOADRUN.lock for the whole run. Machine: Windows 11, 28 logical processors (16 performance threads).
+
+Commands (PowerShell; the scripts are in spikes/xr-o2-cost/ab/):
+
+  spikes/xr-o2-cost/ab/ab.ps1 -A <7d8d35d tree> -B <v1.0.0 tree> -Out <out> -Rounds 2               (18:44 to 19:18)
+  spikes/xr-o2-cost/ab/ab.ps1 -A <7d8d35d tree> -B <v1.0.0 tree> -Out <out> -Rounds 1 -From 3       (19:18 to 19:34)
+  node spikes/xr-o2-cost/ab/ab-compare.mjs <out> 2 3
+  node spikes/xr-o2-cost/ab/ab-summary.mjs <out> 2 3
+
+Round 1 is not used: another session's check suite ran on all cores until 18:46:08, while round 1 A began at 18:45:21
+(it shows: bp6Update at n=1000 51.10 ns in round 1 A against 29.3 to 29.9 ns in every other run). Round 3 replaced it
+at once. In rounds 2 and 3 the ArrayBuffer baseline agrees between A and B within 1 %, the LinkedHashSet baseline
+within 4 % but for one cell (1.104 in round 2, 1.002 in round 3).
+
+Rounds 2 and 3, median of five iterations in ns/op; allocation per operation from -prof gc in round 2:
+
+| Benchmark | A2 | B2 | B/A 2 | A3 | B3 | B/A 3 | alloc A (B/op) | alloc B (B/op) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ListMutation.baselineArrayBufferAddRemoveWithDirectCalls (n=10) | 4.12 | 4.10 | 0.997 | 4.14 | 4.12 | 0.996 | 0.0 | 0.0 |
+| ListMutation.baselineArrayBufferAddRemoveWithDirectCalls (n=1000) | 4.08 | 4.08 | 0.998 | 4.10 | 4.12 | 1.006 | 0.0 | 0.0 |
+| ListMutation.baselineArrayBufferAddRemoveWithDirectCalls (n=100000) | 4.10 | 4.08 | 0.996 | 4.08 | 4.09 | 1.002 | 0.0 | 0.0 |
+| ListMutation.bp6AddAllThreeAndRemoveRange (n=10) | 68.63 | 68.79 | 1.002 | 68.19 | 68.82 | 1.009 | 240.0 | 240.0 |
+| ListMutation.bp6AddAllThreeAndRemoveRange (n=1000) | 68.83 | 67.47 | 0.980 | 68.04 | 68.43 | 1.006 | 240.0 | 240.0 |
+| ListMutation.bp6AddAllThreeAndRemoveRange (n=100000) | 68.24 | 67.65 | 0.991 | 67.88 | 69.00 | 1.017 | 240.0 | 240.0 |
+| ListMutation.bp6AddAndRemoveLast (n=10) | 52.96 | 52.24 | 0.987 | 52.38 | 53.01 | 1.012 | 272.0 | 272.0 |
+| ListMutation.bp6AddAndRemoveLast (n=1000) | 53.93 | 53.09 | 0.984 | 52.84 | 53.45 | 1.012 | 272.0 | 272.0 |
+| ListMutation.bp6AddAndRemoveLast (n=100000) | 53.88 | 52.08 | 0.967 | 53.19 | 52.82 | 0.993 | 272.0 | 272.0 |
+| ListMutation.bp6InsertAndRemoveMiddle (n=10) | 81.13 | 79.48 | 0.980 | 82.43 | 80.44 | 0.976 | 272.0 | 272.0 |
+| ListMutation.bp6InsertAndRemoveMiddle (n=1000) | 300.91 | 295.05 | 0.981 | 284.71 | 292.62 | 1.028 | 272.0 | 272.0 |
+| ListMutation.bp6InsertAndRemoveMiddle (n=100000) | 5085.91 | 5059.20 | 0.995 | 5055.81 | 5045.08 | 0.998 | 272.0 | 272.0 |
+| ListMutation.bp6Update (n=10) | 29.62 | 29.31 | 0.990 | 29.42 | 29.81 | 1.013 | 176.0 | 176.0 |
+| ListMutation.bp6Update (n=1000) | 29.81 | 29.34 | 0.984 | 29.49 | 29.45 | 0.999 | 176.0 | 176.0 |
+| ListMutation.bp6Update (n=100000) | 29.87 | 29.35 | 0.983 | 29.45 | 29.05 | 0.986 | 176.0 | 176.0 |
+| ListSetAll.bp7SetAllMiddleThird (n=100) | 6586.54 | 6388.70 | 0.970 | 6521.36 | 6460.78 | 0.991 | 19592.0 | 19592.0 |
+| ListSetAll.bp7SetAllMiddleThird (n=10000) | 33779.67 | 33291.21 | 0.986 | 33487.22 | 33082.10 | 0.988 | 33040.2 | 33040.2 |
+| ListSetAll.bp7SetAllReversedWithNet (n=100) | 17258.69 | 17046.97 | 0.988 | 17242.82 | 18773.85 | 1.089 | 49616.1 | 49616.1 |
+| ListSetAll.bp7SetAllReversedWithNet (n=10000) | 770003.04 | 741986.74 | 0.964 | 738177.75 | 753597.84 | 1.021 | 3243973.7 | 3243973.5 |
+| ListSetAll.bp7SetAllSpreadInsertions (n=100) | 22306.37 | 22055.45 | 0.989 | 22067.04 | 22074.86 | 1.000 | 30000.2 | 30000.2 |
+| ListSetAll.bp7SetAllSpreadInsertions (n=10000) | 63575.97 | 62741.79 | 0.987 | 63679.58 | 62871.60 | 0.987 | 30000.5 | 30000.4 |
+| ListSetAll.bp7SetAllTwoEdits (n=100) | 451.04 | 453.07 | 1.004 | 450.21 | 451.83 | 1.004 | 1760.0 | 1760.0 |
+| ListSetAll.bp7SetAllTwoEdits (n=10000) | 20860.80 | 20812.15 | 0.998 | 21038.57 | 21368.83 | 1.016 | 1760.1 | 1760.1 |
+| ListSetAll.bp7SetAllUnchanged (n=100) | 75.29 | 75.69 | 1.005 | 75.46 | 75.54 | 1.001 | 0.0 | 0.0 |
+| ListSetAll.bp7SetAllUnchanged (n=10000) | 17223.38 | 17161.35 | 0.996 | 17148.52 | 17103.37 | 0.997 | 0.1 | 0.1 |
+| ListSetAll.bp7SetAllWholesaleUserEquality (n=100) | 8216.25 | 8344.78 | 1.016 | 8220.40 | 8220.87 | 1.000 | 19552.1 | 19552.1 |
+| ListSetAll.bp7SetAllWholesaleUserEquality (n=10000) | 35318.87 | 34416.75 | 0.974 | 34280.65 | 34029.73 | 0.993 | 59152.2 | 59152.2 |
+| ListenerRegistration.bp8RegisterAndCloseOnList (l=0) | 7.76 | 7.73 | 0.996 | 7.92 | 7.68 | 0.969 | 64.0 | 64.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnList (l=10) | 22.90 | 23.36 | 1.020 | 23.92 | 22.94 | 0.959 | 160.0 | 160.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnList (l=100) | 72.77 | 78.36 | 1.077 | 78.31 | 70.24 | 0.897 | 880.0 | 880.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnList (l=1000) | 729.79 | 798.96 | 1.095 | 797.96 | 785.96 | 0.985 | 8080.0 | 8080.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar (l=0) | 7.74 | 7.94 | 1.026 | 7.89 | 7.88 | 0.999 | 64.0 | 64.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar (l=10) | 23.23 | 23.71 | 1.021 | 23.28 | 23.50 | 1.009 | 160.0 | 160.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar (l=100) | 84.48 | 78.74 | 0.932 | 83.57 | 82.21 | 0.984 | 880.0 | 880.0 |
+| ListenerRegistration.bp8RegisterAndCloseOnScalar (l=1000) | 766.64 | 750.32 | 0.979 | 763.21 | 774.09 | 1.014 | 8080.0 | 8080.0 |
+| SetMapMutation.baselineLinkedHashSetAddRemoveWithDirectCalls (n=10) | 20.12 | 19.38 | 0.963 | 19.29 | 19.65 | 1.019 | 40.0 | 40.0 |
+| SetMapMutation.baselineLinkedHashSetAddRemoveWithDirectCalls (n=10000) | 19.22 | 21.22 | 1.104 | 19.12 | 19.17 | 1.002 | 40.0 | 40.0 |
+| SetMapMutation.bp11MapPutAndRemove (n=10) | 61.89 | 61.74 | 0.998 | 62.04 | 60.95 | 0.982 | 280.0 | 280.0 |
+| SetMapMutation.bp11MapPutAndRemove (n=10000) | 62.14 | 61.80 | 0.995 | 62.01 | 62.93 | 1.015 | 280.0 | 280.0 |
+| SetMapMutation.bp11MapReplace (n=10) | 28.43 | 28.64 | 1.007 | 29.08 | 28.53 | 0.981 | 128.0 | 128.0 |
+| SetMapMutation.bp11MapReplace (n=10000) | 30.38 | 32.40 | 1.066 | 32.19 | 29.79 | 0.925 | 128.0 | 128.0 |
+| SetMapMutation.bp11SetAddAndRemove (n=10) | 57.47 | 57.71 | 1.004 | 58.51 | 61.10 | 1.044 | 216.0 | 216.0 |
+| SetMapMutation.bp11SetAddAndRemove (n=10000) | 59.23 | 58.54 | 0.988 | 59.22 | 59.50 | 1.005 | 216.0 | 216.0 |
+| SetMapMutation.bp11SetBatchOf100AddsThen100Removes (n=10) | 6398.59 | 6604.38 | 1.032 | 6471.58 | 6352.38 | 0.982 | 29776.0 | 29776.0 |
+| SetMapMutation.bp11SetBatchOf100AddsThen100Removes (n=10000) | 6293.82 | 7159.51 | 1.138 | 6795.24 | 6770.17 | 0.996 | 29776.0 | 29904.0 |
+
+The ratios B/A of rounds 2 and 3 (ab-summary.mjs): the geometric mean over the 80 ratios of the budgets' 40 cells is
+0.999, the smallest 0.897 and the largest 1.138; per budget B-P6 0.992 to 0.997, B-P7 0.998, B-P8 0.996, B-P11 1.009;
+the baselines, which run no code of this repository, 1.008. Allocation: identical in A and B but in two cells of one
+round each, by less than 0.3 % (bp7SetAllReversedWithNet n=100, round 3 A 49520 B/op against B 49616;
+bp11SetBatchOf100AddsThen100Removes n=10000, round 2 A 29776 B/op against B 29904). A itself has both values in its
+two rounds (49616 in round 2, 29904 in round 3), so they are the run's, not XR-O2's, which allocates nothing on a
+loaded collection.
+
+Reading:
+
+* XR-O2 costs nothing measurable on these budgets. No cell moves in the same direction by more than 3 % in both
+  rounds; the largest single ratios (1.138, 1.095, 1.089, 0.897) are not repeated in the other round, and a baseline
+  without Property's code moves as much (1.104). `ensureLoaded()` on a loaded collection is one field read and a
+  branch (`if loader != null then load()`, internal/CollectionNode), always taken the same way in these benchmarks.
+* The budgets are met as complexity bounds, as before XR-O2 (E-P31, E-P47): B-P6 constant in n for an update
+  (29 to 30 ns), an add and remove at the end (52 to 54 ns) and three adds with a removed range (67 to 69 ns), linear
+  only where the operation is (an insert in the middle: 79 to 82 ns at 10 elements, 285 to 301 ns at 1000, 5.05 to 5.09 us
+  at 100000);
+  B-P7 linear in n (two edits: 0.45 us at 100, 21 us at 10000); B-P8 linear in l (7.7, 23, 70 to 85, 730 to 800 ns for
+  0, 10, 100, 1000 listeners); B-P11 constant in n (a map's put and remove 61 to 63 ns, a set's add and remove 57 to
+  61 ns, a batch of 100 adds and 100 removes 6.3 to 7.2 us at 10 and at 10000 elements).
+* Nothing to change. The cost of a collection that is not loaded, its first access, is the loader's, the ORM's
+  (7.9); it is not a budget of this repository.
