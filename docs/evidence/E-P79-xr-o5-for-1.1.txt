@@ -1,0 +1,27 @@
+E-P79: XR-O5, the ORM's request for a synchronous hook on collection mutations, decided for 1.1, 2026-12-08
+(architecture draft 0.23; 19.5, 20).
+Kind: record.
+
+The owner decided on the ORM's open point on bidirectional associations, relayed to this project by the project's
+coordinator on 2026-12-08 at 10:17 local time, in German:
+
+    Patrick hat entschieden: Bidirektionale Verbindungen kommen in 1.1, als @Owner-Feld im Kind. Das Feld wird beim
+    Hinzufügen und Entfernen sofort gesetzt. Für Property heißt das XR-O5: ein synchroner Hook bei
+    Collection-Mutationen, in 1.1. Die Anforderungen stehen im ORM-Entwurf. Bitte vermerke das in der 1.1-Roadmap
+    von Property, an 1.0 ändert sich nichts.
+
+("Patrick has decided: bidirectional associations come in 1.1, as an @Owner field in the child. The field is set at
+once when the child is added and removed. For Property this means XR-O5: a synchronous hook on collection mutations,
+in 1.1. The requirements are in the ORM's draft. Please record it in Property's 1.1 roadmap; nothing changes in 1.0.")
+
+When this was recorded, the ORM's repository (its docs/ARCHITECTURE.md as of 10:12 local time, committed 69e2d50)
+did not name XR-O5 yet; its requirements are taken from the ORM's draft when Property's 1.1 starts.
+
+Decision
+--------
+
+* Property 1.0 is unchanged.
+* Property 1.1 adds a synchronous hook on the mutations of the list, set and map properties (XR-O5), with which the
+  ORM sets a child's @Owner field when the child is added and clears it when it is removed. It is an addition without
+  a break, checked by `apiCheck` against 1.0.
+* The design is 1.1's (19.5).
