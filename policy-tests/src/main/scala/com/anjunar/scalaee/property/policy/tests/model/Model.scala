@@ -177,3 +177,14 @@ final class Team extends AbstractEntity:
   val leader  = Property[Ref[User]](null)
   val members = ListProperty[User]()
   val name    = Property("")
+
+/** A writer's shelf (the stack's F-C4-15): objects with rules in plain members, a Scala collection, an array, a map and
+  * an `Option` of a collection, not holders, as a service's root (`Application(modules: Vector[ApplicationModule])`)
+  * or a DTO holds them; `prepare` walks their elements as it walks a holder's (7.2).
+  */
+final class Shelf(val writerId: UUID):
+  var diaries: Vector[Diary]          = Vector.empty
+  var pinned: Array[Diary]            = Array.empty
+  var byDay: Map[String, Diary]       = Map.empty
+  var later: Option[Seq[Diary]]       = None
+  var marks: Array[Int]               = Array.empty

@@ -17,6 +17,11 @@ Additions only; `apiCheck` compares 1.1 with 1.0.0.
   `docs/policy/cdi-module.md`): `PolicyCaller`, the request's caller as a request-scoped bean that the authentication
   sets once, `PolicyFacts` beans that give a session its fact loaders, and the request's `PolicySession` from the
   application's one `Policy` bean, on Scala EE CDI 1.0.0. The policy itself is unchanged.
+- **Fix: the policy's `prepare` walks collections in plain members** (policy 7.2, draft 0.10, E-PP13; the Anjunar
+  stack's F-C4-15). A member such as `var modules: Vector[ApplicationModule]` was taken for an object without rules and
+  not entered, so the elements' facts were never loaded and a later decision failed with `FactNotLoaded`. The elements
+  of a Scala collection or of an array of objects, a map's values and what an `Option` holds are now entered at the
+  same node of the bounds, as a holder's are; a map given as the root of `prepare` gives its values too.
 
 ## 1.0.0 (2026-12-08)
 

@@ -1,0 +1,76 @@
+E-PP13: prepare walks collections, arrays and maps in plain members (policy 7.2, draft 0.10).
+2026-12-09. The Anjunar stack's F-C4-15, found while moving the stack onto the family: `prepare` unwraps a root that is
+a collection or an array (SessionImpl.roots), but the walk took a Scala collection in a plain member for an object
+without rules and did not descend (Walk.value at 97dc159). The stack's examples are `var modules:
+Vector[ApplicationModule]` and DTOs with a `Vector[Item]`. The elements' facts were never loaded, and the mapper's
+write failed with `FactNotLoaded` once an element's class had a rule on a fact. Holders (ListOf, SetOf, MapOf) were
+walked already. The stack works around it until it consumes the fix.
+
+Setup: Windows 11, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt 2.1.2, Scala.js 1.23.0, Node.js 26.4.0, Scala 3.9.0 and
+3.10.1; Scala EE Reflection 1.0.1 and Scala EE CDI 1.0.0 from Maven Central. Git Bash, repository root, master after
+97dc159 with the change. No LOADRUN.lock was present.
+
+The change (policy/src/main/scala/com/anjunar/scalaee/property/policy/internal/SessionImpl.scala):
+
+* Walk.value: an object whose class has rules is entered as before. Otherwise a Scala map gives its values, an
+  Iterable its elements and an array of objects its elements, each walked by `value` at the same node of the bounds,
+  so Option, strings and numbers inside them, references and nested collections are treated as in a holder. An array
+  of a primitive type (`Array[Int]`) holds no object and is not walked; any other value is a class without rules (5.7).
+* roots: a map given as the root gives its values (before, it gave its pairs, each a tuple without rules, so nothing
+  was walked).
+
+The test (policy-tests): the model class `Shelf` holds diaries in plain members, `var diaries: Vector[Diary]`,
+`var pinned: Array[Diary]`, `var byDay: Map[String, Diary]`, `var later: Option[Seq[Diary]]`, and `var marks:
+Array[Int]`. ManagedSuite's test "7.2, the stack's F-C4-15" builds a policy of the diaries' rules (read by the writer's
+friends, the title written by his editors, both facts of the application's own) and a section for Shelf, prepares a
+shelf of four diaries of four writers for bob with Mode.Input, and checks that each fact's loader was called once with
+all four writers, and that the decisions on each diary through its member are the ones the facts give. The coverage
+scenario's golden file names Shelf as a class outside the main policy (26 described classes, was 25).
+
+1. Without the fix (SessionImpl.scala stashed, the rest in place):
+
+  sbt --server -batch "scalaEePropertyPolicyTests/testOnly com.anjunar.scalaee.property.policy.tests.ManagedSuite"
+
+  ==> X com.anjunar.scalaee.property.policy.tests.ManagedSuite.7.2, the stack's F-C4-15: prepare walks the elements of
+  a collection, an array, a map and an Option in plain members  0.039s munit.ComparisonFailException:
+  policy-tests\src\test\scala\com\anjunar\scalaee\property\policy\tests\ManagedSuite.scala:283
+  283:    assertEquals((friends.asked, editors.asked), (Vector(writers.toSet), Vector(writers.toSet)))
+  values are not the same
+  => Obtained
+  Tuple2(
+    _1 = Nil,
+    _2 = Nil
+  )
+
+   Neither loader was asked anything: the walk stopped at the shelf's members.
+
+2. With the fix, the same command: the ManagedSuite's ten tests pass, the new one among them.
+
+3. The policy's suites and checks as CI runs them (Scala 3.9.0):
+
+  sbt --server -batch "scalaEePropertyPolicyTests/testFull; scalaEePropertyPolicyTestsJS/testFull; scalaEePropertyPolicyCdiTests/testFull; scalaEePropertyPolicyCdiTestsJS/testFull"
+  sbt --server -batch "policyForbiddenApiCheck; policyCheck"
+
+  150 tests passed, none failed, on the JVM and on Node.js (KitSuite, ManagedSuite, PolicySuite, ConditionSuite,
+  PolicyAllocationSuite, PolicyCompileSuite; PolicyCdiSuite), the new test on both platforms:
+    + 7.2, the stack's F-C4-15: prepare walks the elements of a collection, an array, a map and an Option in plain
+      members
+
+  policyForbiddenApiCheck: result: PASS (0 violations), for the policy, its test kit and its CDI module.
+
+  [conformance] jvm: 24 scenarios (0 with per-platform golden files), 879 lines, identical to the golden files
+  [conformance] js-fastLinkJS: 24 scenarios (0 with per-platform golden files), 879 lines, identical to the golden files
+  [conformance] js-fullLinkJS: 24 scenarios (0 with per-platform golden files), 879 lines, identical to the golden files
+  [conformance] native-image: 24 scenarios (0 with per-platform golden files), 879 lines, identical to the golden files
+  [conformance] result: PASS
+
+4. Scala 3.10.1 (after `sbt --server -batch shutdown`):
+
+  SCALA_EE_SCALA_VERSION=3.10.1 sbt --server -batch "scalaEePropertyPolicyTests/testFull; scalaEePropertyPolicyTestsJS/testFull"
+
+  139 tests passed, none failed, on the JVM and on Node.js.
+
+Findings: the walk now treats a plain member as its holder would be treated, and the change needs no new API. An
+object whose class has rules keeps priority over the collection cases, so a described class that extends Iterable is
+still entered as an object. The array case on Scala.js matches an array of objects of any class, as on the JVM (the
+JS row passes with `Array[Diary]`).

@@ -260,6 +260,36 @@ class ManagedSuite extends munit.FunSuite:
     assertEquals(store.calls, 1)
   }
 
+  test("7.2, the stack's F-C4-15: prepare walks the elements of a collection, an array, a map and an Option in plain members") {
+    import Access.*
+    val shelves = Policy.build(resolver, Access, TestReferences)(ManagedSections.diaries, rules[Shelf] { s =>
+      ownedBy(s.writerId); readable(s.writerId)
+      readable(s.diaries); writable(s.diaries, owner)
+      readable(s.pinned); writable(s.pinned, owner)
+      readable(s.byDay); writable(s.byDay, owner)
+      readable(s.later); writable(s.later, owner)
+      readable(s.marks); writable(s.marks, owner)
+    })
+    val writers               = Seq(annId, carlId, daveId, uuid(7))
+    val Seq(a, c, d, e)       = writers.map(Diary(_))
+    val shelf                 = Shelf(bobId)
+    shelf.diaries = Vector(a); shelf.pinned = Array(c); shelf.byDay = Map("monday" -> d); shelf.later = Some(Seq(e))
+    shelf.marks = Array(1, 2, 3)
+    val friends = MemoryFacts(Map(annId -> Set(bobId), carlId -> Set.empty[UUID]))
+    val editors = MemoryFacts(Map(daveId -> Set(bobId)))
+    val s       = shelves.session(asBob).using(Facts.friends, friends).using(Facts.editors, editors)
+    s.prepare(shelf, mode = Mode.Input)
+    // one call per fact, every writer asked: the mapper's write meets no fact that is not loaded
+    assertEquals((friends.asked, editors.asked), (Vector(writers.toSet), Vector(writers.toSet)))
+    val title = prop[Diary]("title")
+    val decided = Seq("diaries" -> a, "pinned" -> c, "byDay" -> d, "later" -> e).map { (member, diary) =>
+      val nested = s.on(shelf).nested(prop[Shelf](member), diary, model[Diary], State.Existing)
+      (nested.mayRead(title), nested.mayWrite(title))
+    }
+    assertEquals(decided, Seq((true, false), (false, false), (false, true), (false, false)))
+    assertEquals(friends.calls + editors.calls, 2)
+  }
+
   // ---------------------------------------------------------------------------------------------------------------
   // The random world
 

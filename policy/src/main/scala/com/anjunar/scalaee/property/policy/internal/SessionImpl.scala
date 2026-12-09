@@ -272,11 +272,12 @@ private[policy] final class SessionImpl(val compiled: Compiled, val caller: Any,
     collected.map(questions => if questions == null then null else questions.result())
 
   private def roots(root: Any): Iterator[AnyRef] = Compiled.unwrap(root) match
-    case null           => Iterator.empty
-    case i: Iterable[?] => i.iterator.flatMap(roots)
-    case a: Array[?]    => a.iterator.flatMap(roots)
-    case r: AnyRef      => Iterator.single(r)
-    case _              => Iterator.empty
+    case null                          => Iterator.empty
+    case m: scala.collection.Map[?, ?] => m.valuesIterator.flatMap(roots) // a map's values, as in a member (F-C4-15)
+    case i: Iterable[?]                => i.iterator.flatMap(roots)
+    case a: Array[?]                   => a.iterator.flatMap(roots)
+    case r: AnyRef                     => Iterator.single(r)
+    case _                             => Iterator.empty
 
   /** One walk: the visits by object, owner, state and node of the bounds (F3). */
   private final class Walk(mode: Mode):
@@ -314,8 +315,19 @@ private[policy] final class SessionImpl(val compiled: Compiled, val caller: Any,
           val target = compiled.references.target(r)
           val below  = node.select(compiled.references.dereference)
           if target != null && below != null then enterAt(d, p, target.nn, below.nn)
-        case r: AnyRef => enterAt(d, p, r, node)
-        case _         =>
+        case r: AnyRef =>
+          val table = compiled.tableOfInstance(r)
+          if table != null then obj(d.nestedIn(p, r, table.nn, false), r, node)
+          else
+            // a Scala collection, an array of objects or a map in a plain member (`var modules: Vector[Module]`): its
+            // elements at the same node, as a holder's and as the roots of `prepare` (the stack's F-C4-15); a map's
+            // values; an array of a primitive type holds no object and is not walked
+            r match
+              case m: scala.collection.Map[?, ?] => m.valuesIterator.foreach(value(d, p, _, node))
+              case i: Iterable[?]                => i.iterator.foreach(value(d, p, _, node))
+              case a: Array[AnyRef]              => a.iterator.foreach(value(d, p, _, node))
+              case _                             => // a class without rules is not walked (5.7)
+        case _ =>
 
     // a class without rules is not walked: every access to it is refused, so the decisions never descend into it (5.7)
     private def enterAt(d: DecisionsImpl, p: LogicalProperty[?], value: AnyRef, node: Bounds.Node): Unit =
