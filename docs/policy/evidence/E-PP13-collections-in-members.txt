@@ -74,3 +74,23 @@ Findings: the walk now treats a plain member as its holder would be treated, and
 object whose class has rules keeps priority over the collection cases, so a described class that extends Iterable is
 still entered as an object. The array case on Scala.js matches an array of objects of any class, as on the JVM (the
 JS row passes with `Array[Diary]`).
+
+5. The backport to 1.0.x, for 1.0.1 (2026-12-09): the commit cherry-picked onto `1.0.x` at 0f3425a (version
+   1.0.1-SNAPSHOT), whose policy code, test model and golden files were master's before the fix; only the documents
+   differ there (policy draft 0.8.1, CHANGELOG 1.0.1). It was built in a scratch clone of the repository, so master's
+   working tree stayed as it was. The CI of `1.0.x` has no policy step (A-P4 added it on master), so these runs are local.
+
+  Without the fix (SessionImpl.scala of 0f3425a): the same failure at ManagedSuite.scala:283, neither loader asked
+  anything (Obtained Tuple2(_1 = Nil, _2 = Nil)).
+
+  With the fix, Scala 3.9.0:
+    scalaEePropertyPolicyTests/testFull, scalaEePropertyPolicyTestsJS/testFull: 139 tests passed, none failed, the new
+    one on the JVM and on Node.js
+    policyForbiddenApiCheck: result: PASS (0 violations), the policy and its test kit
+    policyCheck: 24 scenarios, 879 lines, identical to the golden files on HotSpot, Node.js (fastLinkJS, fullLinkJS)
+    and in a native image; result: PASS
+
+  Scala 3.10.1 (SCALA_EE_SCALA_VERSION=3.10.1): the same suites, 139 tests passed, none failed.
+
+  Nothing was published from `1.0.x`: the local Ivy repository holds no 1.0.1-SNAPSHOT of Property, so no consumer
+  reads one; the owner's release of 1.0.1 publishes it.
