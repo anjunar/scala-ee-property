@@ -52,6 +52,19 @@ jobs:
         with:
           node-version: '26'
 
+      # The runner image's Git for Windows (2.56.1.windows.2) no longer brings unzip, which setup-sbt calls on Windows
+      # (sbt/setup-sbt#170, 2026-12-10). Windows' own tar, which reads zip archives, stands in for it; remove the step once
+      # setup-sbt does without unzip (its pull request 171).
+      - name: unzip for setup-sbt (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          if command -v unzip > /dev/null; then exit 0; fi
+          mkdir -p "$RUNNER_TEMP/unzip"
+          printf '%s\n' '#!/usr/bin/env bash' '# unzip -o <archive> -d <directory>' '"$SYSTEMROOT/System32/tar.exe" -xf "$2" -C "$4"' > "$RUNNER_TEMP/unzip/unzip"
+          chmod +x "$RUNNER_TEMP/unzip/unzip"
+          echo "$RUNNER_TEMP\\unzip" >> "$GITHUB_PATH"
+
       - name: sbt launcher
         uses: sbt/setup-sbt@v1
         with:
