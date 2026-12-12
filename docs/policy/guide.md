@@ -28,6 +28,12 @@ object is created by this call), `caller(name)(…)` (the caller alone, evaluate
 (the object, typed), `managed(setting)` (the owner's sharing, 8), `asks(fact)(…)(…)` (a fact of the application's own,
 7.1). Rules combine with `&&`, `||` and `!`.
 
+`whileNew` is yes for every object the call creates, a nested one too. A document that gives a child without its
+identity puts a new object in the place of the stored one, so who may write the holder's property can set on that
+new child everything that is writable `whileNew`, also what no rule lets him change on the stored child. A property
+that must not change hands that way, such as a child's role or its owner, takes a rule without `whileNew`, or the
+holder's property one that only the right callers pass.
+
 ## 2. Sections
 
 A section is the rules of one type: `rules[E] { e => … }`. The lambda's parameter is no object; its paths are captured
