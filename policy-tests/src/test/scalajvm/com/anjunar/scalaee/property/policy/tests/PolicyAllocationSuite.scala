@@ -29,18 +29,29 @@ object PolicyAllocationProbe:
 
   final case class Result(bytes: Long, nanos: Long, operations: Long)
 
+  /** The round with the fewest bytes of up to three: what an operation allocates shows in every round, what the JVM
+    * allocates once on this thread while it compiles shows in one (GitHub's Linux runners, 2026-12-08: 15,536 bytes in
+    * one round of a million decisions, less than a byte per decision).
+    */
   private def measure(warmUp: Int, n: Int)(body: Int => Int): Result =
     var sink = 0
     var i    = 0
     while i < warmUp do { sink += body(i); i += 1 }
-    val before = threads.getCurrentThreadAllocatedBytes
-    val start  = System.nanoTime()
-    i = 0
-    while i < n do { sink += body(i); i += 1 }
-    val nanos = System.nanoTime() - start
-    val bytes = threads.getCurrentThreadAllocatedBytes - before
+    def round(): Result =
+      val before = threads.getCurrentThreadAllocatedBytes
+      val start  = System.nanoTime()
+      var j      = 0
+      while j < n do { sink += body(j); j += 1 }
+      val nanos = System.nanoTime() - start
+      Result(threads.getCurrentThreadAllocatedBytes - before, nanos, n.toLong)
+    var best   = round()
+    var rounds = 1
+    while best.bytes > 0 && rounds < 3 do
+      val next = round()
+      if next.bytes < best.bytes then best = next
+      rounds += 1
     if sink == 42 then println("unlikely")
-    Result(bytes, nanos, n.toLong)
+    best
 
   /** Decisions whose rules read the caller (`administrator`), the owner, the state (`whileNew || owner`), the object (a
     * `test`) and nothing (`everyone`), on decisions entered once.
