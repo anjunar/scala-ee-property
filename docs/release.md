@@ -6,7 +6,7 @@ by itself, and nothing here runs without the owner's credentials and key. No ses
 
 The owner's plan (2026-12-05): the Scala EE family is published to Maven Central **together, once every member is at
 1.0**. The first wave, Reflection 1.0.1 and this project's 1.0.0 among it, is on Maven Central since 2026-12-08; CI
-takes Reflection from there and compares the API with 1.0.0 (`SCALA_EE_API_BASELINE` in the workflow).
+takes Reflection from there and compares the API with the last release (`SCALA_EE_API_BASELINE` in the workflow).
 
 ## 1. What the build has
 
@@ -73,3 +73,10 @@ a timeout is not a failed release, so check the deployment's state and never upl
 
 Patch or minor: the same steps; `apiCheck` must pass against the last release, or the release is a major one (Q-P48).
 `CHANGELOG.md` gets a section per release before the tag.
+
+## 1.1.0, released on 2026-12-13
+
+The twelve members of the family were published together, on the owner's word: in a release clone the branch `1.1.x`,
+the release commit and the tag `v1.1.0`, the signed bundle from that tag, the upload as `USER_MANAGED`, and the Portal's
+release of each member after the ones it depends on. Every sibling and plug-in is named at 1.1.0. `1.1.x` goes on as
+1.1.1-SNAPSHOT and `master` as 1.2.0-SNAPSHOT, both on the siblings' releases from Maven Central; the API is compared with 1.1.0 from here on.

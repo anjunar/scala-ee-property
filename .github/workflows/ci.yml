@@ -151,14 +151,14 @@ jobs:
       - name: Policy forbidden APIs and conformance (policy 3, 18)
         run: sbt --server -batch policyForbiddenApiCheck policyCheck
 
-      # SCALA_EE_API_BASELINE names the published release to compare with: 1.0.0, on Maven Central since 2026-12-08,
+      # SCALA_EE_API_BASELINE names the published release to compare with: 1.1.0, on Maven Central since 2026-12-13,
       # which puts the API freeze in force. It serves the core, the path artifact and the engine, which ship together
       # (Q-P60), the JavaFX bridge (Q-P66), and the policy and its test kit. The release is compared on the 3.9.0 rows
       # only, the Scala version it is built with; the 3.10.1 rows run the self-test and the comparison with itself (phase
       # 5 review, F4).
       - name: API check, MiMa and TASTy-MiMa (phase 5)
         env:
-          SCALA_EE_API_BASELINE: '1.0.0'
+          SCALA_EE_API_BASELINE: '1.1.0'
         run: sbt --server -batch apiCheck
 
       - name: Reports
