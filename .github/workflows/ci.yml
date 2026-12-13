@@ -13,11 +13,18 @@ name: CI
 
 on:
   push:
+    # Branches only: a release's tag names a commit that its branch has checked already.
+    branches: ['**']
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A newer push to the same branch ends the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   checks:
@@ -45,7 +52,6 @@ jobs:
           java-version: '25'
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: 'sbt'
 
       - name: Node.js
         uses: actions/setup-node@v4
@@ -70,6 +76,9 @@ jobs:
         with:
           sbt-runner-version: 2.1.2
           disk-cache: false
+
+      - name: sbt's downloads
+        uses: ./.github/actions/sbt-downloads
 
       - name: Native toolchain (Linux)
         if: runner.os == 'Linux'
