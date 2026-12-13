@@ -119,7 +119,9 @@ object PolicyAllocationProbe:
 
   /** B-PP4: `prepare` of a page of `size` users, each with info, address and e-mail, in a session of its own, against the
     * walk that decides and renders the same page after it (`BoundedViewer`, the stand-in for the mapper's `write`). Medians
-    * in nanoseconds per page over the rounds after the first half.
+    * in nanoseconds per page over the rounds after the first half, which is the warm-up. It has to be long: after 300
+    * rounds the JIT has not settled, both times are about four times the settled ones, and the ratio moves with the machine
+    * (0.66 to 1.11 on GitHub's runners, 2026-12-12 and 13). With 20,000 rounds in all it was 0.58 to 0.62 in eight JVMs.
     */
   def prepareAgainstWalk(size: Int, rounds: Int): (Long, Long) =
     val page = (1 to size).map(i => user(uuid(2000L + i), s"u$i", "First", "Last", "2000-01-01"))
@@ -213,8 +215,8 @@ class PolicyAllocationSuite extends munit.FunSuite:
   }
 
   test("B-PP4: prepare of a page of 50 users is cheaper than the walk that decides and renders the page") {
-    val (prepare, walk) = prepareAgainstWalk(50, 600)
-    println(f"[policy] B-PP4: 50 users with info, address and e-mail, median of 300 rounds: prepare ${prepare / 1000.0}%.1f us, " +
+    val (prepare, walk) = prepareAgainstWalk(50, 20000)
+    println(f"[policy] B-PP4: 50 users with info, address and e-mail, median of 10,000 rounds: prepare ${prepare / 1000.0}%.1f us, " +
       f"the walk ${walk / 1000.0}%.1f us, ratio ${prepare.toDouble / walk}%.2f")
     assert(prepare < walk, s"prepare $prepare ns, the walk $walk ns")
   }
