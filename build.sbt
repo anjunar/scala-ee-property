@@ -142,7 +142,7 @@ lazy val testsMatrix = projectMatrix
 // consumes Reflection's published API on the JVM and on Scala.js (RR-P1); Reflection's plugin
 // is not enabled here, since the engine itself describes nothing. The same version as in project/plugins.sbt
 // (Q-P59).
-lazy val reflectionV = "1.1.0"
+lazy val reflectionV = "2.0.0"
 
 // Canonical property paths (section 23, phase 6): PropertyPath, the selector macro and the capture protocol. They need
 // Scala EE Reflection's api (TypeToken) and nothing else, not the core (Q-P56, 23.2 rule 6), so that a consumer whose
@@ -346,7 +346,7 @@ lazy val policyTestsMatrix = projectMatrix
 // api only; the tests on its runtime and test kit); CDI does not depend on Property, so the release order has no cycle.
 // The client proxies of PolicyCaller and PolicySession are generated here, as the mapper's CDI module does for its SPI.
 // New in 1.1: no release to compare with yet, so no apiBaselineSettings.
-lazy val cdiV = "1.1.0"
+lazy val cdiV = "2.0.0"
 
 lazy val policyCdiMatrix = projectMatrix
   .in(file("policy-cdi"))

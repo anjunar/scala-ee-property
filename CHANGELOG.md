@@ -2,6 +2,10 @@
 
 Scala EE Property follows semantic versioning from 1.0.0 (Q-P48).
 
+## 2.0.0 (2026-12-28)
+
+- Release the typed PropertyPath and reactive property APIs with the Scala EE 2.0 family.
+
 ## 1.1.0 (2026-12-13)
 
 Additions only; `apiCheck` compares 1.1 with 1.0.0.
