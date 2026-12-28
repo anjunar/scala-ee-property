@@ -16,7 +16,7 @@ The family's entry on GitHub, with a link to every library: [anjunar/scala-ee](h
 
 ```scala
 // build.sbt
-libraryDependencies += "com.anjunar" %% "scala-ee-property" % "1.1.0"
+libraryDependencies += "com.anjunar" %% "scala-ee-property" % "2.0.0"
 ```
 
 The core needs no plug-in. The resolution engine, the paths and the policy read the model through
